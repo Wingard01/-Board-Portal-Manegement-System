@@ -15,9 +15,9 @@ class UsersController extends Controller
             // Hash the password before saving
             $model->password_hash = Yii::$app->security->generatePasswordHash($model->password);
 
-            if ($model->save()) {
+            if ($model->save(false)) {
                 Yii::$app->session->setFlash('success', 'User created successfully!');
-                return $this->redirect(['index']);
+                return $this->redirect(['users/add-user']);
             }
         }
 

@@ -61,8 +61,8 @@ class Users extends \yii\db\ActiveRecord
             'id' => 'ID',
             'username' => 'Username',
             'email' => 'Email',
-            'password_hash' => 'Password Hash',
-            'role_id' => 'Role ID',
+            'password_hash' => 'Password',
+            'role_id' => 'Role',
             'created_at' => 'Created At',
         ];
     }
