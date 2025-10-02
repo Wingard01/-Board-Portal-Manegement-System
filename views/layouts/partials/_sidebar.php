@@ -138,6 +138,12 @@ $currentRoute = Yii::$app->controller->route; // e.g., 'site/index'
         <span class="menu-title">Action Items</span>
       </a>
     </li>
+    <li class="nav-item">
+      <a class="nav-link <?= $currentRoute == 'actions/index' ? 'active' : '' ?>" href="<?= Url::to(['/actions/index']) ?>">
+        <span class="icon-bg"><i class="mdi mdi-checkbox-marked-circle-outline menu-icon"></i></span>
+        <span class="menu-title">Action Items</span>
+      </a>
+    </li>
 
     <li class="nav-item sidebar-user-actions">
       <div class="sidebar-user-menu">
