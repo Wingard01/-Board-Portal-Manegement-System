@@ -23,109 +23,168 @@ use yii\helpers\Url;
                     <div class="input-group-prepend bg-transparent">
                         <i class="input-group-text border-0 mdi mdi-magnify"></i>
                     </div>
-                    <input type="text" class="form-control bg-transparent border-0" placeholder="Search Board Portal">
+                    <input type="text" class="form-control bg-transparent border-0" placeholder="Search meetings, documents...">
                 </div>
             </form>
         </div>
 
-        <ul class="navbar-nav navbar-nav-right">
+        <ul class="navbar-nav navbar-nav-right ml-auto">
             
             <!-- Boards -->
-            <li class="nav-item dropdown d-none d-md-block">
-                <a class="nav-link dropdown-toggle" id="boardDropdown" href="#" data-toggle="dropdown" aria-expanded="false"> Boards </a>
-                <div class="dropdown-menu navbar-dropdown" aria-labelledby="boardDropdown">
+            <li class="nav-item dropdown">
+                <a class="nav-link dropdown-toggle" id="boardDropdown" href="#" data-toggle="dropdown" aria-expanded="false">
+                    <i class="mdi mdi-domain mr-1"></i> Boards
+                </a>
+                <div class="dropdown-menu dropdown-menu-right navbar-dropdown" aria-labelledby="boardDropdown">
                     <a class="dropdown-item" href="<?= Url::to(['/board/index']) ?>">
-                        <i class="mdi mdi-domain mr-2"></i>Manage Boards</a>
+                        <i class="mdi mdi-cog mr-2"></i>Manage Boards
+                    </a>
                     <div class="dropdown-divider"></div>
                     <a class="dropdown-item" href="<?= Url::to(['/board-meeting/index']) ?>">
-                        <i class="mdi mdi-calendar mr-2"></i>Board Meetings</a>
+                        <i class="mdi mdi-calendar mr-2"></i>Board Meetings
+                    </a>
                 </div>
             </li>
 
             <!-- Committees -->
-            <li class="nav-item dropdown d-none d-md-block">
-                <a class="nav-link dropdown-toggle" id="committeeDropdown" href="#" data-toggle="dropdown" aria-expanded="false"> Committees </a>
-                <div class="dropdown-menu navbar-dropdown" aria-labelledby="committeeDropdown">
+            <li class="nav-item dropdown">
+                <a class="nav-link dropdown-toggle" id="committeeDropdown" href="#" data-toggle="dropdown" aria-expanded="false">
+                    <i class="mdi mdi-account-group mr-1"></i> Committees
+                </a>
+                <div class="dropdown-menu dropdown-menu-right navbar-dropdown" aria-labelledby="committeeDropdown">
                     <a class="dropdown-item" href="<?= Url::to(['/committee/index']) ?>">
-                        <i class="mdi mdi-account-multiple mr-2"></i>Manage Committees</a>
+                        <i class="mdi mdi-cog mr-2"></i>Manage Committees
+                    </a>
                     <div class="dropdown-divider"></div>
                     <a class="dropdown-item" href="<?= Url::to(['/committee-meeting/index']) ?>">
-                        <i class="mdi mdi-calendar-check mr-2"></i>Committee Meetings</a>
+                        <i class="mdi mdi-calendar-check mr-2"></i>Committee Meetings
+                    </a>
                 </div>
             </li>
 
             <!-- Actions & Resolutions -->
-            <li class="nav-item dropdown d-none d-md-block">
-                <a class="nav-link dropdown-toggle" id="resDropdown" href="#" data-toggle="dropdown" aria-expanded="false"> Resolutions </a>
-                <div class="dropdown-menu navbar-dropdown" aria-labelledby="resDropdown">
+            <li class="nav-item dropdown">
+                <a class="nav-link dropdown-toggle" id="resDropdown" href="#" data-toggle="dropdown" aria-expanded="false">
+                    <i class="mdi mdi-playlist-check mr-1"></i> Actions
+                </a>
+                <div class="dropdown-menu dropdown-menu-right navbar-dropdown" aria-labelledby="resDropdown">
                     <a class="dropdown-item" href="<?= Url::to(['/resolution/index']) ?>">
-                        <i class="mdi mdi-playlist-check mr-2"></i>View Resolutions</a>
+                        <i class="mdi mdi-file-document mr-2"></i>View Resolutions
+                    </a>
                     <div class="dropdown-divider"></div>
                     <a class="dropdown-item" href="<?= Url::to(['/action/index']) ?>">
-                        <i class="mdi mdi-playlist-edit mr-2"></i>Manage Actions</a>
+                        <i class="mdi mdi-playlist-edit mr-2"></i>Manage Actions
+                    </a>
                 </div>
             </li>
 
             <!-- Reports -->
-            <li class="nav-item dropdown d-none d-md-block">
-                <a class="nav-link dropdown-toggle" id="reportDropdown" href="#" data-toggle="dropdown" aria-expanded="false"> Reports </a>
-                <div class="dropdown-menu navbar-dropdown" aria-labelledby="reportDropdown">
+            <li class="nav-item dropdown">
+                <a class="nav-link dropdown-toggle" id="reportDropdown" href="#" data-toggle="dropdown" aria-expanded="false">
+                    <i class="mdi mdi-chart-bar mr-1"></i> Reports
+                </a>
+                <div class="dropdown-menu dropdown-menu-right navbar-dropdown" aria-labelledby="reportDropdown">
                     <a class="dropdown-item" href="<?= Url::to(['/report/attendance']) ?>">
-                        <i class="mdi mdi-account-check mr-2"></i>Attendance</a>
+                        <i class="mdi mdi-account-check mr-2"></i>Attendance
+                    </a>
                     <div class="dropdown-divider"></div>
                     <a class="dropdown-item" href="<?= Url::to(['/report/actions']) ?>">
-                        <i class="mdi mdi-progress-check mr-2"></i>Action Status</a>
+                        <i class="mdi mdi-progress-check mr-2"></i>Action Status
+                    </a>
                     <div class="dropdown-divider"></div>
                     <a class="dropdown-item" href="<?= Url::to(['/report/committee']) ?>">
-                        <i class="mdi mdi-chart-bar mr-2"></i>Committee Activity</a>
+                        <i class="mdi mdi-chart-line mr-2"></i>Committee Activity
+                    </a>
                 </div>
             </li>
 
             <!-- User Management -->
-            <li class="nav-item dropdown d-none d-md-block">
-                <a class="nav-link dropdown-toggle" id="userDropdown" href="#" data-toggle="dropdown" aria-expanded="false"> Users </a>
-                <div class="dropdown-menu navbar-dropdown" aria-labelledby="userDropdown">
+            <li class="nav-item dropdown">
+                <a class="nav-link dropdown-toggle" id="userDropdown" href="#" data-toggle="dropdown" aria-expanded="false">
+                    <i class="mdi mdi-account-settings mr-1"></i> Users
+                </a>
+                <div class="dropdown-menu dropdown-menu-right navbar-dropdown" aria-labelledby="userDropdown">
                     <a class="dropdown-item" href="<?= Url::to(['/user/create']) ?>">
-                        <i class="mdi mdi-account-plus mr-2"></i>Add User</a>
+                        <i class="mdi mdi-account-plus mr-2"></i>Add User
+                    </a>
                     <div class="dropdown-divider"></div>
                     <a class="dropdown-item" href="<?= Url::to(['/role/create']) ?>">
-                        <i class="mdi mdi-account-key mr-2"></i>Add Role</a>
+                        <i class="mdi mdi-account-key mr-2"></i>Add Role
+                    </a>
                     <div class="dropdown-divider"></div>
                     <a class="dropdown-item" href="<?= Url::to(['/user/index']) ?>">
-                        <i class="mdi mdi-account-settings mr-2"></i>Manage Users</a>
+                        <i class="mdi mdi-account-multiple mr-2"></i>Manage Users
+                    </a>
                     <div class="dropdown-divider"></div>
                     <a class="dropdown-item" href="<?= Url::to(['/role/index']) ?>">
-                        <i class="mdi mdi-shield-account mr-2"></i>Manage Roles</a>
+                        <i class="mdi mdi-shield-account mr-2"></i>Manage Roles
+                    </a>
                 </div>
             </li>
 
-            <!-- Profile / Notifications -->
+            <!-- Notifications -->
+            <li class="nav-item dropdown">
+                <a class="nav-link count-indicator dropdown-toggle" id="notificationDropdown" href="#" data-toggle="dropdown">
+                    <i class="mdi mdi-bell-outline"></i>
+                    <span class="count-symbol bg-danger">3</span>
+                </a>
+                <div class="dropdown-menu dropdown-menu-right navbar-dropdown preview-list" aria-labelledby="notificationDropdown">
+                    <h6 class="p-3 mb-0 bg-primary text-white py-3">Notifications</h6>
+                    <div class="dropdown-divider"></div>
+                    <a class="dropdown-item preview-item">
+                        <div class="preview-thumbnail">
+                            <div class="preview-icon bg-success">
+                                <i class="mdi mdi-calendar"></i>
+                            </div>
+                        </div>
+                        <div class="preview-item-content">
+                            <h6 class="preview-subject font-weight-normal mb-1">Meeting Reminder</h6>
+                            <p class="text-gray ellipsis mb-0">Board meeting in 1 hour</p>
+                        </div>
+                    </a>
+                    <div class="dropdown-divider"></div>
+                    <a class="dropdown-item preview-item">
+                        <div class="preview-thumbnail">
+                            <div class="preview-icon bg-warning">
+                                <i class="mdi mdi-alert-circle"></i>
+                            </div>
+                        </div>
+                        <div class="preview-item-content">
+                            <h6 class="preview-subject font-weight-normal mb-1">Action Required</h6>
+                            <p class="text-gray ellipsis mb-0">2 pending resolutions need review</p>
+                        </div>
+                    </a>
+                    <div class="dropdown-divider"></div>
+                    <h6 class="p-3 mb-0 text-center">View all notifications</h6>
+                </div>
+            </li>
+
+            <!-- Profile -->
             <li class="nav-item nav-profile dropdown">
                 <a class="nav-link dropdown-toggle" id="profileDropdown" href="#" data-toggle="dropdown" aria-expanded="false">
                     <div class="nav-profile-img">
-                        <img src="<?= Yii::getAlias('@web') ?>/assets/images/faces/face28.png" alt="image">
+                        <img src="<?= Yii::getAlias('@web') ?>/assets/images/faces/face28.png" alt="profile">
                     </div>
                     <div class="nav-profile-text">
-                        <p class="mb-1 text-black"><?= Yii::$app->user->identity->username ?? 'Guest' ?></p>
+                        <p class="mb-1 text-dark font-weight-semibold"><?= Yii::$app->user->identity->username ?? 'Guest' ?></p>
                     </div>
                 </a>
-                <div class="dropdown-menu dropdown-menu-right p-0 border-0 font-size-sm" aria-labelledby="profileDropdown">
-                    <div class="p-3 text-center bg-primary">
-                        <img class="img-avatar img-avatar48 img-avatar-thumb" src="<?= Yii::getAlias('@web') ?>/assets/images/faces/face28.png" alt="">
+                <div class="dropdown-menu dropdown-menu-right navbar-dropdown" aria-labelledby="profileDropdown">
+                    <div class="dropdown-header">
+                        <p class="mb-1 text-dark font-weight-semibold"><?= Yii::$app->user->identity->username ?? 'Guest' ?></p>
+                        <p class="text-gray small mb-0">Board Administrator</p>
                     </div>
-                    <div class="p-2">
-                        <h5 class="dropdown-header text-uppercase pl-2 text-dark">User Options</h5>
-                        <a class="dropdown-item d-flex justify-content-between" href="<?= Url::to(['/site/profile']) ?>">
-                            <span>Profile</span><i class="mdi mdi-account-outline ml-1"></i>
-                        </a>
-                        <a class="dropdown-item d-flex justify-content-between" href="<?= Url::to(['/settings/index']) ?>">
-                            <span>Settings</span><i class="mdi mdi-settings"></i>
-                        </a>
-                        <div class="dropdown-divider"></div>
-                        <a class="dropdown-item d-flex justify-content-between" href="<?= Url::to(['/site/logout']) ?>" data-method="post">
-                            <span>Log Out</span><i class="mdi mdi-logout ml-1"></i>
-                        </a>
-                    </div>
+                    <div class="dropdown-divider"></div>
+                    <a class="dropdown-item" href="<?= Url::to(['/site/profile']) ?>">
+                        <i class="mdi mdi-account-outline mr-2"></i> Profile
+                    </a>
+                    <a class="dropdown-item" href="<?= Url::to(['/settings/index']) ?>">
+                        <i class="mdi mdi-settings mr-2"></i> Settings
+                    </a>
+                    <div class="dropdown-divider"></div>
+                    <a class="dropdown-item" href="<?= Url::to(['/site/logout']) ?>" data-method="post">
+                        <i class="mdi mdi-logout mr-2"></i> Sign Out
+                    </a>
                 </div>
             </li>
         </ul>
@@ -135,3 +194,4 @@ use yii\helpers\Url;
         </button>
     </div>
 </nav>
+
