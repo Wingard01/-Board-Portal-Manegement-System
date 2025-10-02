@@ -33,26 +33,24 @@ class Users extends \yii\db\ActiveRecord
      * {@inheritdoc}
      */
     public function rules()
-    {
-        return [
-            [['role_id'], 'default', 'value' => null],
-            [['id', 'username', 'email', 'password_hash'], 'required'],
-            [['id', 'role_id'], 'default', 'value' => null],
-            [['id', 'role_id'], 'integer'],
-            [['created_at'], 'safe'],
-            [['username'], 'string', 'max' => 50],
-            [['email'], 'string', 'max' => 100],
-            [['password_hash'], 'string', 'max' => 255],
-            [['email'], 'unique'],
-            ['password', 'required'],
-            ['password', 'string', 'min' => 2],
-            ['password_confirmation', 'compare', 
-            'compareAttribute' => 'password', 'message' => "Passwords don't match" ],
-            [['username'], 'unique'],
-            [['id'], 'unique'],
-            [['role_id'], 'exist', 'skipOnError' => true, 'targetClass' => Roles::class, 'targetAttribute' => ['role_id' => 'id']],
-        ];
-    }
+{
+    return [
+        [['role_id'], 'default', 'value' => null],
+        [['username', 'email', 'password_hash'], 'required'], 
+        [['role_id'], 'integer'], 
+        [['created_at'], 'safe'],
+        [['username'], 'string', 'max' => 50],
+        [['email'], 'string', 'max' => 100],
+        [['password_hash'], 'string', 'max' => 255],
+        [['email'], 'unique'],
+        [['username'], 'unique'],
+        [['role_id'], 'exist', 'skipOnError' => true, 'targetClass' => Roles::class, 'targetAttribute' => ['role_id' => 'id']],
+        ['password', 'required'],
+        ['password', 'string', 'min' => 2],
+        ['password_confirmation', 'compare', 'compareAttribute' => 'password', 'message' => "Passwords don't match"],
+    ];
+}
+
 
     /**
      * {@inheritdoc}

@@ -29,18 +29,14 @@ class Roles extends \yii\db\ActiveRecord
      * {@inheritdoc}
      */
     public function rules()
-    {
-        return [
-            [['description'], 'default', 'value' => null],
-            [['id', 'name'], 'required'],
-            [['id'], 'default', 'value' => null],
-            [['id'], 'integer'],
-            [['description'], 'string'],
-            [['name'], 'string', 'max' => 50],
-            [['name'], 'unique'],
-            [['id'], 'unique'],
-        ];
-    }
+{
+    return [
+        [['name'], 'required'], // only name is required
+        [['description'], 'string'],
+        [['name'], 'string', 'max' => 50],
+        [['name'], 'unique'],
+    ];
+}
 
     /**
      * {@inheritdoc}
