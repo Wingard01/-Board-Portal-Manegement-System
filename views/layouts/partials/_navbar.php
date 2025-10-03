@@ -112,11 +112,11 @@ use yii\helpers\Url;
                         <i class="mdi mdi-account-key mr-2"></i>Add Role
                     </a>
                     <div class="dropdown-divider"></div>
-                    <a class="dropdown-item" href="<?= Url::to(['/user/index']) ?>">
+                    <a class="dropdown-item" href="<?= Url::to(['/users/view']) ?>">
                         <i class="mdi mdi-account-multiple mr-2"></i>Manage Users
                     </a>
                     <div class="dropdown-divider"></div>
-                    <a class="dropdown-item" href="<?= Url::to(['/role/index']) ?>">
+                    <a class="dropdown-item" href="<?= Url::to(['/roles/view']) ?>">
                         <i class="mdi mdi-shield-account mr-2"></i>Manage Roles
                     </a>
                 </div>
