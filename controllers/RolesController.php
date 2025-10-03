@@ -1,5 +1,4 @@
 <?php
-
 namespace app\controllers;
 
 use Yii;
@@ -8,6 +7,7 @@ use app\models\Roles;
 
 class RolesController extends Controller
 {
+
     public function actionAddRole()
     {
         $model = new Roles();
@@ -20,7 +20,9 @@ class RolesController extends Controller
 
         // Otherwise just show the form
         return $this->render('add-role', [
+
             'model' => $model,
         ]);
     }
 }
+
