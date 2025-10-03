@@ -2,10 +2,10 @@
 
 return [
     'class' => 'yii\db\Connection',
-    'dsn' => 'pgsql:host=localhost;dbname=boardportal',
-    'username' => 'postgres',
-    'password' => 'joel',
-    'charset' => 'utf8',
+'dsn' => 'pgsql:host=localhost;dbname=board',
+'username' => 'postgres',
+'password' => 'Post',
+'charset' => 'utf8',
 
     // Schema cache options (for production environment)
     //'enableSchemaCache' => true,
