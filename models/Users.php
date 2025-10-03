@@ -32,12 +32,12 @@ class Users extends \yii\db\ActiveRecord
     /**
      * {@inheritdoc}
      */
-    public function rules()
+   public function rules()
 {
     return [
         [['role_id'], 'default', 'value' => null],
-        [['username', 'email', 'password_hash'], 'required'], 
-        [['role_id'], 'integer'], 
+        [['username', 'email', 'password_hash'], 'required'],
+        [['role_id'], 'integer'],
         [['created_at'], 'safe'],
         [['username'], 'string', 'max' => 50],
         [['email'], 'string', 'max' => 100],
@@ -45,11 +45,11 @@ class Users extends \yii\db\ActiveRecord
         [['email'], 'unique'],
         [['username'], 'unique'],
         [['role_id'], 'exist', 'skipOnError' => true, 'targetClass' => Roles::class, 'targetAttribute' => ['role_id' => 'id']],
-        ['password', 'required'],
         ['password', 'string', 'min' => 2],
         ['password_confirmation', 'compare', 'compareAttribute' => 'password', 'message' => "Passwords don't match"],
     ];
 }
+
 
 
     /**

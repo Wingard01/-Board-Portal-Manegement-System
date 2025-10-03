@@ -48,6 +48,7 @@ $this->title = 'Add Role';
                     </div>
 
                     <div class="d-flex justify-content-end mt-4 pt-3 border-top">
+                           <?= Html::a('Cancel', ['index'], ['class' => 'btn btn-secondary btn-lg me-2']) ?>
                         <?= Html::submitButton('Create Role', [
                             'class' => 'btn btn-primary btn-lg px-4'
                         ]) ?>
