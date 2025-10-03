@@ -104,11 +104,11 @@ use yii\helpers\Url;
                     <i class="mdi mdi-account-settings mr-1"></i> Users
                 </a>
                 <div class="dropdown-menu dropdown-menu-right navbar-dropdown" aria-labelledby="userDropdown">
-                    <a class="dropdown-item" href="<?= Url::to(['/user/create']) ?>">
+                    <a class="dropdown-item" href="<?= Url::to(['/users/add-user']) ?>">
                         <i class="mdi mdi-account-plus mr-2"></i>Add User
                     </a>
                     <div class="dropdown-divider"></div>
-                    <a class="dropdown-item" href="<?= Url::to(['/role/create']) ?>">
+                    <a class="dropdown-item" href="<?= Url::to(['/roles/add-role']) ?>">
                         <i class="mdi mdi-account-key mr-2"></i>Add Role
                     </a>
                     <div class="dropdown-divider"></div>
