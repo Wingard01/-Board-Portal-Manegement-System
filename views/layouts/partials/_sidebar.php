@@ -48,8 +48,8 @@ $reportsOpen = (strpos($currentRoute, 'reports/') === 0) ? 'show' : '';
           <li class="nav-item"><a class="nav-link <?= $currentRoute == 'company/add' ? 'active' : '' ?>" href="<?= Url::to(['/company/add']) ?>">Add Company</a></li>
 
           <!-- Departments -->
-          <li class="nav-item"><a class="nav-link <?= $currentRoute == 'department/list' ? 'active' : '' ?>" href="<?= Url::to(['/department/list']) ?>">All Departments</a></li>
-          <li class="nav-item"><a class="nav-link <?= $currentRoute == 'department/add' ? 'active' : '' ?>" href="<?= Url::to(['/department/add']) ?>">Add Department</a></li>
+          <li class="nav-item"><a class="nav-link <?= $currentRoute == 'departments/all-departmets' ? 'active' : '' ?>" href="<?= Url::to(['departments/all-departments']) ?>">All Departments</a></li>
+          <li class="nav-item"><a class="nav-link <?= $currentRoute == 'departments/add-department' ? 'active' : '' ?>" href="<?= Url::to(['departments/add-department']) ?>">Add Department</a></li>
 
           <!-- Branches -->
           <li class="nav-item"><a class="nav-link <?= $currentRoute == 'branch/list' ? 'active' : '' ?>" href="<?= Url::to(['/branch/list']) ?>">All Branches</a></li>
