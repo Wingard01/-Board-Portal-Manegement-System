@@ -7,22 +7,22 @@ use app\models\Roles;
 
 class RolesController extends Controller
 {
-    public function actionIndex()
+
+    public function actionAddRole()
     {
         $model = new Roles();
 
-        // Check if form is submitted
+        // If the form is submitted and valid, save the role
         if ($model->load(Yii::$app->request->post()) && $model->save()) {
-            // Data saved successfully
-            Yii::$app->session->setFlash('success', 'Role saved successfully.');
-            return $this->refresh(); // Or redirect to another page
+            Yii::$app->session->setFlash('success', 'Role created successfully!');
+            return $this->redirect(['roles/add-role']); // redirect after save
         }
 
-        // Render the form
-        return $this->render('index', [
+        // Otherwise just show the form
+        return $this->render('add-role', [
+
             'model' => $model,
         ]);
     }
 }
-
 
