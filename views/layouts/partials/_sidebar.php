@@ -124,7 +124,7 @@ $currentRoute = Yii::$app->controller->route; // e.g., 'site/index'
       <div class="collapse <?= $usersOpen ?>" id="user-management">
         <ul class="nav flex-column sub-menu">
           <li class="nav-item"><a class="nav-link <?= $currentRoute == 'users/list' ? 'active' : '' ?>" href="<?= Url::to(['/users/list']) ?>">All Users</a></li>
-          <li class="nav-item"><a class="nav-link <?= $currentRoute == 'users/roles' ? 'active' : '' ?>" href="<?= Url::to(['/users/roles']) ?>">User Roles</a></li>
+          <li class="nav-item"><a class="nav-link <?= $currentRoute == 'users/roles' ? 'active' : '' ?>" href="<?= Url::to(['/roles/index']) ?>">User Roles</a></li>
           <li class="nav-item"><a class="nav-link <?= $currentRoute == 'users/permissions' ? 'active' : '' ?>" href="<?= Url::to(['/users/permissions']) ?>">Permissions</a></li>
         </ul>
       </div>

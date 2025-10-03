@@ -1,3 +1,3 @@
 <?php 
-require './web/index.php'
+require './web/index.php';
 ?>
