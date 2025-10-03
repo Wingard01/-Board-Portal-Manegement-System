@@ -17,6 +17,7 @@ use Yii;
  * @property string|null $created_at
  * @property string|null $updated_at
  *
+ * @property Committees[] $committees
  * @property Companies $company
  * @property Users $createdBy
  * @property Users $departmentHead
@@ -72,6 +73,16 @@ class Departments extends \yii\db\ActiveRecord
             'created_at' => 'Created At',
             'updated_at' => 'Updated At',
         ];
+    }
+
+    /**
+     * Gets query for [[Committees]].
+     *
+     * @return \yii\db\ActiveQuery
+     */
+    public function getCommittees()
+    {
+        return $this->hasMany(Committees::class, ['department_id' => 'id']);
     }
 
     /**
