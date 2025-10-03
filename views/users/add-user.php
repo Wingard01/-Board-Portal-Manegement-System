@@ -7,22 +7,63 @@ use yii\widgets\ActiveForm;
 $this->title = 'Add User';
 ?>
 
-<h1><?= Html::encode($this->title) ?></h1>
+<div class="container-fluid py-5 align-items-center min-vh-100">
+    <div class="row justify-content-center">
+        <div class="col-12">
+            <div class="card shadow-sm border-0">
+                <div class="card-body p-4">
+                    <div class="mb-4">
+                        <h3 class="fw-bold text-primary mb-2"><?= Html::encode($this->title) ?></h3>
+                        <p class="text-muted mb-0">Fill in the details below to create a new user</p>
+                    </div>
 
-<?php $form = ActiveForm::begin(); ?>
+                    <?php $form = ActiveForm::begin([
+                        'fieldConfig' => [
+                            'labelOptions' => ['class' => 'form-label fw-bold text-dark mb-2'],
+                        ]
+                    ]); ?>
 
-<?= $form->field($model, 'username')->textInput() ?>
-<?= $form->field($model, 'email')->textInput() ?>
-<?= $form->field($model, 'password_hash')->passwordInput() ?>
-<?= $form->field($model, 'role_id')->dropDownList(
-    ArrayHelper::map(Roles::find()->all(), 'id', 'name'),
-    ['prompt' => 'Select a Role']
-) ?>
+                    <div class="mb-4">
+                        <?= $form->field($model, 'username')->textInput([
+                            'placeholder' => 'Enter username',
+                            'class' => 'form-control form-control-lg',
+                        ])->label('Username') ?>
+                    </div>
 
+                    <div class="mb-4">
+                        <?= $form->field($model, 'email')->textInput([
+                            'placeholder' => 'Enter email address',
+                            'class' => 'form-control form-control-lg',
+                        ])->label('Email') ?>
+                    </div>
 
+                    <div class="mb-4">
+                        <?= $form->field($model, 'password_hash')->passwordInput([
+                            'placeholder' => 'Enter password',
+                            'class' => 'form-control form-control-lg',
+                        ])->label('Password') ?>
+                    </div>
 
-<div class="form-group">
-    <?= Html::submitButton('Create', ['class' => 'btn btn-success']) ?>
+                    <div class="mb-4">
+                        <?= $form->field($model, 'role_id')->dropDownList(
+                            ArrayHelper::map(Roles::find()->all(), 'id', 'name'),
+                            [
+                                'prompt' => 'Select a Role',
+                                'class' => 'form-select form-select-lg',
+                            ]
+                        )->label('User Role') ?>
+                    </div>
+
+                    <div class="d-flex justify-content-end mt-4 pt-3 border-top">
+                        <?= Html::submitButton('Create User', [
+                            'class' => 'btn btn-primary btn-lg px-4'
+                        ]) ?>
+                    </div>
+
+                    <?php ActiveForm::end(); ?>
+                </div>
+            </div>
+        </div>
+    </div>
 </div>
 
-<?php ActiveForm::end(); ?>
