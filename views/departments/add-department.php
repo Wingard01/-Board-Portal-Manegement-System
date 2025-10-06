@@ -3,7 +3,7 @@
 use yii\helpers\Html;
 use yii\widgets\ActiveForm;
 use yii\helpers\ArrayHelper;
-use app\models\Companies;
+use app\models\Company;
 use app\models\Users;
 
 /* @var $this yii\web\View */
@@ -12,7 +12,7 @@ use app\models\Users;
 $this->title = 'Add Department';
 
 // Prepare dropdown data
-$companies = ArrayHelper::map(Companies::find()->all(), 'id', 'name');
+$companies = ArrayHelper::map(Company::find()->all(), 'id', 'name');
 $users = ArrayHelper::map(Users::find()->all(), 'id', 'username');
 
 ?>

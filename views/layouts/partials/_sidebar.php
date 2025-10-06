@@ -52,9 +52,9 @@ $reportsOpen = (strpos($currentRoute, 'reports/') === 0) ? 'show' : '';
           <li class="nav-item"><a class="nav-link <?= $currentRoute == 'departments/all-departmets' ? 'active' : '' ?>" href="<?= Url::to(['departments/all-departments']) ?>">All Departments</a></li>
           <li class="nav-item"><a class="nav-link <?= $currentRoute == 'departments/add-department' ? 'active' : '' ?>" href="<?= Url::to(['departments/add-department']) ?>">Add Department</a></li>
 
-          <!-- Branches -->
-          <li class="nav-item"><a class="nav-link <?= $currentRoute == 'branch/list' ? 'active' : '' ?>" href="<?= Url::to(['/branch/list']) ?>">All Branches</a></li>
-          <li class="nav-item"><a class="nav-link <?= $currentRoute == 'branch/add' ? 'active' : '' ?>" href="<?= Url::to(['/branch/add']) ?>">Add Branch</a></li>
+          <!-- Department members -->
+          <li class="nav-item"><a class="nav-link <?= $currentRoute == 'department-members/all-members' ? 'active' : '' ?>" href="<?= Url::to(['department-members/all-members']) ?>">All Department Members</a></li>
+          <li class="nav-item"><a class="nav-link <?= $currentRoute == 'department-members/add-member' ? 'active' : '' ?>" href="<?= Url::to(['department-members/add-member']) ?>">Add Department Member</a></li>
         </ul>
       </div>
     </li>
