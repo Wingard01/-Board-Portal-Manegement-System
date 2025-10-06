@@ -1,0 +1,104 @@
+<?php
+namespace app\models;
+
+use Yii;
+use yii\db\ActiveRecord;
+use yii\behaviors\TimestampBehavior;
+use yii\behaviors\BlameableBehavior;
+
+class Company extends ActiveRecord
+{
+    /**
+     * {@inheritdoc}
+     */
+    public static function tableName()
+    {
+        return 'companies';
+    }
+
+    /**
+     * Behaviors for timestamps and created_by / updated_by
+     */
+public function behaviors()
+{
+    return [
+        [
+            'class' => TimestampBehavior::class,
+            'value' => function() { 
+                return date('Y-m-d H:i:s'); // store as proper datetime string
+            },
+        ],
+        [
+            'class' => BlameableBehavior::class,
+            'createdByAttribute' => 'created_by',
+            'updatedByAttribute' => 'updated_by',
+        ],
+    ];
+}
+
+
+    /**
+     * {@inheritdoc}
+     */
+    public function rules()
+    {
+        return [
+            [['name'], 'required'],
+            [['description'], 'string'],
+            [['size'], 'integer'],
+            [['incorporation_date'], 'safe'],
+            [['name', 'industry'], 'string', 'max' => 100],
+            [['registration_number', 'tax_id', 'contact_phone'], 'string', 'max' => 50],
+            [['headquarters', 'logo'], 'string', 'max' => 255],
+            [['contact_email', 'website'], 'string', 'max' => 100],
+            [['status'], 'in', 'range' => ['Active','Inactive']],
+            [['name'], 'unique'],
+            [['registration_number'], 'unique'],
+            [['tax_id'], 'unique'],
+            [['logo'], 'file', 'extensions' => 'png, jpg, jpeg, gif', 'skipOnEmpty' => true],
+        ];
+    }
+
+    /**
+     * Labels
+     */
+    public function attributeLabels()
+    {
+        return [
+            'id' => 'ID',
+            'name' => 'Company Name',
+            'registration_number' => 'Registration Number',
+            'tax_id' => 'Tax ID',
+            'industry' => 'Industry',
+            'headquarters' => 'Headquarters',
+            'contact_phone' => 'Contact Phone',
+            'contact_email' => 'Contact Email',
+            'website' => 'Website',
+            'logo' => 'Logo',
+            'description' => 'Description',
+            'size' => 'Company Size',
+            'incorporation_date' => 'Incorporation Date',
+            'status' => 'Status',
+            'created_by' => 'Created By',
+            'updated_by' => 'Updated By',
+            'created_at' => 'Created At',
+            'updated_at' => 'Updated At',
+        ];
+    }
+
+    /**
+     * Relation to creator
+     */
+    public function getCreator()
+    {
+        return $this->hasOne(User::class, ['id' => 'created_by']);
+    }
+
+    /**
+     * Relation to updater
+     */
+    public function getUpdater()
+    {
+        return $this->hasOne(User::class, ['id' => 'updated_by']);
+    }
+}

@@ -44,7 +44,8 @@ $reportsOpen = (strpos($currentRoute, 'reports/') === 0) ? 'show' : '';
       <div class="collapse <?= $companyOpen ?>" id="company-mgmt-collapse">
         <ul class="nav flex-column sub-menu">
           <!-- Companies -->
-          <li class="nav-item"><a class="nav-link <?= $currentRoute == 'company/list' ? 'active' : '' ?>" href="<?= Url::to(['/company/list']) ?>">All Companies</a></li>
+         <li class="nav-item"><a class="nav-link <?= $currentRoute == 'company/index' ? 'active' : '' ?>" href="<?=Url::to(['/company/index']) ?>"> All Companies </a></li>
+
           <li class="nav-item"><a class="nav-link <?= $currentRoute == 'company/add' ? 'active' : '' ?>" href="<?= Url::to(['/company/add']) ?>">Add Company</a></li>
 
           <!-- Departments -->
