@@ -17,7 +17,6 @@ use Yii;
  * @property string|null $created_at
  * @property string|null $updated_at
  *
- * @property Committees[] $committees
  * @property Companies $company
  * @property Users $createdBy
  * @property Users $departmentHead
@@ -50,7 +49,7 @@ class Departments extends \yii\db\ActiveRecord
             [['description'], 'string'],
             [['created_at', 'updated_at'], 'safe'],
             [['name'], 'string', 'max' => 100],
-            [['company_id'], 'exist', 'skipOnError' => true, 'targetClass' => Companies::class, 'targetAttribute' => ['company_id' => 'id']],
+            [['company_id'], 'exist', 'skipOnError' => true, 'targetClass' => Company::class, 'targetAttribute' => ['company_id' => 'id']],
             [['department_head'], 'exist', 'skipOnError' => true, 'targetClass' => Users::class, 'targetAttribute' => ['department_head' => 'id']],
             [['created_by'], 'exist', 'skipOnError' => true, 'targetClass' => Users::class, 'targetAttribute' => ['created_by' => 'id']],
             [['updated_by'], 'exist', 'skipOnError' => true, 'targetClass' => Users::class, 'targetAttribute' => ['updated_by' => 'id']],
@@ -76,24 +75,15 @@ class Departments extends \yii\db\ActiveRecord
     }
 
     /**
-     * Gets query for [[Committees]].
-     *
-     * @return \yii\db\ActiveQuery
-     */
-    public function getCommittees()
-    {
-        return $this->hasMany(Committees::class, ['department_id' => 'id']);
-    }
-
-    /**
      * Gets query for [[Company]].
      *
      * @return \yii\db\ActiveQuery
      */
-    public function getCompany()
-    {
-        return $this->hasOne(Companies::class, ['id' => 'company_id']);
-    }
+   
+public function getCompany()
+{
+    return $this->hasOne(Company::class, ['id' => 'company_id']);
+}
 
     /**
      * Gets query for [[CreatedBy]].

@@ -1,7 +1,9 @@
 <?php
+
+use app\models\Company;
 use yii\helpers\Html;
 use yii\widgets\ActiveForm;
-
+use yii\helpers\ArrayHelper;
 /* @var $this yii\web\View */
 /* @var $model app\models\Boards */
 /* @var $form yii\widgets\ActiveForm */
@@ -15,7 +17,11 @@ $this->title = 'Edit Board: ' . $model->name;
     <div class="card p-4 shadow-sm">
         <?php $form = ActiveForm::begin(); ?>
 
-        <?= $form->field($model, 'company_id')->textInput(['type' => 'number', 'placeholder' => 'Enter Company ID (dummy for now)']) ?>
+       <?= $form->field($model, 'company_id')->dropDownList(
+    ArrayHelper::map(Company::find()->all(), 'id', 'name'),
+    ['prompt' => 'Select a Company']
+) ?>
+
 
         <?= $form->field($model, 'name')->textInput(['maxlength' => true]) ?>
 
@@ -28,7 +34,7 @@ $this->title = 'Edit Board: ' . $model->name;
 
         <div class="form-group mt-3">
             <?= Html::submitButton('Update', ['class' => 'btn btn-success']) ?>
-            <?= Html::a('Cancel', ['boards/view', 'id' => $model->id], ['class' => 'btn btn-secondary']) ?>
+            <?= Html::a('Cancel', ['boards/index', 'id' => $model->id], ['class' => 'btn btn-secondary']) ?>
         </div>
 
         <?php ActiveForm::end(); ?>
