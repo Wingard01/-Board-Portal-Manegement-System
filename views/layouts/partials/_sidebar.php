@@ -22,6 +22,37 @@ $documentsOpen = (strpos($currentRoute, 'documents/') === 0) ? 'show' : '';
 $reportsOpen = (strpos($currentRoute, 'reports/') === 0) ? 'show' : '';
 ?>
 
+
+<style>
+  /* Sidebar menu text → White */
+.sidebar .nav .nav-item .nav-link,
+.sidebar .nav .nav-item .menu-title,
+.sidebar .nav .nav-item .nav-link.active,
+.sidebar .nav .nav-item .nav-link:hover {
+  color: #ffffff !important; /* White text */
+}
+
+/* Icons → White */
+.sidebar .nav .nav-item .menu-icon,
+.sidebar .nav .nav-item .nav-link .menu-icon {
+  color: #ffffff !important; /* White icons */
+}
+
+/* Collapse arrows → White */
+.sidebar .nav .nav-item .menu-arrow,
+.sidebar .nav .nav-item .nav-link .menu-arrow,
+.sidebar .nav .nav-item .nav-link[aria-expanded="true"] .menu-arrow,
+.sidebar .nav .nav-item .menu-arrow:before {
+  color: #ffffff !important; /* White arrows */
+}
+
+/* Category title → White */
+.sidebar .nav .nav-item.nav-category {
+  color: #ffffff !important;
+}
+
+</style>
+
 <nav class="sidebar sidebar-offcanvas" id="sidebar">
   <ul class="nav">
     <li class="nav-item nav-category">Board System Portal</li>
@@ -49,8 +80,8 @@ $reportsOpen = (strpos($currentRoute, 'reports/') === 0) ? 'show' : '';
           <li class="nav-item"><a class="nav-link <?= $currentRoute == 'company/add' ? 'active' : '' ?>" href="<?= Url::to(['/company/add']) ?>">Add Company</a></li>
 
           <!-- Departments -->
-          <li class="nav-item"><a class="nav-link <?= $currentRoute == 'departments/all-departmets' ? 'active' : '' ?>" href="<?= Url::to(['departments/all-departments']) ?>">All Departments</a></li>
-          <li class="nav-item"><a class="nav-link <?= $currentRoute == 'departments/add-department' ? 'active' : '' ?>" href="<?= Url::to(['departments/add-department']) ?>">Add Department</a></li>
+          <li class="nav-item"><a class="nav-link <?= $currentRoute == 'departments/all-departments' ? 'active' : '' ?>" href="<?= Url::to(['/departments/all-departments']) ?>">All Departments</a></li>
+          <li class="nav-item"><a class="nav-link <?= $currentRoute == 'departments/add-department' ? 'active' : '' ?>" href="<?= Url::to(['/departments/add-department']) ?>">Add Department</a></li>
 
           <!-- Department members -->
           <li class="nav-item"><a class="nav-link <?= $currentRoute == 'department-members/all-members' ? 'active' : '' ?>" href="<?= Url::to(['department-members/all-members']) ?>">All Department Members</a></li>

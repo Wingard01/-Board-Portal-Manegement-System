@@ -3,7 +3,6 @@
 namespace app\models;
 
 use Yii;
-use app\models\BoardMembers;
 
 /**
  * This is the model class for table "boards".
@@ -24,8 +23,6 @@ use app\models\BoardMembers;
  */
 class Boards extends \yii\db\ActiveRecord
 {
-
-
     /**
      * {@inheritdoc}
      */
@@ -40,14 +37,12 @@ class Boards extends \yii\db\ActiveRecord
     public function rules()
     {
         return [
-            [['description', 'created_by', 'updated_by'], 'default', 'value' => null],
             [['company_id', 'name'], 'required'],
-            [['company_id', 'created_by', 'updated_by'], 'default', 'value' => null],
             [['company_id', 'created_by', 'updated_by'], 'integer'],
             [['description'], 'string'],
             [['created_at', 'updated_at'], 'safe'],
             [['name'], 'string', 'max' => 100],
-            [['company_id'], 'exist', 'skipOnError' => true, 'targetClass' => Companies::class, 'targetAttribute' => ['company_id' => 'id']],
+            [['company_id'], 'exist', 'skipOnError' => true, 'targetClass' => Company::class, 'targetAttribute' => ['company_id' => 'id']],
             [['created_by'], 'exist', 'skipOnError' => true, 'targetClass' => Users::class, 'targetAttribute' => ['created_by' => 'id']],
             [['updated_by'], 'exist', 'skipOnError' => true, 'targetClass' => Users::class, 'targetAttribute' => ['updated_by' => 'id']],
         ];
@@ -60,8 +55,8 @@ class Boards extends \yii\db\ActiveRecord
     {
         return [
             'id' => 'ID',
-            'company_id' => 'Company ID',
-            'name' => 'Name',
+            'company_id' => 'Company',
+            'name' => 'Board Name',
             'description' => 'Description',
             'created_by' => 'Created By',
             'updated_by' => 'Updated By',
@@ -87,7 +82,7 @@ class Boards extends \yii\db\ActiveRecord
      */
     public function getCompany()
     {
-        return $this->hasOne(Companies::class, ['id' => 'company_id']);
+        return $this->hasOne(Company::class, ['id' => 'company_id']);
     }
 
     /**
@@ -110,4 +105,20 @@ class Boards extends \yii\db\ActiveRecord
         return $this->hasOne(Users::class, ['id' => 'updated_by']);
     }
 
+    /**
+     * Before save event
+     */
+    public function beforeSave($insert)
+    {
+        if (parent::beforeSave($insert)) {
+            if ($insert) {
+                $this->created_at = date('Y-m-d H:i:s');
+                $this->created_by = Yii::$app->user->id;
+            }
+            $this->updated_at = date('Y-m-d H:i:s');
+            $this->updated_by = Yii::$app->user->id;
+            return true;
+        }
+        return false;
+    }
 }

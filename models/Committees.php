@@ -2,6 +2,9 @@
 namespace app\models;
 
 use Yii;
+use app\models\Company;       // <-- add this
+use app\models\Departments;   // <-- add this
+use app\models\CommitteeMembers; // <-- if not already imported
 
 class Committees extends \yii\db\ActiveRecord
 {
@@ -39,7 +42,7 @@ class Committees extends \yii\db\ActiveRecord
 
     public function getCompany()
     {
-        return $this->hasOne(Companies::class, ['id' => 'company_id']);
+        return $this->hasOne(Company::class, ['id' => 'company_id']);
     }
 
     public function getDepartment()

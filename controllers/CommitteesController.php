@@ -6,6 +6,7 @@ use Yii;
 use app\models\Committees;
 use app\models\CommitteeMembers;
 use app\models\Companies;
+use app\models\Company;
 use app\models\Departments;
 use app\models\Users;
 use app\models\Roles;
@@ -34,7 +35,7 @@ class CommitteesController extends Controller
             return $this->redirect(['index']);
         }
 
-        $companies = Companies::find()->select(['name', 'id'])->indexBy('id')->column();
+        $companies = Company::find()->select(['name', 'id'])->indexBy('id')->column();
         $departments = Departments::find()->select(['name', 'id'])->indexBy('id')->column();
 
         return $this->render('add', [
@@ -55,7 +56,7 @@ class CommitteesController extends Controller
             return $this->redirect(['index']);
         }
 
-        $companies = Companies::find()->select(['name', 'id'])->indexBy('id')->column();
+        $companies = Company::find()->select(['name', 'id'])->indexBy('id')->column();
         $departments = Departments::find()->select(['name', 'id'])->indexBy('id')->column();
 
         return $this->render('edit', [

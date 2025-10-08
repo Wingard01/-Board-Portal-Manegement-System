@@ -79,10 +79,11 @@ class Departments extends \yii\db\ActiveRecord
      *
      * @return \yii\db\ActiveQuery
      */
-    public function getCompany()
-    {
-        return $this->hasOne(Company::class, ['id' => 'company_id']);
-    }
+   
+public function getCompany()
+{
+    return $this->hasOne(Company::class, ['id' => 'company_id']);
+}
 
     /**
      * Gets query for [[CreatedBy]].

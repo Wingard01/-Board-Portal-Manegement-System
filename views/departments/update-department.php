@@ -54,7 +54,7 @@ $this->params['breadcrumbs'][] = 'Update';
 
                     <div class="mb-4">
                         <?= $form->field($model, 'company_id')->dropDownList(
-                            ArrayHelper::map(Company::find()->all(), 'id', 'name'),
+                            \yii\helpers\ArrayHelper::map(\app\models\Company::find()->all(), 'id', 'name'),
                             ['prompt' => 'Select Company', 'class' => 'form-select form-select-lg']
                         )->label('Company') ?>
                         <div class="form-text">

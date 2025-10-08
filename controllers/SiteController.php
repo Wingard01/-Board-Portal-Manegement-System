@@ -63,6 +63,10 @@ class SiteController extends Controller
     {
         return $this->render('index');
     }
+    public function actionDashboard()
+    {
+        return $this->render('dashboard');
+    }
 
     /**
      * Login action.
@@ -71,6 +75,7 @@ class SiteController extends Controller
      */
     public function actionLogin()
     {
+        $this->layout = 'mainlog';
         if (!Yii::$app->user->isGuest) {
             return $this->goHome();
         }

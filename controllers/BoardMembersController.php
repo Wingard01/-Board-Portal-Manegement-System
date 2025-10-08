@@ -3,10 +3,10 @@
 namespace app\controllers;
 
 use Yii;
-use app\models\BoardMembers;
 use app\models\Boards;
 use app\models\Users;
 use app\models\Roles;
+use app\models\BoardMembers;
 use yii\web\Controller;
 use yii\web\NotFoundHttpException;
 
