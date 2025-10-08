@@ -15,12 +15,10 @@ class CommitteeMembers extends \yii\db\ActiveRecord
     {
         return [
             [['committee_id', 'user_id'], 'required'],
-            [['committee_id', 'user_id', 'role_id', 'created_by', 'updated_by'], 'integer'],
+            [['committee_id', 'user_id', 'created_by', 'updated_by'], 'integer'],
             [['joined_at', 'updated_at'], 'safe'],
             [['committee_id'], 'exist', 'skipOnError' => true, 'targetClass' => Committees::class, 'targetAttribute' => ['committee_id' => 'id']],
-            [['user_id'], 'exist', 'skipOnError' => true, 'targetClass' => Users::class, 'targetAttribute' => ['user_id' => 'id']],
-            [['role_id'], 'exist', 'skipOnError' => true, 'targetClass' => Roles::class, 'targetAttribute' => ['role_id' => 'id']],
-        ];
+            [['user_id'], 'exist', 'skipOnError' => true, 'targetClass' => Users::class, 'targetAttribute' => ['user_id' => 'id']],        ];
     }
 
     public function attributeLabels()
@@ -29,7 +27,6 @@ class CommitteeMembers extends \yii\db\ActiveRecord
             'id' => 'ID',
             'committee_id' => 'Committee',
             'user_id' => 'User',
-            'role_id' => 'Role',
             'created_by' => 'Created By',
             'updated_by' => 'Updated By',
             'joined_at' => 'Joined At',
@@ -47,8 +44,4 @@ class CommitteeMembers extends \yii\db\ActiveRecord
         return $this->hasOne(Users::class, ['id' => 'user_id']);
     }
 
-    public function getRole()
-    {
-        return $this->hasOne(Roles::class, ['id' => 'role_id']);
-    }
 }

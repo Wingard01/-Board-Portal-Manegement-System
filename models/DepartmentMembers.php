@@ -10,7 +10,6 @@ use Yii;
  * @property int $id
  * @property int $department_id
  * @property int $user_id
- * @property int|null $role_id
  * @property int|null $created_by
  * @property int|null $updated_by
  * @property string|null $created_at
@@ -18,7 +17,6 @@ use Yii;
  *
  * @property Users $createdBy
  * @property Departments $department
- * @property Roles $role
  * @property Users $updatedBy
  * @property Users $user
  */
@@ -40,15 +38,13 @@ class DepartmentMembers extends \yii\db\ActiveRecord
     public function rules()
     {
         return [
-            [['role_id', 'created_by', 'updated_by'], 'default', 'value' => null],
+            [['created_by', 'updated_by'], 'default', 'value' => null],
             [['department_id', 'user_id'], 'required'],
-            [['department_id', 'user_id', 'role_id', 'created_by', 'updated_by'], 'default', 'value' => null],
-            [['department_id', 'user_id', 'role_id', 'created_by', 'updated_by'], 'integer'],
+            [['department_id', 'user_id', 'created_by', 'updated_by'], 'default', 'value' => null],
+            [['department_id', 'user_id', 'created_by', 'updated_by'], 'integer'],
             [['created_at', 'updated_at'], 'safe'],
             [['department_id', 'user_id'], 'unique', 'targetAttribute' => ['department_id', 'user_id']],
-            [['department_id'], 'exist', 'skipOnError' => true, 'targetClass' => Departments::class, 'targetAttribute' => ['department_id' => 'id']],
-            [['role_id'], 'exist', 'skipOnError' => true, 'targetClass' => Roles::class, 'targetAttribute' => ['role_id' => 'id']],
-            [['user_id'], 'exist', 'skipOnError' => true, 'targetClass' => Users::class, 'targetAttribute' => ['user_id' => 'id']],
+            [['department_id'], 'exist', 'skipOnError' => true, 'targetClass' => Departments::class, 'targetAttribute' => ['department_id' => 'id']],            [['user_id'], 'exist', 'skipOnError' => true, 'targetClass' => Users::class, 'targetAttribute' => ['user_id' => 'id']],
             [['created_by'], 'exist', 'skipOnError' => true, 'targetClass' => Users::class, 'targetAttribute' => ['created_by' => 'id']],
             [['updated_by'], 'exist', 'skipOnError' => true, 'targetClass' => Users::class, 'targetAttribute' => ['updated_by' => 'id']],
         ];
@@ -63,7 +59,6 @@ class DepartmentMembers extends \yii\db\ActiveRecord
             'id' => 'ID',
             'department_id' => 'Department ID',
             'user_id' => 'User ID',
-            'role_id' => 'Role ID',
             'created_by' => 'Created By',
             'updated_by' => 'Updated By',
             'created_at' => 'Created At',
@@ -91,15 +86,6 @@ class DepartmentMembers extends \yii\db\ActiveRecord
         return $this->hasOne(Departments::class, ['id' => 'department_id']);
     }
 
-    /**
-     * Gets query for [[Role]].
-     *
-     * @return \yii\db\ActiveQuery
-     */
-    public function getRole()
-    {
-        return $this->hasOne(Roles::class, ['id' => 'role_id']);
-    }
 
     /**
      * Gets query for [[UpdatedBy]].

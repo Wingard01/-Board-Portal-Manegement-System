@@ -12,7 +12,7 @@ $this->title = 'Edit Committee Member: ' . $model->id;
 
     <?= $form->field($model, 'committee_id')->dropDownList($committees, ['prompt' => 'Select Committee']) ?>
     <?= $form->field($model, 'user_id')->dropDownList($users, ['prompt' => 'Select User']) ?>
-    <?= $form->field($model, 'role_id')->dropDownList($roles, ['prompt' => 'Select Role']) ?>
+    <!-- < ?= $form->field($model, 'role_id')->dropDownList($roles, ['prompt' => 'Select Role']) ?> -->
 
     <div class="form-group mt-3">
         <?= Html::submitButton('Update', ['class' => 'btn btn-success']) ?>

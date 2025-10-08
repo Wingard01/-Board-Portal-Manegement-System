@@ -6,7 +6,6 @@ use Yii;
 use app\models\CommitteeMembers;
 use app\models\Committees;
 use app\models\Users;
-use app\models\Roles;
 use yii\web\Controller;
 use yii\web\NotFoundHttpException;
 
@@ -39,13 +38,11 @@ class CommitteeMembersController extends Controller
 
         $committees = Committees::find()->select(['name', 'id'])->indexBy('id')->column();
         $users = Users::find()->select(['username', 'id'])->indexBy('id')->column();
-        $roles = Roles::find()->select(['name', 'id'])->indexBy('id')->column();
 
         return $this->render('add', [
             'model' => $model,
             'committees' => $committees,
             'users' => $users,
-            'roles' => $roles,
         ]);
     }
 
@@ -59,13 +56,10 @@ class CommitteeMembersController extends Controller
 
         $committees = Committees::find()->select(['name', 'id'])->indexBy('id')->column();
         $users = Users::find()->select(['username', 'id'])->indexBy('id')->column();
-        $roles = Roles::find()->select(['name', 'id'])->indexBy('id')->column();
-
         return $this->render('edit', [
             'model' => $model,
             'committees' => $committees,
             'users' => $users,
-            'roles' => $roles,
         ]);
     }
 

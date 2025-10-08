@@ -25,7 +25,7 @@ $this->title = 'Committee Members';
                                     <th>#</th>
                                     <th><i class="fas fa-users-cog"></i> Committee</th>
                                     <th><i class="fas fa-user"></i> User</th>
-                                    <th><i class="fas fa-briefcase"></i> Role</th>
+                                    <!-- <th><i class="fas fa-briefcase"></i> Role</th> -->
                                     <th><i class="fas fa-calendar-alt"></i> Joined At</th>
                                     <th><i class="fas fa-cog"></i> Actions</th>
                                 </tr>
@@ -36,7 +36,7 @@ $this->title = 'Committee Members';
                                         <td><?= $index + 1 ?></td>
                                         <td><?= Html::encode($member->committee->name) ?></td>
                                         <td><?= Html::encode($member->user->username) ?></td>
-                                        <td><?= Html::encode($member->role ? $member->role->name : '-') ?></td>
+                                        <!-- <td>< ?= Html::encode($member->role ? $member->role->name : '-') ?></td> -->
                                         <td><?= Html::encode($member->joined_at) ?></td>
                                         <td class="action-buttons">
                                             <a href="<?= Url::to(['committee-members/edit', 'id' => $member->id]) ?>" class="btn btn-primary btn-sm me-1" title="Edit">

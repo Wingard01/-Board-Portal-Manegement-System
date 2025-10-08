@@ -5,7 +5,6 @@ namespace app\controllers;
 use Yii;
 use app\models\Boards;
 use app\models\Users;
-use app\models\Roles;
 use app\models\BoardMembers;
 use yii\web\Controller;
 use yii\web\NotFoundHttpException;
@@ -34,13 +33,11 @@ class BoardMembersController extends Controller
 
         $boards = Boards::find()->select(['name', 'id'])->indexBy('id')->column();
         $users = Users::find()->select(['username', 'id'])->indexBy('id')->column();
-        $roles = Roles::find()->select(['name', 'id'])->indexBy('id')->column();
 
         return $this->render('add', [
             'model' => $model,
             'boards' => $boards,
             'users' => $users,
-            'roles' => $roles,
         ]);
     }
 
@@ -57,13 +54,11 @@ class BoardMembersController extends Controller
 
         $boards = Boards::find()->select(['name', 'id'])->indexBy('id')->column();
         $users = Users::find()->select(['username', 'id'])->indexBy('id')->column();
-        $roles = Roles::find()->select(['name', 'id'])->indexBy('id')->column();
 
         return $this->render('edit', [
             'model' => $model,
             'boards' => $boards,
             'users' => $users,
-            'roles' => $roles,
         ]);
     }
 

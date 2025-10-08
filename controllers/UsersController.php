@@ -3,7 +3,6 @@ namespace app\controllers;
 
 use Yii;
 use app\models\Users;
-use app\models\User;
 use yii\web\Controller;
 use yii\data\ActiveDataProvider;
 
@@ -29,9 +28,9 @@ class UsersController extends Controller
     }
   public function actionView()
 {
-    // Fetch all users along with their roles
+    // Fetch all users 
     $dataProvider = new ActiveDataProvider([
-        'query' => Users::find()->with('role'), // <-- use Users here
+        'query' => Users::find(), // <-- use Users here
         'pagination' => [
             'pageSize' => 10,
         ],
