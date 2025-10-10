@@ -6,7 +6,6 @@ use Yii;
 use app\models\DepartmentMembers;
 use app\models\Departments;
 use app\models\Users;
-use app\models\Roles;
 use yii\data\ActiveDataProvider;
 use yii\web\Controller;
 use yii\web\NotFoundHttpException;
@@ -32,18 +31,11 @@ class DepartmentMembersController extends Controller
         ->select(['username', 'id'])
         ->indexBy('id')
         ->column();
-    
-
-    $roles = Roles::find()
-        ->select(['name', 'id'])
-        ->indexBy('id')
-        ->column();
 
     return $this->render('add-member', [
         'model' => $model,
         'departments' => $departments,
         'users' => $users,
-        'roles' => $roles,
     ]);
 }
 

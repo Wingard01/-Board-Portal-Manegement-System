@@ -2,7 +2,7 @@
 
 return [
     'class' => 'yii\db\Connection',
-    'dsn' => 'pgsql:host=localhost;dbname=boadbackup',
+    'dsn' => 'pgsql:host=localhost;dbname=board',
     'username' => 'postgres',
     'password' => 'Post',
     'charset' => 'utf8',
