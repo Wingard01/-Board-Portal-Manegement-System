@@ -79,6 +79,12 @@ $reportsOpen = (strpos($currentRoute, 'reports/') === 0) ? 'show' : '';
 
           <li class="nav-item"><a class="nav-link <?= $currentRoute == 'company/add' ? 'active' : '' ?>" href="<?= Url::to(['/company/add']) ?>">Add Company</a></li>
 
+          <!-- < ?php if (Yii::$app->user->can('company.create')): ?>
+    <li class="nav-item">
+        <a class="nav-link < ?= $currentRoute == 'company/add' ? 'active' : '' ?>" href="<?= Url::to(['/company/add']) ?>">Add Company</a>
+    </li>
+< ?php endif; ?> -->
+
           <!-- Departments -->
           <li class="nav-item"><a class="nav-link <?= $currentRoute == 'departments/all-departments' ? 'active' : '' ?>" href="<?= Url::to(['/departments/all-departments']) ?>">All Departments</a></li>
           <li class="nav-item"><a class="nav-link <?= $currentRoute == 'departments/add-department' ? 'active' : '' ?>" href="<?= Url::to(['/departments/add-department']) ?>">Add Department</a></li>

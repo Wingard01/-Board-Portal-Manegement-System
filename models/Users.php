@@ -15,7 +15,7 @@ use Yii;
  */
 class Users extends \yii\db\ActiveRecord
 {
-
+    public $role;
     public $password_confirmation;
     public $password;
     /**

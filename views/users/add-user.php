@@ -1,7 +1,6 @@
 <?php
-use app\models\Roles;
-use yii\helpers\ArrayHelper;
 use yii\helpers\Html;
+use yii\helpers\ArrayHelper;
 use yii\widgets\ActiveForm;
 
 $this->title = 'Add User';
@@ -27,38 +26,41 @@ $this->title = 'Add User';
                         <?= $form->field($model, 'username')->textInput([
                             'placeholder' => 'Enter username',
                             'class' => 'form-control form-control-lg',
-                        ])->label('Username') ?>
+                        ]) ?>
                     </div>
 
                     <div class="mb-4">
                         <?= $form->field($model, 'email')->textInput([
                             'placeholder' => 'Enter email address',
                             'class' => 'form-control form-control-lg',
-                        ])->label('Email') ?>
+                        ]) ?>
                     </div>
 
                     <div class="mb-4">
                         <?= $form->field($model, 'password_hash')->passwordInput([
                             'placeholder' => 'Enter password',
                             'class' => 'form-control form-control-lg',
-                        ])->label('Password') ?>
+                        ]) ?>
                     </div>
 
                     <div class="mb-4">
-                        <?= $form->field($model, 'role_id')->dropDownList(
-                            ArrayHelper::map(Roles::find()->all(), 'id', 'name'),
+                        <label class="form-label fw-bold text-dark mb-2">Assign Role</label>
+                        <?= Html::dropDownList(
+                            'role',
+                            null,
+                            ArrayHelper::map($roles, 'name', 'name'),
                             [
                                 'prompt' => 'Select a Role',
                                 'class' => 'form-select form-select-lg',
+                                'required' => true,
                             ]
-                        )->label('User Role') ?>
+                        ) ?>
                     </div>
 
                     <div class="d-flex justify-content-end mt-4 pt-3 border-top">  
-                            <?= Html::a('Cancel', ['view'], ['class' => 'btn btn-secondary btn-lg me-2']) ?>
-                        <?= Html::submitButton('Create User', [
-                            'class' => 'btn btn-primary btn-lg px-4'
-                        ]) ?>
+                        <?= Html::a('Cancel', ['site/index'], 
+                        ['class' => 'btn btn-secondary btn-lg me-2']) ?>
+                        <?= Html::submitButton('Create User', ['class' => 'btn btn-primary btn-lg px-4']) ?>
                     </div>
 
                     <?php ActiveForm::end(); ?>
@@ -67,4 +69,3 @@ $this->title = 'Add User';
         </div>
     </div>
 </div>
-
