@@ -158,22 +158,29 @@ $reportsOpen = (strpos($currentRoute, 'reports/') === 0) ? 'show' : '';
       </a>
     </li>
 
-    <!-- Documents -->
-    <li class="nav-item">
-      <a class="nav-link <?= $documentsOpen ? '' : 'collapsed' ?>" data-toggle="collapse" href="#documents-collapse" aria-expanded="<?= $documentsOpen ? 'true' : 'false' ?>" aria-controls="documents-collapse">
-        <span class="icon-bg"><i class="mdi mdi-folder-multiple menu-icon"></i></span>
-        <span class="menu-title">Documents</span>
-        <i class="menu-arrow"></i>
-      </a>
-      <div class="collapse <?= $documentsOpen ?>" id="documents-collapse">
-        <ul class="nav flex-column sub-menu">
-          <li class="nav-item"><a class="nav-link <?= $currentRoute == 'documents/board-papers' ? 'active' : '' ?>" href="<?= Url::to(['/documents/board-papers']) ?>">Board Papers</a></li>
-          <li class="nav-item"><a class="nav-link <?= $currentRoute == 'documents/agendas' ? 'active' : '' ?>" href="<?= Url::to(['/documents/agendas']) ?>">Meeting Agendas</a></li>
-          <li class="nav-item"><a class="nav-link <?= $currentRoute == 'documents/minutes' ? 'active' : '' ?>" href="<?= Url::to(['/documents/minutes']) ?>">Meeting Minutes</a></li>
-          <li class="nav-item"><a class="nav-link <?= $currentRoute == 'documents/reports' ? 'active' : '' ?>" href="<?= Url::to(['/documents/reports']) ?>">Committee Reports</a></li>
-        </ul>
-      </div>
-    </li>
+<!-- Documents -->
+<li class="nav-item">
+  <a class="nav-link <?= $documentsOpen ? '' : 'collapsed' ?>" data-toggle="collapse" href="#documents-collapse" aria-expanded="<?= $documentsOpen ? 'true' : 'false' ?>" aria-controls="documents-collapse">
+    <span class="icon-bg"><i class="mdi mdi-folder-multiple menu-icon"></i></span>
+    <span class="menu-title">Documents</span>
+    <i class="menu-arrow"></i>
+  </a>
+  <div class="collapse <?= $documentsOpen ?>" id="documents-collapse">
+    <ul class="nav flex-column sub-menu">
+      <li class="nav-item">
+        <a class="nav-link <?= $currentRoute == 'documents/create' ? 'active' : '' ?>" href="<?= Url::to(['/documents/create']) ?>">
+          <i class="mdi mdi-upload menu-icon"></i> Upload Document
+        </a>
+      </li>
+      <li class="nav-item">
+        <a class="nav-link <?= $currentRoute == 'documents/index' ? 'active' : '' ?>" href="<?= Url::to(['/documents/index']) ?>">
+          <i class="mdi mdi-eye menu-icon"></i> View Documents
+        </a>
+      </li>
+    </ul>
+  </div>
+</li>
+
 
     <!-- Calendar -->
     <li class="nav-item">
