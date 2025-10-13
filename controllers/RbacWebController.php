@@ -3,29 +3,24 @@ namespace app\controllers;
 
 use Yii;
 use yii\web\Controller;
-use yii\filters\AccessControl;
-use yii\helpers\ArrayHelper;
 use yii\web\NotFoundHttpException;
-use app\models\Users;
+use yii\filters\VerbFilter;
 
 class RbacWebController extends Controller
 {
     public function behaviors()
     {
         return [
-            'access' => [
-                'class' => AccessControl::class,
-                'rules' => [
-                    [
-                        'allow' => true, 
-                        // 'roles' => ['@']
-                    ],
+            'verbs' => [
+                'class' => VerbFilter::class,
+                'actions' => [
+                    'delete-permission' => ['POST'],
                 ],
             ],
         ];
     }
 
-   /**
+    /**
      * Show all roles and permissions
      */
     public function actionIndex()
@@ -58,10 +53,10 @@ class RbacWebController extends Controller
         if (Yii::$app->request->isPost) {
             $selectedPerms = Yii::$app->request->post('permissions', []);
 
-            // Remove all existing permissions from this role
+            // Remove old ones
             $auth->removeChildren($roleObj);
 
-            // Reassign new ones
+            // Add selected
             foreach ($selectedPerms as $permName) {
                 $perm = $auth->getPermission($permName);
                 if ($perm) {
@@ -78,5 +73,76 @@ class RbacWebController extends Controller
             'allPermissions' => $allPermissions,
             'assigned' => array_keys($assigned),
         ]);
+    }
+
+    /**
+     * Create a new permission
+     */
+    public function actionCreatePermission()
+    {
+        if (Yii::$app->request->isPost) {
+            $name = Yii::$app->request->post('name');
+            $description = Yii::$app->request->post('description');
+            $auth = Yii::$app->authManager;
+
+            if ($auth->getPermission($name)) {
+                Yii::$app->session->setFlash('error', 'Permission already exists.');
+            } else {
+                $perm = $auth->createPermission($name);
+                $perm->description = $description;
+                $auth->add($perm);
+                Yii::$app->session->setFlash('success', 'Permission created successfully!');
+            }
+
+            return $this->redirect(['index']);
+        }
+
+        return $this->render('create-permission');
+    }
+
+    /**
+     * Update an existing permission
+     */
+    public function actionUpdatePermission($name)
+    {
+        $auth = Yii::$app->authManager;
+        $perm = $auth->getPermission($name);
+
+        if (!$perm) {
+            throw new NotFoundHttpException("Permission not found: $name");
+        }
+
+        if (Yii::$app->request->isPost) {
+            $newName = Yii::$app->request->post('name');
+            $description = Yii::$app->request->post('description');
+
+            $perm->name = $newName;
+            $perm->description = $description;
+            $auth->update($name, $perm);
+
+            Yii::$app->session->setFlash('success', 'Permission updated successfully!');
+            return $this->redirect(['index']);
+        }
+
+        return $this->render('update-permission', [
+            'permission' => $perm,
+        ]);
+    }
+
+    /**
+     * Delete a permission
+     */
+    public function actionDeletePermission($name)
+    {
+        $auth = Yii::$app->authManager;
+        $perm = $auth->getPermission($name);
+
+        if (!$perm) {
+            throw new NotFoundHttpException("Permission not found: $name");
+        }
+
+        $auth->remove($perm);
+        Yii::$app->session->setFlash('success', 'Permission deleted successfully!');
+        return $this->redirect(['index']);
     }
 }
