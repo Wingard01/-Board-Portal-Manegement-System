@@ -1,4 +1,8 @@
 <?php
+
+use app\models\Company;
+use app\models\Users;
+use yii\helpers\ArrayHelper;
 use yii\helpers\Html;
 use yii\widgets\ActiveForm;
 
@@ -33,7 +37,7 @@ $this->params['breadcrumbs'][] = 'Update';
                             'class' => 'form-control form-control-lg',
                         ])->label('Department Name') ?>
                         <div class="form-text">
-                            Provide a clear name that identifies the department
+                        Choose the department this member will belong to
                         </div>
                     </div>
 
@@ -60,7 +64,7 @@ $this->params['breadcrumbs'][] = 'Update';
 
                     <div class="mb-4">
                         <?= $form->field($model, 'department_head')->dropDownList(
-                            \yii\helpers\ArrayHelper::map(\app\models\Users::find()->all(), 'id', 'username'),
+                            ArrayHelper::map(Users::find()->all(), 'id', 'username'),
                             ['prompt' => 'Select Department Head', 'class' => 'form-select form-select-lg']
                         )->label('Department Head') ?>
                         <div class="form-text">

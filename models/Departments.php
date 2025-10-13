@@ -17,7 +17,7 @@ use Yii;
  * @property string|null $created_at
  * @property string|null $updated_at
  *
- * @property Companies $company
+ * @property Company $company
  * @property Users $createdBy
  * @property Users $departmentHead
  * @property DepartmentMembers[] $departmentMembers
