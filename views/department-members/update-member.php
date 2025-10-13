@@ -1,13 +1,14 @@
 <?php
+use app\models\Departments;
+use app\models\Users;
 use yii\helpers\Html;
 use yii\widgets\ActiveForm;
 use yii\helpers\ArrayHelper;
-use app\models\Departments;
-use app\models\Users;
-use app\models\Roles;
+use app\models\AuthItem;
 
-/* @var $this yii\web\View */
-/* @var $model app\models\DepartmentMembers */
+/* @var $roles array */
+$roles = AuthItem::find()->where(['type' => 1])->select(['name', 'name'])->indexBy('name')->column();
+
 
 $this->title = 'Update Department Member: ' . ($model->user ? $model->user->username : '');
 $this->params['breadcrumbs'][] = ['label' => 'Department Members List', 'url' => ['all-members']];
@@ -51,12 +52,13 @@ $this->params['breadcrumbs'][] = 'Update';
                     </div>
 
                     <div class="mb-4">
-                        <?= $form->field($model, 'role_id')->dropDownList(
-                            ArrayHelper::map(Roles::find()->all(), 'id', 'name'),
+                        <?= $form->field($model, 'role')->dropDownList(
+                            ArrayHelper::map(AuthItem::find()->where(['type' => 1])->all(), 'name', 'name'),
                             ['prompt' => 'Select Role (optional)', 'class' => 'form-select form-select-lg']
-                        )->label('Role') ?>
+                        )->label('Role')
+                            ?>
                         <div class="form-text">
-                        Assign a role to this member (optional)
+                            Assign a role to this member (optional)
                         </div>
                     </div>
 

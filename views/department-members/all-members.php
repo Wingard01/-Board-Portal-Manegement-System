@@ -44,13 +44,14 @@ $this->params['breadcrumbs'][] = $this->title;
                                 return $model->user ? $model->user->username : 'N/A';
                             }
                         ],
-                        // [
-                        //     'attribute' => 'role_id',
-                        //     'label' => 'Role',
-                        //     'value' => function ($model) {
-                        //         return $model->role ? $model->role->name : 'N/A';
-                        //     }
-                        // ],
+                        [
+                            'attribute' => 'roleName',
+                            'label' => 'Role',
+                            'value' => function ($model) {
+                                return $model->roleName ?: 'N/A';
+                            }
+                        ],
+                        
                         'created_at',
 
                         [

@@ -51,15 +51,15 @@ $users = ArrayHelper::map(Users::find()->all(), 'id', 'username');
                         </div>
                     </div>
 
-                    <!-- <div class="mb-4">
-                        < ?= $form->field($model, 'role_id')->dropDownList(
+                    <div class="mb-4">
+                        <?= $form->field($model, 'role')->dropDownList(
                             $roles,
                             ['prompt' => 'Select a Role (optional)', 'class' => 'form-select form-select-lg']
                         )->label('Role') ?>
                         <div class="form-text">
                             Assign a role to this member (optional)
                         </div>
-                    </div> -->
+                    </div>
 
                     <div class="d-flex justify-content-end mt-4 pt-3 border-top">
                         <?= Html::a('Cancel', Yii::$app->request->referrer ?: ['index'], [

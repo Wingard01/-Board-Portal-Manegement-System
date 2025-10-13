@@ -21,8 +21,9 @@ use Yii;
  * @property Users $user
  */
 class DepartmentMembers extends \yii\db\ActiveRecord
-{
-
+{ 
+    public $role;
+    public $roleName;
 
     /**
      * {@inheritdoc}
@@ -106,5 +107,13 @@ class DepartmentMembers extends \yii\db\ActiveRecord
     {
         return $this->hasOne(Users::class, ['id' => 'user_id']);
     }
+
+    public function afterFind()
+{
+    parent::afterFind();
+
+    $roles = Yii::$app->authManager->getRolesByUser($this->user_id);
+    $this->roleName = !empty($roles) ? array_keys($roles)[0] : 'N/A';
+}
 
 }

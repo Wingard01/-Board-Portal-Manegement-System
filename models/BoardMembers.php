@@ -22,7 +22,7 @@ use Yii;
  */
 class BoardMembers extends \yii\db\ActiveRecord
 {
-
+    public $role;
 
     /**
      * {@inheritdoc}
@@ -103,6 +103,13 @@ class BoardMembers extends \yii\db\ActiveRecord
     public function getUser()
     {
         return $this->hasOne(Users::class, ['id' => 'user_id']);
+    }
+
+    public function afterFind()
+    {
+        parent::afterFind();
+        $roles = Yii::$app->authManager->getRolesByUser($this->user_id);
+        $this->role = !empty($roles) ? array_keys($roles)[0] : null;
     }
 
 }

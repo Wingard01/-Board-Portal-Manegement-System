@@ -6,6 +6,7 @@ use Yii;
 
 class CommitteeMembers extends \yii\db\ActiveRecord
 {
+    public $role;
     public static function tableName()
     {
         return 'committee_members';

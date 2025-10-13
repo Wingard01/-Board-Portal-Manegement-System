@@ -25,7 +25,7 @@ $this->title = 'Board Members';
                                     <th>#</th>
                                     <th><i class="fas fa-chess-board"></i> Board</th>
                                     <th><i class="fas fa-user"></i> User</th>
-                                    <!-- <th><i class="fas fa-user-tag"></i> Role</th> -->
+                                    <th><i class="fas fa-user-tag"></i> Role</th>
                                     <th><i class="fas fa-calendar-alt"></i> Joined At</th>
                                     <th><i class="fas fa-cog"></i> Actions</th>
                                 </tr>
