@@ -131,28 +131,44 @@ $reportsOpen = (strpos($currentRoute, 'reports/') === 0) ? 'show' : '';
       </div>
     </li>
 
-    <!-- Roles & Permissions -->
-    <li class="nav-item">
-      <a class="nav-link <?= $currentRoute == 'rbac-web/index' ? 'active' : '' ?>" href="<?= Url::to(['/rbac-web/index']) ?>">
-        <span class="icon-bg"><i class="fa fa-sign-in" aria-hidden="true"></i></span>
-        <span class="menu-title">Roles & Permissions</span>
-      </a>
-    </li>
-
-    <!-- Committee Management -->
+    <!-- Meeting Management -->
     <li class="nav-item">
       <a class="nav-link <?= $committeeOpen ? '' : 'collapsed' ?>" data-toggle="collapse" href="#committee-mgmt-collapse" aria-expanded="<?= $committeeOpen ? 'true' : 'false' ?>" aria-controls="committee-mgmt-collapse">
         <span class="icon-bg"><i class="mdi mdi-account-group menu-icon"></i></span>
-        <span class="menu-title">Committees</span>
+        <span class="menu-title">Meeting management</span>
         <i class="menu-arrow"></i>
       </a>
       <div class="collapse <?= $committeeOpen ?>" id="committee-mgmt-collapse">
         <ul class="nav flex-column sub-menu">
-          <li class="nav-item"><a class="nav-link <?= $currentRoute == 'committee/list' ? 'active' : '' ?>" href="<?= Url::to(['/committee/list']) ?>">All Committees</a></li>
-          <li class="nav-item"><a class="nav-link <?= $currentRoute == 'committee/meetings' ? 'active' : '' ?>" href="<?= Url::to(['/committee/meetings']) ?>">Committee Meetings</a></li>
-          <li class="nav-item"><a class="nav-link <?= $currentRoute == 'committee/members' ? 'active' : '' ?>" href="<?= Url::to(['/committee/members']) ?>">Committee Members</a></li>
-          <li class="nav-item"><a class="nav-link <?= $currentRoute == 'committee/reports' ? 'active' : '' ?>" href="<?= Url::to(['/committee/reports']) ?>">Committee Reports</a></li>
-        </ul>
+  <li class="nav-item">
+    <a class="nav-link <?= $currentRoute == 'meetings/create' ? 'active' : '' ?>" 
+       href="<?= Url::to(['/meetings/create']) ?>">
+       Schedule Meeting
+    </a>
+  </li>
+
+  <li class="nav-item">
+    <a class="nav-link <?= $currentRoute == 'meetings/index' ? 'active' : '' ?>" 
+       href="<?= Url::to(['/meetings/index']) ?>">
+       All Meetings
+    </a>
+  </li>
+
+  <li class="nav-item">
+    <a class="nav-link <?= $currentRoute == 'meetings/view' ? 'active' : '' ?>" 
+       href="<?= Url::to(['/meetings/view', 'id' => 1]) ?>">
+       View Latest Meeting
+    </a>
+  </li>
+
+  <li class="nav-item">
+    <a class="nav-link <?= $currentRoute == 'committee/reports' ? 'active' : '' ?>" 
+       href="<?= Url::to(['/committee/reports']) ?>">
+       Committee Reports
+    </a>
+  </li>
+</ul>
+
       </div>
     </li>
 
