@@ -1,15 +1,4 @@
 <?php
-<<<<<<< HEAD
-use yii\helpers\Html;
-use yii\widgets\ActiveForm;
-use yii\helpers\ArrayHelper;
-use app\models\Departments;
-use app\models\Users;
-use app\models\Roles;
-
-/* @var $this yii\web\View */
-/* @var $model app\models\DepartmentMembers */
-=======
 use app\models\Departments;
 use app\models\Users;
 use yii\helpers\Html;
@@ -20,7 +9,6 @@ use app\models\AuthItem;
 /* @var $roles array */
 $roles = AuthItem::find()->where(['type' => 1])->select(['name', 'name'])->indexBy('name')->column();
 
->>>>>>> roles_permissions
 
 $this->title = 'Update Department Member: ' . ($model->user ? $model->user->username : '');
 $this->params['breadcrumbs'][] = ['label' => 'Department Members List', 'url' => ['all-members']];

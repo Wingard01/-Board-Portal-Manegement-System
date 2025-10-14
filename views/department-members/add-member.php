@@ -4,10 +4,6 @@ use yii\widgets\ActiveForm;
 use yii\helpers\ArrayHelper;
 use app\models\Departments;
 use app\models\Users;
-<<<<<<< HEAD
-use app\models\Roles;
-=======
->>>>>>> roles_permissions
 
 /* @var $this yii\web\View */
 /* @var $model app\models\DepartmentMembers */
@@ -17,10 +13,6 @@ $this->title = 'Add Department Member';
 // Prepare dropdown data
 $departments = ArrayHelper::map(Departments::find()->all(), 'id', 'name');
 $users = ArrayHelper::map(Users::find()->all(), 'id', 'username');
-<<<<<<< HEAD
-$roles = ArrayHelper::map(Roles::find()->all(), 'id', 'name');
-=======
->>>>>>> roles_permissions
 ?>
 
 <div class="container-fluid py-5 align-items-center min-vh-100">
@@ -60,11 +52,7 @@ $roles = ArrayHelper::map(Roles::find()->all(), 'id', 'name');
                     </div>
 
                     <div class="mb-4">
-<<<<<<< HEAD
-                        <?= $form->field($model, 'role_id')->dropDownList(
-=======
                         <?= $form->field($model, 'role')->dropDownList(
->>>>>>> roles_permissions
                             $roles,
                             ['prompt' => 'Select a Role (optional)', 'class' => 'form-select form-select-lg']
                         )->label('Role') ?>

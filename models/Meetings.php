@@ -179,8 +179,4 @@ class Meetings extends \yii\db\ActiveRecord
     return $this->hasMany(MeetingParticipants::class, ['meeting_id' => 'id']);
 }
 
-<<<<<<< HEAD
 }
-=======
-}
->>>>>>> roles_permissions

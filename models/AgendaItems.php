@@ -138,8 +138,4 @@ class AgendaItems extends \yii\db\ActiveRecord
         return $this->hasMany(Votes::class, ['agenda_item_id' => 'id']);
     }
 
-<<<<<<< HEAD
 }
-=======
-}
->>>>>>> roles_permissions
