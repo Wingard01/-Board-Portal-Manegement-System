@@ -15,28 +15,34 @@ class SiteController extends Controller
     /**
      * {@inheritdoc}
      */
-    public function behaviors()
-    {
-        return [
-            'access' => [
-                'class' => AccessControl::class,
-                'only' => ['logout'],
-                'rules' => [
-                    [
-                        'actions' => ['logout'],
-                        'allow' => true,
-                        'roles' => ['@'],
-                    ],
+      public function behaviors()
+{
+    return [
+        'access' => [
+            'class' => AccessControl::class,
+            'only' => ['logout', 'dashboard'], // protect these actions
+            'rules' => [
+                [
+                    'actions' => ['logout', 'dashboard'],
+                    'allow' => true,
+                    'roles' => ['@'], // only logged-in users
                 ],
             ],
-            'verbs' => [
-                'class' => VerbFilter::class,
-                'actions' => [
-                    'logout' => ['post'],
-                ],
+            'denyCallback' => function ($rule, $action) {
+                // Redirect guests to the login page (site/index)
+                return Yii::$app->response->redirect(['site/index']);
+            },
+        ],
+        'verbs' => [
+            'class' => VerbFilter::class,
+            'actions' => [
+                'logout' => ['post'],
             ],
-        ];
-    }
+        ],
+    ];
+}
+
+
 
     /**
      * {@inheritdoc}
@@ -59,10 +65,24 @@ class SiteController extends Controller
      *
      * @return string
      */
-    public function actionIndex()
-    {
-        return $this->render('index');
+     public function actionIndex()
+{
+    $this->layout = 'mainlog';
+    $model = new LoginForm();
+
+    if ($model->load(Yii::$app->request->post()) && $model->login()) {
+        // Redirect to dashboard after successful login
+        return $this->redirect(['site/dashboard']);
     }
+
+    $model->password = ''; // clear password field
+
+    return $this->render('index', [
+        'model' => $model,
+    ]);
+}
+
+
     public function actionDashboard()
     {
         return $this->render('dashboard');
@@ -130,4 +150,5 @@ class SiteController extends Controller
     {
         return $this->render('about');
     }
+
 }

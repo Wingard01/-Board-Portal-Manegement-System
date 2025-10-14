@@ -98,30 +98,6 @@ use yii\helpers\Url;
                 </div>
             </li>
 
-            <!-- User Management -->
-            <li class="nav-item dropdown">
-                <a class="nav-link dropdown-toggle" id="userDropdown" href="#" data-toggle="dropdown" aria-expanded="false">
-                    <i class="mdi mdi-account-settings mr-1"></i> Users
-                </a>
-                <div class="dropdown-menu dropdown-menu-right navbar-dropdown" aria-labelledby="userDropdown">
-                    <a class="dropdown-item" href="<?= Url::to(['/users/add-user']) ?>">
-                        <i class="mdi mdi-account-plus mr-2"></i>Add User
-                    </a>
-                    <div class="dropdown-divider"></div>
-                    <a class="dropdown-item" href="<?= Url::to(['/roles/create']) ?>">
-                        <i class="mdi mdi-account-key mr-2"></i>Create Role
-                    </a>
-                    <div class="dropdown-divider"></div>
-                    <a class="dropdown-item" href="<?= Url::to(['/users/view']) ?>">
-                        <i class="mdi mdi-account-multiple mr-2"></i>Manage Users
-                    </a>
-                    <div class="dropdown-divider"></div>
-                    <a class="dropdown-item" href="<?= Url::to(['/roles/index']) ?>">
-                        <i class="mdi mdi-shield-account mr-2"></i>Manage Roles
-                    </a>
-                </div>
-            </li>
-
             <!-- Notifications -->
             <li class="nav-item dropdown">
                 <a class="nav-link count-indicator dropdown-toggle" id="notificationDropdown" href="#" data-toggle="dropdown">

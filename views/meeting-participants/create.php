@@ -20,9 +20,14 @@ $this->title = "Add Participant to " . $meeting->title;
     ) ?>
 
     <?= $form->field($model, 'role_id')->dropDownList(
-        yii\helpers\ArrayHelper::map(\app\models\Roles::find()->all(), 'id', 'name'),
-        ['prompt' => 'Select Role (optional)']
-    ) ?>
+    yii\helpers\ArrayHelper::map(
+        Yii::$app->authManager->getRoles(), // get all RBAC roles
+        'name', // key
+        'description' // value (or 'name' if you want the role name)
+    ),
+    ['prompt' => 'Select Role (optional)']
+) ?>
+
 
     <?= $form->field($model, 'rsvp_status')->dropDownList([
         'tentative' => 'Tentative',
