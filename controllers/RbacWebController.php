@@ -10,15 +10,29 @@ class RbacWebController extends Controller
 {
     public function behaviors()
     {
-        return [
-            'verbs' => [
-                'class' => VerbFilter::class,
-                'actions' => [
-                    'delete-permission' => ['POST'],
+    return [
+        'access' => [
+            'class' => \yii\filters\AccessControl::class,
+            'only' => ['index', 'create-permission', 'update-permission', 'delete-permission', 'assign-permissions'],
+            'rules' => [
+                [
+                    'allow' => true,
+                    'roles' => ['superadmin'], // only superadmin can access RBAC
                 ],
             ],
-        ];
-    }
+            'denyCallback' => function () {
+                return Yii::$app->response->redirect(['site/index']);
+            },
+        ],
+        'verbs' => [
+            'class' => \yii\filters\VerbFilter::class,
+            'actions' => [
+                'delete-permission' => ['POST'],
+            ],
+        ],
+    ];
+}
+
 
     /**
      * Show all roles and permissions

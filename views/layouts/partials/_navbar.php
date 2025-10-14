@@ -4,10 +4,10 @@ use yii\helpers\Url;
 <nav class="navbar default-layout-navbar col-lg-12 col-12 p-0 fixed-top d-flex flex-row">
     <div class="text-center navbar-brand-wrapper d-flex align-items-center justify-content-center">
         <a class="navbar-brand brand-logo" href="<?= Url::to(['/site/index']) ?>">
-            <img src="<?= Yii::getAlias('@web') ?>/images/logo.png" alt="logo" />
+            <img src="<?= Yii::getAlias('@web') ?>/images" alt="logo" />
         </a>
         <a class="navbar-brand brand-logo-mini" href="<?= Url::to(['/site/index']) ?>">
-            <img src="<?= Yii::getAlias('@web') ?>/images/logo.png" alt="logo" />
+            <img src="<?= Yii::getAlias('@web') ?>/images" alt="logo" />
         </a>
     </div>
 
@@ -94,30 +94,6 @@ use yii\helpers\Url;
                     <div class="dropdown-divider"></div>
                     <a class="dropdown-item" href="<?= Url::to(['/report/committee']) ?>">
                         <i class="mdi mdi-chart-line mr-2"></i>Committee Activity
-                    </a>
-                </div>
-            </li>
-
-            <!-- User Management -->
-            <li class="nav-item dropdown">
-                <a class="nav-link dropdown-toggle" id="userDropdown" href="#" data-toggle="dropdown" aria-expanded="false">
-                    <i class="mdi mdi-account-settings mr-1"></i> Users
-                </a>
-                <div class="dropdown-menu dropdown-menu-right navbar-dropdown" aria-labelledby="userDropdown">
-                    <a class="dropdown-item" href="<?= Url::to(['/users/add-user']) ?>">
-                        <i class="mdi mdi-account-plus mr-2"></i>Add User
-                    </a>
-                    <div class="dropdown-divider"></div>
-                    <a class="dropdown-item" href="<?= Url::to(['/roles/create']) ?>">
-                        <i class="mdi mdi-account-key mr-2"></i>Create Role
-                    </a>
-                    <div class="dropdown-divider"></div>
-                    <a class="dropdown-item" href="<?= Url::to(['/users/view']) ?>">
-                        <i class="mdi mdi-account-multiple mr-2"></i>Manage Users
-                    </a>
-                    <div class="dropdown-divider"></div>
-                    <a class="dropdown-item" href="<?= Url::to(['/roles/index']) ?>">
-                        <i class="mdi mdi-shield-account mr-2"></i>Manage Roles
                     </a>
                 </div>
             </li>

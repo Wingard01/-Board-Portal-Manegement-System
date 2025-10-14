@@ -80,4 +80,3 @@ $this->params['breadcrumbs'][] = $this->title;
         <?= Html::a('<i class="fas fa-arrow-left"></i> Back to List', ['index'], ['class' => 'btn btn-secondary']) ?>
     </div>
 </div>
-

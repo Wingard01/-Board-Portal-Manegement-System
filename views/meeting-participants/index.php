@@ -29,7 +29,8 @@ $this->title = "Participants for " . $meeting->title;
             <tr>
                 <td><?= $counter++ ?></td>
                 <td><?= $p->user ? Html::encode($p->user->username) : '-' ?></td>
-                <td><?= $p->role ? Html::encode($p->role->name) : '-' ?></td>
+                <td><?= Html::encode($p->role_id ?? '-') ?></td>
+
                 <td><?= Html::encode($p->rsvp_status) ?></td>
                 <td><?= Html::encode($p->attendance_status) ?></td>
                 <td>

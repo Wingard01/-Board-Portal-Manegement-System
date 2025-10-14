@@ -17,6 +17,32 @@ class DepartmentsController extends Controller
      * If creation is successful, the browser will be redirected to the 'view' page.
      * Otherwise, it will render the create form again.
      */
+
+       
+   public function behaviors()
+{
+    return [
+        'access' => [
+            'class' => \yii\filters\AccessControl::class,
+            'only' => ['all-departments', 'add-department', 'update', 'delete'],
+            'rules' => [
+                [
+                    'allow' => true,
+                    'roles' => ['@'],
+                    'matchCallback' => function ($rule, $action) {
+                        return Yii::$app->user->can('department.view') || Yii::$app->user->can('superadmin');
+                    },
+                ],
+            ],
+            'denyCallback' => function ($rule, $action) {
+                return Yii::$app->response->redirect(['site/index']);
+            },
+        ],
+    ];
+}
+
+
+
     public function actionAddDepartment()
     {
         $model = new Departments();

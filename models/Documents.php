@@ -83,5 +83,9 @@ class Documents extends \yii\db\ActiveRecord
      * Returns the full path to the uploaded file for download.
      * @return string
      */
+<<<<<<< HEAD
 }
 
+=======
+}
+>>>>>>> revised

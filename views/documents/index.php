@@ -273,8 +273,3 @@ $this->registerJs($script);
 ?>
 </body>
 </html>
-
-
-
-
-

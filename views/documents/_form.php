@@ -99,5 +99,3 @@ $this->title = $model->isNewRecord  ? 'Upload Document': 'Update Document: ' . $
     .btn-secondary:hover { background-color: #4b5563; transform: translateY(-1px); }
     .form-text { font-size: 0.875rem; color: #6b7280; }
 </style>
-
-

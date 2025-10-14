@@ -58,7 +58,7 @@ $this->title = 'Add User';
                     </div>
 
                     <div class="d-flex justify-content-end mt-4 pt-3 border-top">  
-                        <?= Html::a('Cancel', ['site/index'], 
+                        <?= Html::a('Cancel', ['site/dashboard'], 
                         ['class' => 'btn btn-secondary btn-lg me-2']) ?>
                         <?= Html::submitButton('Create User', ['class' => 'btn btn-primary btn-lg px-4']) ?>
                     </div>

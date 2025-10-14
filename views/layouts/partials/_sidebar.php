@@ -1,10 +1,13 @@
 <?php
 use yii\helpers\Url;
 
-// Get current route for active menu detection
 $currentRoute = Yii::$app->controller->route;
+$user = Yii::$app->user;
 
-// Define collapse states for each module with proper detection
+// Superadmin check
+$isSuperAdmin = !$user->isGuest && $user->identity->role_id == 1;
+
+// Collapse states
 $companyOpen = (strpos($currentRoute, 'company/') === 0 
              || strpos($currentRoute, 'department/') === 0
              || strpos($currentRoute, 'branch/') === 0) ? 'show' : '';
@@ -15,14 +18,18 @@ $boardOpen = (strpos($currentRoute, 'boards/') === 0
            || strpos($currentRoute, 'committee-members/') === 0
            || strpos($currentRoute, 'board/') === 0) ? 'show' : '';
 
-$committeeOpen = (strpos($currentRoute, 'committee/') === 0) ? 'show' : '';
+$committeeOpen = (strpos($currentRoute, 'committee/') === 0
+                || strpos($currentRoute, 'meetings/') === 0) ? 'show' : '';
 
 $documentsOpen = (strpos($currentRoute, 'documents/') === 0) ? 'show' : '';
 
 $reportsOpen = (strpos($currentRoute, 'reports/') === 0) ? 'show' : '';
+
+// Helper function for permissions
+function canAccess($permission, $isSuperAdmin) {
+    return $isSuperAdmin || Yii::$app->user->can($permission);
+}
 ?>
-
-
 <style>
   /* Sidebar menu text → White */
 .sidebar .nav .nav-item .nav-link,
@@ -59,13 +66,14 @@ $reportsOpen = (strpos($currentRoute, 'reports/') === 0) ? 'show' : '';
 
     <!-- Dashboard -->
     <li class="nav-item">
-      <a class="nav-link <?= $currentRoute == 'site/index' ? 'active' : '' ?>" href="<?= Url::to(['/site/index']) ?>">
+      <a class="nav-link <?= $currentRoute == 'site/dashboard' ? 'active' : '' ?>" href="<?= Url::to(['/site/dashboard']) ?>">
         <span class="icon-bg"><i class="mdi mdi-view-dashboard menu-icon"></i></span>
         <span class="menu-title">Dashboard</span>
       </a>
     </li>
 
     <!-- Company Management -->
+    <?php if (canAccess('company.view', $isSuperAdmin)): ?>
     <li class="nav-item">
       <a class="nav-link <?= $companyOpen ? '' : 'collapsed' ?>" data-toggle="collapse" href="#company-mgmt-collapse" aria-expanded="<?= $companyOpen ? 'true' : 'false' ?>" aria-controls="company-mgmt-collapse">
         <span class="icon-bg"><i class="mdi mdi-office-building menu-icon"></i></span>
@@ -74,29 +82,25 @@ $reportsOpen = (strpos($currentRoute, 'reports/') === 0) ? 'show' : '';
       </a>
       <div class="collapse <?= $companyOpen ?>" id="company-mgmt-collapse">
         <ul class="nav flex-column sub-menu">
-          <!-- Companies -->
-         <li class="nav-item"><a class="nav-link <?= $currentRoute == 'company/index' ? 'active' : '' ?>" href="<?=Url::to(['/company/index']) ?>"> All Companies </a></li>
-
+          <?php if (canAccess('company.create', $isSuperAdmin)): ?>
           <li class="nav-item"><a class="nav-link <?= $currentRoute == 'company/add' ? 'active' : '' ?>" href="<?= Url::to(['/company/add']) ?>">Add Company</a></li>
+          <?php endif; ?>
+          <li class="nav-item"><a class="nav-link <?= $currentRoute == 'company/index' ? 'active' : '' ?>" href="<?= Url::to(['/company/index']) ?>">All Companies</a></li>
 
-          <!-- < ?php if (Yii::$app->user->can('company.create')): ?>
-    <li class="nav-item">
-        <a class="nav-link < ?= $currentRoute == 'company/add' ? 'active' : '' ?>" href="<?= Url::to(['/company/add']) ?>">Add Company</a>
-    </li>
-< ?php endif; ?> -->
-
-          <!-- Departments -->
+          <?php if (canAccess('department.view', $isSuperAdmin)): ?>
           <li class="nav-item"><a class="nav-link <?= $currentRoute == 'departments/all-departments' ? 'active' : '' ?>" href="<?= Url::to(['/departments/all-departments']) ?>">All Departments</a></li>
-          <li class="nav-item"><a class="nav-link <?= $currentRoute == 'departments/add-department' ? 'active' : '' ?>" href="<?= Url::to(['/departments/add-department']) ?>">Add Department</a></li>
+          <?php endif; ?>
 
-          <!-- Department members -->
-          <li class="nav-item"><a class="nav-link <?= $currentRoute == 'department-members/all-members' ? 'active' : '' ?>" href="<?= Url::to(['department-members/all-members']) ?>">All Department Members</a></li>
-          <li class="nav-item"><a class="nav-link <?= $currentRoute == 'department-members/add-member' ? 'active' : '' ?>" href="<?= Url::to(['department-members/add-member']) ?>">Add Department Member</a></li>
+          <?php if (canAccess('department.create', $isSuperAdmin)): ?>
+          <li class="nav-item"><a class="nav-link <?= $currentRoute == 'departments/add-department' ? 'active' : '' ?>" href="<?= Url::to(['/departments/add-department']) ?>">Add Department</a></li>
+          <?php endif; ?>
         </ul>
       </div>
     </li>
+    <?php endif; ?>
 
     <!-- Board Management -->
+    <?php if (canAccess('board.view', $isSuperAdmin)): ?>
     <li class="nav-item">
       <a class="nav-link <?= $boardOpen ? '' : 'collapsed' ?>" data-toggle="collapse" href="#board-mgmt-collapse" aria-expanded="<?= $boardOpen ? 'true' : 'false' ?>" aria-controls="board-mgmt-collapse">
         <span class="icon-bg"><i class="mdi mdi-domain menu-icon"></i></span>
@@ -105,111 +109,60 @@ $reportsOpen = (strpos($currentRoute, 'reports/') === 0) ? 'show' : '';
       </a>
       <div class="collapse <?= $boardOpen ?>" id="board-mgmt-collapse">
         <ul class="nav flex-column sub-menu">
-          <!-- Board Setup -->
+          <?php if (canAccess('board.create', $isSuperAdmin)): ?>
           <li class="nav-item"><a class="nav-link <?= $currentRoute == 'boards/add' ? 'active' : '' ?>" href="<?= Url::to(['/boards/add']) ?>">Add Board</a></li>
+          <?php endif; ?>
           <li class="nav-item"><a class="nav-link <?= $currentRoute == 'boards/index' ? 'active' : '' ?>" href="<?= Url::to(['/boards/index']) ?>">All Boards</a></li>
-          
-          <!-- Members Management -->
+
+          <?php if (canAccess('board-member.view', $isSuperAdmin)): ?>
           <li class="nav-item"><a class="nav-link <?= $currentRoute == 'board-members/index' ? 'active' : '' ?>" href="<?= Url::to(['/board-members/index']) ?>">Board Members</a></li>
+          <?php endif; ?>
+          
+          <?php if (canAccess('committee.view', $isSuperAdmin)): ?>
           <li class="nav-item"><a class="nav-link <?= $currentRoute == 'committees/index' ? 'active' : '' ?>" href="<?= Url::to(['/committees/index']) ?>">Committees</a></li>
           <li class="nav-item"><a class="nav-link <?= $currentRoute == 'committee-members/index' ? 'active' : '' ?>" href="<?= Url::to(['/committee-members/index']) ?>">Committee Members</a></li>
-          
-          <!-- Meetings & Documents -->
-          <li class="nav-item"><a class="nav-link <?= $currentRoute == 'board/meetings' ? 'active' : '' ?>" href="<?= Url::to(['/board/meetings']) ?>">Meetings</a></li>
-          <li class="nav-item"><a class="nav-link <?= $currentRoute == 'board/agendas' ? 'active' : '' ?>" href="<?= Url::to(['/board/agendas']) ?>">Agendas</a></li>
-          <li class="nav-item"><a class="nav-link <?= $currentRoute == 'board/minutes' ? 'active' : '' ?>" href="<?= Url::to(['/board/minutes']) ?>">Minutes</a></li>
-          
-          <!-- Governance -->
-          <li class="nav-item"><a class="nav-link <?= $currentRoute == 'board/resolutions' ? 'active' : '' ?>" href="<?= Url::to(['/board/resolutions']) ?>">Resolutions</a></li>
-          <li class="nav-item"><a class="nav-link <?= $currentRoute == 'board/actions' ? 'active' : '' ?>" href="<?= Url::to(['/board/actions']) ?>">Actions / Tasks</a></li>
-          <li class="nav-item"><a class="nav-link <?= $currentRoute == 'board/action-tracking' ? 'active' : '' ?>" href="<?= Url::to(['/board/action-tracking']) ?>">Action Tracking</a></li>
-          
-          <!-- Tools -->
-          <li class="nav-item"><a class="nav-link <?= $currentRoute == 'board/calendar' ? 'active' : '' ?>" href="<?= Url::to(['/board/calendar']) ?>">Board Calendar</a></li>
-          <li class="nav-item"><a class="nav-link <?= $currentRoute == 'board/reports' ? 'active' : '' ?>" href="<?= Url::to(['/board/reports']) ?>">Reports & Analytics</a></li>
+          <?php endif; ?>
         </ul>
       </div>
     </li>
-    
-    <!-- Roles & Permissions -->
-    <li class="nav-item">
-      <a class="nav-link <?= $currentRoute == 'rbac-web/index' ? 'active' : '' ?>" href="<?= Url::to(['/rbac-web/index']) ?>">
-        <span class="icon-bg"><i class="fa fa-sign-in" aria-hidden="true"></i></span>
-        <span class="menu-title">Roles & Permissions</span>
-      </a>
-    </li>
+    <?php endif; ?>
 
-    <!-- Committee Management -->
+    <!-- Meeting Management -->
+    <?php if (canAccess('meeting.view', $isSuperAdmin)): ?>
     <li class="nav-item">
       <a class="nav-link <?= $committeeOpen ? '' : 'collapsed' ?>" data-toggle="collapse" href="#committee-mgmt-collapse" aria-expanded="<?= $committeeOpen ? 'true' : 'false' ?>" aria-controls="committee-mgmt-collapse">
         <span class="icon-bg"><i class="mdi mdi-account-group menu-icon"></i></span>
-        <span class="menu-title">Committees</span>
+        <span class="menu-title">Meeting Management</span>
         <i class="menu-arrow"></i>
       </a>
       <div class="collapse <?= $committeeOpen ?>" id="committee-mgmt-collapse">
         <ul class="nav flex-column sub-menu">
-          <li class="nav-item"><a class="nav-link <?= $currentRoute == 'committee/list' ? 'active' : '' ?>" href="<?= Url::to(['/committee/list']) ?>">All Committees</a></li>
-          <li class="nav-item"><a class="nav-link <?= $currentRoute == 'committee/meetings' ? 'active' : '' ?>" href="<?= Url::to(['/committee/meetings']) ?>">Committee Meetings</a></li>
-          <li class="nav-item"><a class="nav-link <?= $currentRoute == 'committee/members' ? 'active' : '' ?>" href="<?= Url::to(['/committee/members']) ?>">Committee Members</a></li>
+          <?php if (canAccess('meeting.create', $isSuperAdmin)): ?>
+          <li class="nav-item"><a class="nav-link <?= $currentRoute == 'meetings/create' ? 'active' : '' ?>" href="<?= Url::to(['/meetings/create']) ?>">Schedule Meeting</a></li>
+          <?php endif; ?>
+          <li class="nav-item"><a class="nav-link <?= $currentRoute == 'meetings/index' ? 'active' : '' ?>" href="<?= Url::to(['/meetings/index']) ?>">All Meetings</a></li>
           <li class="nav-item"><a class="nav-link <?= $currentRoute == 'committee/reports' ? 'active' : '' ?>" href="<?= Url::to(['/committee/reports']) ?>">Committee Reports</a></li>
         </ul>
       </div>
     </li>
-
-
-    <!-- Resolutions -->
-    <li class="nav-item">
-      <a class="nav-link <?= $currentRoute == 'resolutions/index' ? 'active' : '' ?>" href="<?= Url::to(['/resolutions/index']) ?>">
-        <span class="icon-bg"><i class="mdi mdi-file-document-box menu-icon"></i></span>
-        <span class="menu-title">Resolutions</span>
-      </a>
-    </li>
+    <?php endif; ?>
 
     <!-- Action Items -->
+    <?php if (canAccess('action.view', $isSuperAdmin)): ?>
     <li class="nav-item">
       <a class="nav-link <?= $currentRoute == 'actions/index' ? 'active' : '' ?>" href="<?= Url::to(['/actions/index']) ?>">
         <span class="icon-bg"><i class="mdi mdi-checkbox-marked-circle-outline menu-icon"></i></span>
         <span class="menu-title">Action Items</span>
       </a>
     </li>
-
-<!-- Documents -->
-<li class="nav-item">
-  <a class="nav-link <?= $documentsOpen ? '' : 'collapsed' ?>" data-toggle="collapse" href="#documents-collapse" aria-expanded="<?= $documentsOpen ? 'true' : 'false' ?>" aria-controls="documents-collapse">
-    <span class="icon-bg"><i class="mdi mdi-folder-multiple menu-icon"></i></span>
-    <span class="menu-title">Documents</span>
-    <i class="menu-arrow"></i>
-  </a>
-  <div class="collapse <?= $documentsOpen ?>" id="documents-collapse">
-    <ul class="nav flex-column sub-menu">
-      <li class="nav-item">
-        <a class="nav-link <?= $currentRoute == 'documents/create' ? 'active' : '' ?>" href="<?= Url::to(['/documents/create']) ?>">
-          <i class="mdi mdi-upload menu-icon"></i> Upload Document
-        </a>
-      </li>
-      <li class="nav-item">
-        <a class="nav-link <?= $currentRoute == 'documents/index' ? 'active' : '' ?>" href="<?= Url::to(['/documents/index']) ?>">
-          <i class="mdi mdi-eye menu-icon"></i> View Documents
-        </a>
-      </li>
-    </ul>
-  </div>
-</li>
-
-
-    <!-- Calendar -->
-    <li class="nav-item">
-      <a class="nav-link <?= $currentRoute == 'calendar/index' ? 'active' : '' ?>" href="<?= Url::to(['/calendar/index']) ?>">
-        <span class="icon-bg"><i class="mdi mdi-calendar menu-icon"></i></span>
-        <span class="menu-title">Calendar</span>
-      </a>
-    </li>
+    <?php endif; ?>
 
     <!-- Reports & Analytics -->
+    <?php if (canAccess('reports.view', $isSuperAdmin)): ?>
     <li class="nav-item">
       <a class="nav-link <?= $reportsOpen ? '' : 'collapsed' ?>" data-toggle="collapse" href="#reports-collapse" aria-expanded="<?= $reportsOpen ? 'true' : 'false' ?>" aria-controls="reports-collapse">
         <span class="icon-bg"><i class="mdi mdi-chart-bar menu-icon"></i></span>
-        <span class="menu-title">Reports</span>
+        <span class="menu-title">Reports & Analytics</span>
         <i class="menu-arrow"></i>
       </a>
       <div class="collapse <?= $reportsOpen ?>" id="reports-collapse">
@@ -221,26 +174,80 @@ $reportsOpen = (strpos($currentRoute, 'reports/') === 0) ? 'show' : '';
         </ul>
       </div>
     </li>
+    <?php endif; ?>
 
-    <!-- User Actions -->
-    <li class="nav-item sidebar-user-actions">
-      <div class="sidebar-user-menu">
-        <a href="#" class="nav-link">
-          <i class="mdi mdi-settings menu-icon"></i>
-          <span class="menu-title">System Settings</span>
-        </a>
-      </div>
+    <!-- Roles & Permissions (superadmin only) -->
+    <?php if ($isSuperAdmin): ?>
+    <li class="nav-item">
+      <a class="nav-link <?= $currentRoute == 'rbac-web/index' ? 'active' : '' ?>" href="<?= Url::to(['/rbac-web/index']) ?>">
+        <span class="icon-bg"><i class="fa fa-sign-in" aria-hidden="true"></i></span>
+        <span class="menu-title">Roles & Permissions</span>
+      </a>
     </li>
-    
-    <li class="nav-item sidebar-user-actions">
-      <div class="sidebar-user-menu">
-        <a href="#" class="nav-link">
-          <i class="mdi mdi-help-circle menu-icon"></i>
-          <span class="menu-title">Help & Support</span>
-        </a>
-      </div>
+    <?php endif; ?>
+
+
+    <!-- User Management -->
+<?php if ($isSuperAdmin || Yii::$app->user->can('user.view')): ?>
+<li class="nav-item">
+  <a class="nav-link <?= (strpos($currentRoute, 'users/') === 0 || strpos($currentRoute, 'roles/') === 0) ? '' : 'collapsed' ?>" 
+     data-toggle="collapse" href="#user-mgmt-collapse" 
+     aria-expanded="<?= (strpos($currentRoute, 'users/') === 0 || strpos($currentRoute, 'roles/') === 0) ? 'true' : 'false' ?>" 
+     aria-controls="user-mgmt-collapse">
+    <span class="icon-bg"><i class="mdi mdi-account-settings menu-icon"></i></span>
+    <span class="menu-title">User Management</span>
+    <i class="menu-arrow"></i>
+  </a>
+  <div class="collapse <?= (strpos($currentRoute, 'users/') === 0 || strpos($currentRoute, 'roles/') === 0) ? 'show' : '' ?>" id="user-mgmt-collapse">
+    <ul class="nav flex-column sub-menu">
+      <li class="nav-item"><a class="nav-link <?= $currentRoute == 'users/add-user' ? 'active' : '' ?>" href="<?= Url::to(['/users/add-user']) ?>">Add User</a></li>
+      <li class="nav-item"><a class="nav-link <?= $currentRoute == 'roles/create' ? 'active' : '' ?>" href="<?= Url::to(['/roles/create']) ?>">Create Role</a></li>
+      <li class="nav-item"><a class="nav-link <?= $currentRoute == 'users/view' ? 'active' : '' ?>" href="<?= Url::to(['/users/view']) ?>">Manage Users</a></li>
+      <li class="nav-item"><a class="nav-link <?= $currentRoute == 'roles/index' ? 'active' : '' ?>" href="<?= Url::to(['/roles/index']) ?>">Manage Roles</a></li>
+    </ul>
+  </div>
+</li>
+<?php endif; ?>
+
+<!-- Documents Management -->
+     <?php if (canAccess('documents.view', $isSuperAdmin) || canAccess('documents.create', $isSuperAdmin)): ?>
+<li class="nav-item">
+  <a class="nav-link <?= $documentsOpen ? '' : 'collapsed' ?>" data-toggle="collapse" href="#documents-collapse" aria-expanded="<?= $documentsOpen ? 'true' : 'false' ?>" aria-controls="documents-collapse">
+    <span class="icon-bg"><i class="mdi mdi-folder-multiple menu-icon"></i></span>
+    <span class="menu-title">Documents</span>
+    <i class="menu-arrow"></i>
+  </a>
+  <div class="collapse <?= $documentsOpen ?>" id="documents-collapse">
+    <ul class="nav flex-column sub-menu">
+      <?php if (canAccess('documents.create', $isSuperAdmin)): ?>
+      <li class="nav-item">
+        <a class="nav-link <?= $currentRoute == 'documents/create' ? 'active' : '' ?>" href="<?= Url::to(['/documents/create']) ?>">Upload Document</a>
+      </li>
+      <?php endif; ?>
+      
+      <?php if (canAccess('documents.view', $isSuperAdmin)): ?>
+      <li class="nav-item">
+        <a class="nav-link <?= $currentRoute == 'documents/index' ? 'active' : '' ?>" href="<?= Url::to(['/documents/index']) ?>">View Documents</a>
+      </li>
+      <?php endif; ?>
+    </ul>
+  </div>
+</li>
+<?php endif; ?>
+
+
+
+
+
+    <!-- Calendar -->
+    <li class="nav-item">
+      <a class="nav-link <?= $currentRoute == 'calendar/index' ? 'active' : '' ?>" href="<?= Url::to(['/calendar/index']) ?>">
+        <span class="icon-bg"><i class="mdi mdi-calendar menu-icon"></i></span>
+        <span class="menu-title">Calendar</span>
+      </a>
     </li>
-    
+
+    <!-- Logout -->
     <li class="nav-item sidebar-user-actions">
       <div class="sidebar-user-menu">
         <a href="<?= Url::to(['/site/logout']) ?>" data-method="post" class="nav-link">
