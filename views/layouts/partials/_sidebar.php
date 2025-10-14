@@ -139,14 +139,6 @@ $reportsOpen = (strpos($currentRoute, 'reports/') === 0) ? 'show' : '';
       </a>
     </li>
 
-    <!-- Roles & Permissions -->
-    <li class="nav-item">
-      <a class="nav-link <?= $currentRoute == 'rbac-web/index' ? 'active' : '' ?>" href="<?= Url::to(['/rbac-web/index']) ?>">
-        <span class="icon-bg"><i class="fa fa-sign-in" aria-hidden="true"></i></span>
-        <span class="menu-title">Roles & Permissions</span>
-      </a>
-    </li>
-
     <!-- Committee Management -->
     <li class="nav-item">
       <a class="nav-link <?= $committeeOpen ? '' : 'collapsed' ?>" data-toggle="collapse" href="#committee-mgmt-collapse" aria-expanded="<?= $committeeOpen ? 'true' : 'false' ?>" aria-controls="committee-mgmt-collapse">
