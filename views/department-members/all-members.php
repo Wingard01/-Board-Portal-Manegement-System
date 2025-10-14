@@ -45,12 +45,22 @@ $this->params['breadcrumbs'][] = $this->title;
                             }
                         ],
                         [
+<<<<<<< HEAD
                             'attribute' => 'role_id',
                             'label' => 'Role',
                             'value' => function ($model) {
                                 return $model->role ? $model->role->name : 'N/A';
                             }
                         ],
+=======
+                            'attribute' => 'roleName',
+                            'label' => 'Role',
+                            'value' => function ($model) {
+                                return $model->roleName ?: 'N/A';
+                            }
+                        ],
+                        
+>>>>>>> roles_permissions
                         'created_at',
 
                         [

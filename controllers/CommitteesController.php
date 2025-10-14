@@ -9,7 +9,6 @@ use app\models\Companies;
 use app\models\Company;
 use app\models\Departments;
 use app\models\Users;
-use app\models\Roles;
 use yii\web\Controller;
 use yii\web\NotFoundHttpException;
 

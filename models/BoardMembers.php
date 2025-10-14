@@ -10,7 +10,6 @@ use Yii;
  * @property int $id
  * @property int $board_id
  * @property int $user_id
- * @property int|null $role_id
  * @property int|null $created_by
  * @property int|null $updated_by
  * @property string|null $joined_at
@@ -18,13 +17,12 @@ use Yii;
  *
  * @property Boards $board
  * @property Users $createdBy
- * @property Roles $role
  * @property Users $updatedBy
  * @property Users $user
  */
 class BoardMembers extends \yii\db\ActiveRecord
 {
-
+    public $role;
 
     /**
      * {@inheritdoc}
@@ -40,14 +38,12 @@ class BoardMembers extends \yii\db\ActiveRecord
     public function rules()
     {
         return [
-            [['role_id', 'created_by', 'updated_by'], 'default', 'value' => null],
+            [['created_by', 'updated_by'], 'default', 'value' => null],
             [['board_id', 'user_id'], 'required'],
-            [['board_id', 'user_id', 'role_id', 'created_by', 'updated_by'], 'default', 'value' => null],
-            [['board_id', 'user_id', 'role_id', 'created_by', 'updated_by'], 'integer'],
+            [['board_id', 'user_id',  'created_by', 'updated_by'], 'default', 'value' => null],
+            [['board_id', 'user_id',  'created_by', 'updated_by'], 'integer'],
             [['joined_at', 'updated_at'], 'safe'],
-            [['board_id'], 'exist', 'skipOnError' => true, 'targetClass' => Boards::class, 'targetAttribute' => ['board_id' => 'id']],
-            [['role_id'], 'exist', 'skipOnError' => true, 'targetClass' => Roles::class, 'targetAttribute' => ['role_id' => 'id']],
-            [['user_id'], 'exist', 'skipOnError' => true, 'targetClass' => Users::class, 'targetAttribute' => ['user_id' => 'id']],
+            [['board_id'], 'exist', 'skipOnError' => true, 'targetClass' => Boards::class, 'targetAttribute' => ['board_id' => 'id']],            [['user_id'], 'exist', 'skipOnError' => true, 'targetClass' => Users::class, 'targetAttribute' => ['user_id' => 'id']],
             [['created_by'], 'exist', 'skipOnError' => true, 'targetClass' => Users::class, 'targetAttribute' => ['created_by' => 'id']],
             [['updated_by'], 'exist', 'skipOnError' => true, 'targetClass' => Users::class, 'targetAttribute' => ['updated_by' => 'id']],
         ];
@@ -62,7 +58,6 @@ class BoardMembers extends \yii\db\ActiveRecord
             'id' => 'ID',
             'board_id' => 'Board ID',
             'user_id' => 'User ID',
-            'role_id' => 'Role ID',
             'created_by' => 'Created By',
             'updated_by' => 'Updated By',
             'joined_at' => 'Joined At',
@@ -91,16 +86,6 @@ class BoardMembers extends \yii\db\ActiveRecord
     }
 
     /**
-     * Gets query for [[Role]].
-     *
-     * @return \yii\db\ActiveQuery
-     */
-    public function getRole()
-    {
-        return $this->hasOne(Roles::class, ['id' => 'role_id']);
-    }
-
-    /**
      * Gets query for [[UpdatedBy]].
      *
      * @return \yii\db\ActiveQuery
@@ -118,6 +103,13 @@ class BoardMembers extends \yii\db\ActiveRecord
     public function getUser()
     {
         return $this->hasOne(Users::class, ['id' => 'user_id']);
+    }
+
+    public function afterFind()
+    {
+        parent::afterFind();
+        $roles = Yii::$app->authManager->getRolesByUser($this->user_id);
+        $this->role = !empty($roles) ? array_keys($roles)[0] : null;
     }
 
 }

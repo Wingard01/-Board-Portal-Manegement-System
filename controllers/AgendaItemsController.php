@@ -4,124 +4,89 @@ namespace app\controllers;
 
 use Yii;
 use app\models\AgendaItems;
-use app\models\AgendaItemsSearch;
+use app\models\Meetings;
 use yii\web\Controller;
 use yii\web\NotFoundHttpException;
-use yii\filters\VerbFilter;
 
-/**
- * AgendaItemsController implements the CRUD actions for AgendaItems model.
- */
 class AgendaItemsController extends Controller
 {
     /**
-     * {@inheritdoc}
+     * List all agenda items for a meeting
      */
-    public function behaviors()
+    public function actionIndex($meeting_id)
     {
-        return [
-            'verbs' => [
-                'class' => VerbFilter::class,
-                'actions' => [
-                    'delete' => ['POST'],
-                ],
-            ],
-        ];
-    }
+        $meeting = Meetings::findOne($meeting_id);
+        if (!$meeting) {
+            throw new NotFoundHttpException("Meeting not found.");
+        }
 
-    /**
-     * Lists all AgendaItems models.
-     * @return mixed
-     */
-    public function actionIndex()
-    {
-        $searchModel = new AgendaItemsSearch();
-        $dataProvider = $searchModel->search(Yii::$app->request->queryParams);
+        $agendaItems = AgendaItems::find()->where(['meeting_id' => $meeting_id])->all();
 
         return $this->render('index', [
-            'searchModel' => $searchModel,
-            'dataProvider' => $dataProvider,
+            'meeting' => $meeting,
+            'agendaItems' => $agendaItems,
         ]);
     }
 
     /**
-     * Displays a single AgendaItems model.
-     * @param integer $id
-     * @return mixed
-     * @throws NotFoundHttpException if the model cannot be found
+     * Create a new agenda item for a meeting
      */
-    public function actionView($id)
+    public function actionCreate($meeting_id)
     {
-        return $this->render('view', [
-            'model' => $this->findModel($id),
-        ]);
-    }
+        $meeting = Meetings::findOne($meeting_id);
+        if (!$meeting) {
+            throw new NotFoundHttpException("Meeting not found.");
+        }
 
-    /**
-     * Creates a new AgendaItems model.
-     * If creation is successful, the browser will be redirected to the 'view' page.
-     * @return mixed
-     */
-    public function actionCreate()
-    {
         $model = new AgendaItems();
+        $model->meeting_id = $meeting_id;
+        $model->created_by = Yii::$app->user->id ?? null;
 
         if ($model->load(Yii::$app->request->post()) && $model->save()) {
-            return $this->redirect(['view', 'id' => $model->id]);
+            Yii::$app->session->setFlash('success', 'Agenda item added successfully.');
+            return $this->redirect(['index', 'meeting_id' => $meeting_id]);
         }
 
         return $this->render('create', [
             'model' => $model,
+            'meeting' => $meeting,
         ]);
     }
 
     /**
-     * Updates an existing AgendaItems model.
-     * If update is successful, the browser will be redirected to the 'view' page.
-     * @param integer $id
-     * @return mixed
-     * @throws NotFoundHttpException if the model cannot be found
+     * Edit an agenda item
      */
-    public function actionUpdate($id)
+    public function actionEdit($id)
     {
-        $model = $this->findModel($id);
-
-        if ($model->load(Yii::$app->request->post()) && $model->save()) {
-            return $this->redirect(['view', 'id' => $model->id]);
+        $model = AgendaItems::findOne($id);
+        if (!$model) {
+            throw new NotFoundHttpException("Agenda item not found.");
         }
 
-        return $this->render('update', [
+        if ($model->load(Yii::$app->request->post()) && $model->save()) {
+            Yii::$app->session->setFlash('success', 'Agenda item updated.');
+            return $this->redirect(['index', 'meeting_id' => $model->meeting_id]);
+        }
+
+        return $this->render('edit', [
             'model' => $model,
         ]);
     }
 
     /**
-     * Deletes an existing AgendaItems model.
-     * If deletion is successful, the browser will be redirected to the 'index' page.
-     * @param integer $id
-     * @return mixed
-     * @throws NotFoundHttpException if the model cannot be found
+     * Delete an agenda item
      */
     public function actionDelete($id)
     {
-        $this->findModel($id)->delete();
-
-        return $this->redirect(['index']);
-    }
-
-    /**
-     * Finds the AgendaItems model based on its primary key value.
-     * If the model is not found, a 404 HTTP exception will be thrown.
-     * @param integer $id
-     * @return AgendaItems the loaded model
-     * @throws NotFoundHttpException if the model cannot be found
-     */
-    protected function findModel($id)
-    {
-        if (($model = AgendaItems::findOne($id)) !== null) {
-            return $model;
+        $model = AgendaItems::findOne($id);
+        if (!$model) {
+            throw new NotFoundHttpException("Agenda item not found.");
         }
 
-        throw new NotFoundHttpException('The requested agenda item does not exist.');
+        $meeting_id = $model->meeting_id;
+        $model->delete();
+        Yii::$app->session->setFlash('success', 'Agenda item deleted.');
+
+        return $this->redirect(['index', 'meeting_id' => $meeting_id]);
     }
 }

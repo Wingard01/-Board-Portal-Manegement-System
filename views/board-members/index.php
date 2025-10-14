@@ -36,7 +36,7 @@ $this->title = 'Board Members';
                                         <td><?= $index + 1 ?></td>
                                         <td><?= Html::encode($member->board->name) ?></td>
                                         <td><?= Html::encode($member->user->username) ?></td>
-                                        <td><?= Html::encode($member->role ? $member->role->name : '-') ?></td>
+                                        <!-- <td>< ?= Html::encode($member->role ? $member->role->name : '-') ?></td> -->
                                         <td><?= Html::encode($member->joined_at) ?></td>
                                         <td class="action-buttons">
                                             <a href="<?= Url::to(['board-members/edit', 'id' => $member->id]) ?>" class="btn btn-primary btn-sm me-1" title="Edit">

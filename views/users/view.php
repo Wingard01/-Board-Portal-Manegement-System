@@ -3,13 +3,14 @@ use yii\helpers\Html;
 use yii\grid\GridView;
 use yii\data\ActiveDataProvider;
 use app\models\Users;
+use Yii;
 
-$this->title = 'All User';
+$this->title = 'All Users';
 $this->params['breadcrumbs'][] = $this->title;
 
 // Fetch all users
 $dataProvider = new ActiveDataProvider([
-    'query' => Users::find()->with('role'),
+    'query' => Users::find(),
     'pagination' => [
         'pageSize' => 10,
     ],
@@ -21,41 +22,49 @@ $dataProvider = new ActiveDataProvider([
         <div class="col-12">
             <h3 class="fw-bold text-primary mb-4"><?= Html::encode($this->title) ?></h3>
 
-              <div class="mb-3">
-                  <?= Html::a('<i class="bi bi-person-plus-fill me-2 text-primary"></i> Add New User',  ['add-user'], ['class' => 'btn btn-success', 'encode' => false] ) ?>
-                 </div>
+            <div class="mb-3">
+                <?= Html::a('<i class="bi bi-person-plus-fill me-2 text-primary"></i> Add New User', ['add-user'], [
+                    'class' => 'btn btn-success',
+                    'encode' => false
+                ]) ?>
+            </div>
 
             <?= GridView::widget([
                 'dataProvider' => $dataProvider,
-                'tableOptions' => ['class' => 'table table-striped table-bordered'],
+                'tableOptions' => ['class' => 'table table-striped table-bordered align-middle'],
                 'columns' => [
                     ['class' => 'yii\grid\SerialColumn'],
 
                     'username',
                     'email',
-                    
+
+                    // ✅ Added Role Column
                     [
-                        'attribute' => 'role_id',
                         'label' => 'Role',
-                        'value' => function($model) {
-                            return $model->role ? $model->role->name : 'Not assigned';
-                        }
+                        'value' => function ($model) {
+                            $roles = Yii::$app->authManager->getRolesByUser($model->id);
+                            if (!empty($roles)) {
+                                return implode(', ', array_keys($roles)); // Show multiple roles if any
+                            }
+                            return 'Not assigned';
+                        },
+                        'contentOptions' => ['class' => 'text-center text-secondary fw-semibold'],
                     ],
 
                     [
                         'class' => 'yii\grid\ActionColumn',
                         'template' => '{update} {delete}',
                         'buttons' => [
-                            'update' => function($url, $model) {
+                            'update' => function ($url, $model) {
                                 return Html::a(
-                                    '<i class="bi bi-pencil-square text-primary"></i>', // Bootstrap pencil icon
+                                    '<i class="bi bi-pencil-square text-primary"></i>',
                                     ['update', 'id' => $model->id],
                                     ['title' => 'Edit']
                                 );
                             },
-                            'delete' => function($url, $model) {
+                            'delete' => function ($url, $model) {
                                 return Html::a(
-                                    '<i class="bi bi-trash-fill text-primary"></i>', // Bootstrap trash icon
+                                    '<i class="bi bi-trash-fill text-danger"></i>',
                                     ['delete', 'id' => $model->id],
                                     [
                                         'title' => 'Delete',
