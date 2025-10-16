@@ -78,8 +78,4 @@ $query->andFilterWhere(['or',
 
         return $dataProvider;
     }
-<<<<<<< HEAD
 }
-=======
-}
->>>>>>> revised
