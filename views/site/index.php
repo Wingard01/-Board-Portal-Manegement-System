@@ -7,7 +7,7 @@ use yii\widgets\ActiveForm;
 /** @var app\models\LoginForm $model */
 /** @var ActiveForm $form */
 
-$this->title = 'Service COPS - Board Portal';
+$this->title = 'Service Cops - Board Portal';
 
 ?>
 <!DOCTYPE html>
