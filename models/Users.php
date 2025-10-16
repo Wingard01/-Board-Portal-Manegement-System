@@ -1,45 +1,42 @@
 <?php
-
 namespace app\models;
 
 use Yii;
 use yii\web\IdentityInterface;
 
 /**
- * This is the model class for table "users".
+ * Users model
  *
  * @property int $id
  * @property string $username
  * @property string $email
  * @property string $password_hash
- * @property string|null $created_at
  * @property string|null $auth_key
+ * @property string|null $password_reset_token
+ * @property int|null $role_id
+ * @property int|null $status
+ * @property string|null $created_at
+ * @property string|null $updated_at
  */
 class Users extends \yii\db\ActiveRecord implements IdentityInterface
 {
-    public $role;
-    public $password_confirmation;
-    public $password; // virtual field (not stored directly in DB)
+    public $password; // virtual field for new password
+    public $password_confirmation; // virtual field
 
-    /**
-     * {@inheritdoc}
-     */
     public static function tableName()
     {
         return 'users';
     }
 
-    /**
-     * {@inheritdoc}
-     */
     public function rules()
     {
         return [
             [['username', 'email'], 'required'],
-            [['created_at'], 'safe'],
+            [['created_at', 'updated_at'], 'safe'],
             [['username'], 'string', 'max' => 50],
             [['email'], 'string', 'max' => 100],
-            [['password_hash'], 'string', 'max' => 255],
+            [['password_hash', 'auth_key', 'password_reset_token'], 'string', 'max' => 255],
+            [['role_id', 'status'], 'integer'],
             [['email'], 'unique'],
             [['username'], 'unique'],
             ['password', 'string', 'min' => 6],
@@ -47,9 +44,6 @@ class Users extends \yii\db\ActiveRecord implements IdentityInterface
         ];
     }
 
-    /**
-     * {@inheritdoc}
-     */
     public function attributeLabels()
     {
         return [
@@ -59,14 +53,16 @@ class Users extends \yii\db\ActiveRecord implements IdentityInterface
             'password_hash' => 'Password',
             'password' => 'Password',
             'password_confirmation' => 'Confirm Password',
+            'role_id' => 'Role',
+            'status' => 'Status',
+            'password_reset_token' => 'Password Reset Token',
+            'auth_key' => 'Auth Key',
             'created_at' => 'Created At',
+            'updated_at' => 'Updated At',
         ];
     }
 
-    /* ==========================
-     *  IdentityInterface methods
-     * ========================== */
-
+    /* IdentityInterface */
     public static function findIdentity($id)
     {
         return static::findOne($id);
@@ -74,12 +70,17 @@ class Users extends \yii\db\ActiveRecord implements IdentityInterface
 
     public static function findIdentityByAccessToken($token, $type = null)
     {
-        return null; // You can implement this if using API tokens
+        return null;
     }
 
     public static function findByUsername($username)
     {
         return static::findOne(['username' => $username]);
+    }
+
+    public static function findByPasswordResetToken($token)
+    {
+        return static::findOne(['password_reset_token' => $token]);
     }
 
     public function validatePassword($password)
@@ -102,24 +103,45 @@ class Users extends \yii\db\ActiveRecord implements IdentityInterface
         return $this->getAuthKey() === $authKey;
     }
 
-    /* ==========================
-     *  Utility methods
-     * ========================== */
-
     public function beforeSave($insert)
     {
         if (parent::beforeSave($insert)) {
-            // Hash password if provided
             if (!empty($this->password)) {
                 $this->password_hash = Yii::$app->security->generatePasswordHash($this->password);
             }
-
-            // Generate auth key for login session security
-            if ($this->isNewRecord) {
+            if ($this->isNewRecord && empty($this->auth_key)) {
                 $this->auth_key = Yii::$app->security->generateRandomString();
             }
             return true;
         }
         return false;
+    }
+
+    /* ======================
+       Password reset helpers
+    ====================== */
+
+    public function generatePasswordResetToken()
+    {
+        $this->password_reset_token = Yii::$app->security->generateRandomString() . '_' . time();
+    }
+
+    public function removePasswordResetToken()
+    {
+        $this->password_reset_token = null;
+    }
+
+    /* ======================
+       RBAC helpers
+    ====================== */
+
+    public function getRoles()
+    {
+        return Yii::$app->authManager->getRolesByUser($this->id);
+    }
+
+    public function hasRole($roleName)
+    {
+        return Yii::$app->authManager->getAssignment($roleName, $this->id) !== null;
     }
 }
