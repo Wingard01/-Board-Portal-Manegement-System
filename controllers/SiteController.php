@@ -9,6 +9,11 @@ use yii\web\Response;
 use yii\filters\VerbFilter;
 use app\models\LoginForm;
 use app\models\ContactForm;
+use app\models\User;
+use app\models\PasswordResetRequestForm;
+use app\models\ResetPasswordForm;
+use yii\widgets\ActiveForm;
+
 
 class SiteController extends Controller
 {
@@ -151,4 +156,111 @@ class SiteController extends Controller
         return $this->render('about');
     }
 
+
+
+
+ 
+    public function actionResetPassword($token = null)
+    {
+        $this->layout = 'mainlog';
+
+        // If no token provided, show the reset password form directly
+        if ($token === null) {
+            $model = new ResetPasswordForm();
+            return $this->render('resetPassword', [
+                'model' => $model,
+            ]);
+        }
+
+        // If token is provided, validate it and proceed with password reset
+        try {
+            $model = new ResetPasswordForm($token);
+            
+            Yii::info("Password reset initiated for token: " . $token);
+            Yii::info("User found: " . ($model->user ? $model->user->username : 'NONE'));
+            
+        } catch (\InvalidArgumentException $e) {
+            Yii::$app->session->setFlash('error', $e->getMessage());
+            return $this->redirect(['site/request-password-reset']);
+        }
+
+        if ($model->load(Yii::$app->request->post()) && $model->validate()) {
+            Yii::info("Form loaded and validated, proceeding with password reset");
+            
+            if ($model->resetPassword()) {
+                Yii::info("Password reset completed successfully");
+                
+                // FINAL VERIFICATION: Test login with new password
+                $testUser = User::findOne($model->user->id);
+                $finalTest = $testUser->validatePassword($model->password);
+                
+                Yii::info("Final password verification: " . ($finalTest ? 'SUCCESS - Ready for login' : 'FAILED - Login will not work'));
+                
+                if ($finalTest) {
+                    Yii::$app->session->setFlash('success', 
+                        'Password successfully changed. You can now login with your new password.'
+                    );
+                } else {
+                    Yii::$app->session->setFlash('error', 
+                        'Password was reset but there may be an issue. Please try logging in, or reset your password again if needed.'
+                    );
+                }
+                
+                return $this->redirect(['site/login']);
+            } else {
+                Yii::error("Password reset failed in controller");
+                Yii::$app->session->setFlash('error', 
+                    'Sorry, we were unable to reset your password. Please try again.'
+                );
+            }
+        } else {
+            if ($model->hasErrors()) {
+                Yii::error("Form validation errors: " . print_r($model->errors, true));
+            }
+        }
+
+        return $this->render('resetPassword', [
+            'model' => $model,
+        ]);
+    }
+    
+
+    public function actionRequestPasswordReset()
+    {
+        $this->layout = 'mainlog';
+        $model = new PasswordResetRequestForm();
+
+        // AJAX validation
+        if (Yii::$app->request->isAjax && $model->load(Yii::$app->request->post())) {
+            Yii::$app->response->format = Response::FORMAT_JSON;
+            return ActiveForm::validate($model);
+        }
+
+        // Process form submission
+        if ($model->load(Yii::$app->request->post()) && $model->validate()) {
+            if ($model->sendEmail()) {
+                Yii::$app->session->setFlash('success',
+                    'Check your email for further instructions. If you don\'t receive an email, please check your spam folder.'
+                );
+                // Redirect to reset password page after successful email send
+                return $this->redirect(['site/reset-password']);
+            } else {
+                Yii::$app->session->setFlash('error',
+                    'Sorry, we are unable to reset the password for that email address. Make sure it is registered.'
+                );
+            }
+        }
+
+        return $this->render('requestPasswordResetToken', [
+            'model' => $model,
+        ]);
+
+    }
+          
 }
+
+
+
+
+
+   

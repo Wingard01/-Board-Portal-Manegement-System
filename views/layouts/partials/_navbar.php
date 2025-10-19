@@ -2,8 +2,8 @@
 use yii\helpers\Url;
 ?>
 <nav class="navbar default-layout-navbar col-lg-12 col-12 p-0 fixed-top d-flex flex-row">
-    <div class="text-center navbar-brand-wrapper d-flex align-items-center justify-content-center">
-        <a class="navbar-brand brand-logo" href="<?= Url::to(['/site/index']) ?>">
+    <div class="text-center navbar-brand-wrapper d-flex align-items-center justify-content-center" style="background: #01177cff;">
+        <a class="navbar-brand brand-logo" href="<?= Url::to(['/site/dashboard']) ?>">
             <img src="<?= Yii::getAlias('@web') ?>/images" alt="logo" />
         </a>
         <a class="navbar-brand brand-logo-mini" href="<?= Url::to(['/site/index']) ?>">

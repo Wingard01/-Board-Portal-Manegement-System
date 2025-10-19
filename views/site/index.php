@@ -7,7 +7,7 @@ use yii\widgets\ActiveForm;
 /** @var app\models\LoginForm $model */
 /** @var ActiveForm $form */
 
-$this->title = 'Service COPS - Board Portal';
+$this->title = 'Service Cops - Board Portal';
 
 ?>
 <!DOCTYPE html>
@@ -39,21 +39,21 @@ $this->title = 'Service COPS - Board Portal';
         }
         
         body {
-            background: linear-gradient(rgba(171, 193, 212, 0.8), rgba(123, 149, 170, 0.8)), url('https://www.schoolpay.co.ug/web/img/13f2d5e2dd0d0f18b35873d0035c1b94.webp');
-            background-size: cover;
-            background-repeat: no-repeat;
-            background-position: center;
-            background-attachment: fixed;
-            min-height: 100vh;
-            margin-left: 15%;
-            margin-top: 20px;
-            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
-            display: flex;
-            justify-content: center;
-            align-items: center;
-            padding: 10px;
-            
-        }
+    background: linear-gradient(rgba(171, 193, 212, 0.8), rgba(123, 149, 170, 0.8)),
+                url('https://www.schoolpay.co.ug/web/img/13f2d5e2dd0d0f18b35873d0035c1b94.webp');
+    background-size: cover;
+    background-repeat: no-repeat;
+    background-position: center;
+    background-attachment: fixed;
+    min-height: 100vh;
+    font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+    display: flex;
+    justify-content: center;
+    align-items: center;
+    padding: 10px;
+    margin: 0;
+    margin-top: 130px;
+}
         
         .container {
             max-width: 1200px;
@@ -66,7 +66,10 @@ $this->title = 'Service COPS - Board Portal';
             border-radius: 10px;
             box-shadow: 0 5px 15px rgba(0, 0, 0, 0.1);
             overflow: hidden;
-            min-height: 600px;
+            min-height: 300px;
+            width:950px;
+            
+            
         }
         
         .left-panel {
@@ -77,6 +80,7 @@ $this->title = 'Service COPS - Board Portal';
             display: flex;
             flex-direction: column;
             justify-content: space-between;
+            
         }
         
         .content {
@@ -405,8 +409,8 @@ $this->title = 'Service COPS - Board Portal';
                             <text x="60" y="32" text-anchor="middle" fill="white" font-family="Arial, sans-serif" font-size="7">DMS</text>
                         </svg>
                     </div>
-                    <p class="title">Secure Board Management Document Portal</p>
-                    <p class="subtitle">A secure, centralized digital platform for board members and executives.</p>
+                    <p class="title">Board Portal</p>
+                    <!-- <p class="subtitle">A secure, centralized digital platform for board members and executives.</p> -->
                     
                     <div class="features">
                         <div class="feature-item">
@@ -417,10 +421,7 @@ $this->title = 'Service COPS - Board Portal';
                             <i class="fas fa-search"></i>
                             <span>Remote Governance and Voting Tools</span>
                         </div>
-                        <div class="feature-item">
-                            <i class="fas fa-history"></i>
-                            <span>Complete audit trail & version control</span>
-                        </div>
+                        
                         <div class="feature-item">
                             <i class="fas fa-users"></i>
                             <span>Role-based access control</span>
@@ -429,17 +430,17 @@ $this->title = 'Service COPS - Board Portal';
                 </div>
                 <div>
                     <!-- SVG Illustration -->
-                    <svg class="login-svg" viewBox="0 0 400 250" xmlns="http://www.w3.org/2000/svg">
-                        <!-- Background -->
+<!--                     <svg class="login-svg" viewBox="0 0 400 250" xmlns="http://www.w3.org/2000/svg">
+                        <!-- Background ->
                         <rect width="400" height="250" fill="#e3f2fd" rx="10"/>
                         
-                        <!-- Filing Cabinet -->
+                        <!-- Filing Cabinet ->
                         <rect x="150" y="80" width="100" height="120" fill="#0d47a1" rx="3"/>
                         <rect x="160" y="90" width="80" height="25" fill="#1a73e8" rx="2"/>
                         <rect x="160" y="125" width="80" height="25" fill="#1a73e8" rx="2"/>
                         <rect x="160" y="160" width="80" height="25" fill="#1a73e8" rx="2"/>
                         
-                        <!-- Documents -->
+                        <!-- Documents ->
                         <rect x="80" y="100" width="40" height="50" fill="#e8f4e8" rx="2" stroke="#1a73e8" stroke-width="1"/>
                         <rect x="85" y="105" width="30" height="5" fill="#1a73e8"/>
                         <rect x="85" y="115" width="25" height="3" fill="#1a73e8" opacity="0.7"/>
@@ -450,14 +451,18 @@ $this->title = 'Service COPS - Board Portal';
                         <rect x="285" y="115" width="25" height="3" fill="#1a73e8" opacity="0.7"/>
                         <rect x="285" y="122" width="20" height="3" fill="#1a73e8" opacity="0.7"/>
                         
-                        <!-- Security Shield -->
+                        <!-- Security Shield ->
                         <circle cx="200" cy="50" r="20" fill="#0d47a1"/>
                         <path d="M200 40 L207 47 L197 52 L195 47 Z" fill="white"/>
                         
-                        <!-- Magnifying Glass -->
+                        <!-- Magnifying Glass ->
                         <circle cx="320" cy="180" r="12" fill="none" stroke="#1a73e8" stroke-width="2"/>
                         <line x1="328" y1="188" x2="340" y2="200" stroke="#1a73e8" stroke-width="2"/>
-                    </svg>
+                    </svg> -->
+                     <?= \yii\helpers\Html::img('@web/images/password_reset.png', [
+                      'alt' => 'Illustration',
+                      'class' => 'login_image',
+                        ]) ?>
                 </div>
             </div>
 
@@ -507,7 +512,7 @@ $this->title = 'Service COPS - Board Portal';
                             'autocomplete' => 'username',
                             'id' => 'loginform-username'
                         ]
-                    ])->label('Username or Email') ?>
+                    ])->label('Username') ?>
 
                     <?= $form->field($model, 'password', [
                         'template' => '
@@ -540,14 +545,14 @@ $this->title = 'Service COPS - Board Portal';
 
                     <div class="form-links">
                         <?= Html::a('Forgot Password?', ['site/request-password-reset']) ?><br>
-                        <?= Html::a('Need an account? Contact Administrator', 'mailto:customerservice@servicecops.com') ?>
+                        <!-- < ?= Html::a('Need an account? Contact Administrator', 'mailto:customerservice@servicecops.com') ?> -->
                     </div>
 
                     <hr>
 
                     <div class="form-footer">
-                        <p><i class="fas fa-phone"></i> IT Support: <a href="tel:+256 414 597 599">+256 414 597 599</a></p>
-                        <p><i class="fas fa-envelope"></i> <a href="mailto:customerservice@servicecops.com">customerservice@servicecops.com</a></p>
+                       <!--  <p><i class="fas fa-phone"></i> IT Support: <a href="tel:+256 414 597 599">+256 414 597 599</a></p>
+                        <p><i class="fas fa-envelope"></i> <a href="mailto:customerservice@servicecops.com">customerservice@servicecops.com</a></p> -->
                         <div class="security-badge">
                             <i class="fas fa-shield-alt"></i> Secure Login
                         </div>
@@ -628,3 +633,5 @@ $this->title = 'Service COPS - Board Portal';
     </script>
 </body>
 </html>
+
+

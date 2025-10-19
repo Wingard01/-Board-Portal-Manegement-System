@@ -60,7 +60,7 @@ function canAccess($permission, $isSuperAdmin) {
 
 </style>
 
-<nav class="sidebar sidebar-offcanvas" id="sidebar">
+<nav class="sidebar sidebar-offcanvas" id="sidebar" style="background: #01177cff;">
   <ul class="nav">
     <li class="nav-item nav-category">Board System Portal</li>
 

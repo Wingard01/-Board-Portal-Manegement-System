@@ -29,14 +29,18 @@ class User extends ActiveRecord implements IdentityInterface
     /**
      * {@inheritdoc}
      */
-    public function rules()
-    {
-        return [
-            [['username', 'password_hash', 'auth_key', 'role'], 'required'],
-            [['username', 'password_hash', 'auth_key', 'access_token', 'role'], 'string', 'max' => 255],
-            [['username'], 'unique'],
-        ];
-    }
+  public function rules()
+{
+    // rules()
+return [
+    [['username', 'password_hash', 'auth_key', 'role_id'], 'required'],
+    [['username', 'password_hash', 'auth_key'], 'string', 'max' => 255],
+    [['username'], 'unique'],
+    [['role_id'], 'integer'],
+];
+
+}
+
 
     /**
      * Finds identity by ID
