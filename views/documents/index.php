@@ -54,7 +54,7 @@ $this->title = 'Documents';
     }
     .search-wrapper input {
         width: 100%;
-        padding: 0.5rem 2rem 0.5rem 0.75rem;
+        padding: 0.5rem 2.5rem 0.5rem 2.5rem;
         border: 1px solid #ccc;
         border-radius: 6px;
         height: 34px;
@@ -62,9 +62,18 @@ $this->title = 'Documents';
     .search-wrapper i {
         position: absolute;
         top: 8px;
-        right: 10px;
         color: #6b7280;
         cursor: pointer;
+    }
+    .search-wrapper .fa-search {
+        left: 10px;
+    }
+    .search-wrapper .fa-times {
+        right: 10px;
+        display: none;
+    }
+    .search-wrapper .fa-times.show {
+        display: block;
     }
 
     /* Buttons */
@@ -152,8 +161,9 @@ $this->title = 'Documents';
                 <?php $form = ActiveForm::begin([
                     'method' => 'get',
                     'action' => ['index'],
-                    'options' => ['data-pjax' => 1],
+                    'options' => ['data-pjax' => 1, 'id' => 'search-form'],
                 ]); ?>
+                    <i id="search-icon" class="fas fa-search" title="Search"></i>
                     <?= $form->field($searchModel, 'globalSearch')->textInput([
                         'id' => 'search-input',
                         'placeholder' => 'Search document...',
@@ -239,10 +249,42 @@ $this->title = 'Documents';
 </div>
 
 <script>
-document.getElementById('clear-search').addEventListener('click', function() {
-    const input = document.getElementById('search-input');
-    input.value = '';
-    input.form.submit(); // Reset search and reload grid
+const searchInput = document.getElementById('search-input');
+const clearIcon = document.getElementById('clear-search');
+
+// Show/hide clear icon based on input value
+function toggleClearIcon() {
+    if (searchInput.value.length > 0) {
+        clearIcon.classList.add('show');
+    } else {
+        clearIcon.classList.remove('show');
+    }
+}
+
+// Check on page load if there's already text
+toggleClearIcon();
+
+// Listen for input changes
+searchInput.addEventListener('input', toggleClearIcon);
+
+// Search icon click handler
+document.getElementById('search-icon').addEventListener('click', function() {
+    document.getElementById('search-form').submit();
+});
+
+// Clear search icon click handler
+clearIcon.addEventListener('click', function() {
+    searchInput.value = '';
+    toggleClearIcon();
+    searchInput.form.submit(); // Reset search and reload grid
+});
+
+// Optional: Submit on Enter key
+searchInput.addEventListener('keypress', function(e) {
+    if (e.key === 'Enter') {
+        e.preventDefault();
+        document.getElementById('search-form').submit();
+    }
 });
 </script>
 </body>
