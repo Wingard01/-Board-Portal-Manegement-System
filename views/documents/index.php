@@ -116,6 +116,10 @@ $this->title = 'Documents';
         border-bottom: 2px solid #2563eb;
     }
 
+    .grid-view thead th i {
+        margin-right: 0.5rem;
+    }
+
     /* Force white color on all header elements including links and spans */
     .grid-view thead th,
     .grid-view thead th a,
@@ -185,18 +189,20 @@ $this->title = 'Documents';
             'filterModel' => null, // Using global search only
             'tableOptions' => ['class' => 'table table-striped table-hover'],
             'columns' => [
-                ['class' => 'yii\grid\SerialColumn', 'header' => '#'],
+                ['class' => 'yii\grid\SerialColumn', 'header' => '<i class="fas fa-hashtag"></i> #'],
 
                 [
                     'attribute' => 'file_name',
-                    'label' => 'File Name',
+                    'label' => '<i class="fas fa-file"></i> File Name',
                     'format' => 'text',
                     'contentOptions' => ['style' => 'max-width:200px; white-space:nowrap; overflow:hidden; text-overflow:ellipsis'],
+                    'encodeLabel' => false,
                 ],
                 [
                     'attribute' => 'file_type',
-                    'label' => 'File Type',
+                    'label' => '<i class="fas fa-file-alt"></i> File Type',
                     'format' => 'raw',
+                    'encodeLabel' => false,
                     'value' => function ($doc) {
                         $fileType = strtoupper($doc->file_type);
                         $icon = 'fa-file';
@@ -211,23 +217,30 @@ $this->title = 'Documents';
                         return "<span class='badge {$color}'><i class='fas {$icon}'></i> {$fileType}</span>";
                     }
                 ],
-                'document_type',
                 [
-                    'label' => 'Meeting',
-                    'value' => fn($doc) => $doc->meeting ? $doc->meeting->title : '-',
+                    'attribute' => 'document_type',
+                    'label' => '<i class="fas fa-tag"></i> Document Type',
+                    'encodeLabel' => false,
                 ],
                 [
-                    'label' => 'Agenda',
+                    'label' => '<i class="fas fa-calendar-alt"></i> Meeting',
+                    'value' => fn($doc) => $doc->meeting ? $doc->meeting->title : '-',
+                    'encodeLabel' => false,
+                ],
+                [
+                    'label' => '<i class="fas fa-list"></i> Agenda',
                     'value' => fn($doc) => $doc->agendaItem ? $doc->agendaItem->title : '-',
+                    'encodeLabel' => false,
                 ],
                 [
                     'attribute' => 'created_at',
-                    'label' => 'Created At',
+                    'label' => '<i class="fas fa-clock"></i> Created At',
                     'format' => ['datetime', 'php:Y-m-d H:i'],
+                    'encodeLabel' => false,
                 ],
                 [
                     'class' => 'yii\grid\ActionColumn',
-                    'header' => 'Actions',
+                    'header' => '<i class="fas fa-cog"></i> Actions',
                     'template' => '{view} {file} {download} {update} {delete}',
                     'buttons' => [
                         'view' => fn($url, $model) => Html::a('<i class="fas fa-eye"></i>', ['view', 'id' => $model->id], ['class' => 'btn btn-primary btn-sm', 'title' => 'View']),
