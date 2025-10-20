@@ -2,20 +2,19 @@
 
 namespace app\models;
 
-use Yii;
 use yii\base\Model;
 use yii\data\ActiveDataProvider;
-use app\models\Documents;
 use yii\db\Expression;
+use app\models\Documents;
 
 class DocumentsSearch extends Documents
 {
-    public $globalSearch; // the main search box
+    public $globalSearch; // Single search box
 
     public function rules()
     {
         return [
-            [['globalSearch'], 'safe'],
+            [['globalSearch'], 'safe'], // No strict validation
         ];
     }
 
@@ -26,7 +25,7 @@ class DocumentsSearch extends Documents
 
     public function search($params)
     {
-        $query = Documents::find()->joinWith(['meeting', 'agendaItem']);
+        $query = Documents::find()->joinWith(['meeting', 'agendaItem']); // join related tables
 
         $dataProvider = new ActiveDataProvider([
             'query' => $query,
@@ -34,46 +33,28 @@ class DocumentsSearch extends Documents
             'sort' => ['defaultOrder' => ['created_at' => SORT_DESC]],
         ]);
 
+        // Load search params from GET or POST
         $this->load($params);
 
         if (!$this->validate()) {
             return $dataProvider;
         }
 
+        // Apply global search if filled
+        if ($this->globalSearch) {
+            $search = $this->globalSearch;
 
-        // $search = $this->globalSearch;
-        // yii::trace($search);
-        // if($_POST){
-        //     Yii::trace($_POST['DocumentsSearch']['globalSearch']);
-        //     $search = $_POST['DocumentsSearch']['globalSearch'];
-        // }
-        
-
-        // if ($this->globalSearch) {
-        //     $search = $this->globalSearch;
-
-        if ($_POST) {
-            $search = $_POST['DocumentsSearch']['globalSearch'];
-
-            // Case-insensitive search using ILIKE
-      
-
-$query->andFilterWhere(['or',
-    ['ilike', 'documents.file_name', $search],
-    ['ilike', 'documents.document_type', $search],
-    ['ilike', 'documents.file_type', $search],
-    ['ilike', 'documents.file_path', $search],
-    ['ilike', 'meetings.title', $search],
-    ['ilike', 'agenda_items.title', $search],
-    ['ilike', new Expression("TO_CHAR(documents.created_at, 'YYYY-MM-DD')"), $search],
-    ['documents.status' => is_numeric($search) ? (int)$search : null],
-    ['documents.uploaded_by' => is_numeric($search) ? (int)$search : null],
-]);
-
-
-            // Optional: Fuzzy search for typos (requires pg_trgm extension)
-            $query->orWhere(new Expression("similarity(documents.file_name, :s) > 0.3"), [':s' => $search]);
-            $query->orWhere(new Expression("similarity(documents.document_type, :s) > 0.3"), [':s' => $search]);
+            $query->andFilterWhere(['or',
+                ['ilike', 'documents.file_name', $search],
+                ['ilike', 'documents.document_type', $search],
+                ['ilike', 'documents.file_type', $search],
+                ['ilike', 'documents.file_path', $search],
+                ['ilike', 'meetings.title', $search],
+                ['ilike', 'agenda_items.title', $search],
+                ['ilike', new Expression("TO_CHAR(documents.created_at, 'YYYY-MM-DD')"), $search],
+                ['documents.status' => is_numeric($search) ? (int)$search : null],
+                ['documents.uploaded_by' => is_numeric($search) ? (int)$search : null],
+            ]);
         }
 
         return $dataProvider;

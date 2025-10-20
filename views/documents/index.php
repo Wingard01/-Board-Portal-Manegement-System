@@ -1,8 +1,8 @@
 <?php
 use yii\helpers\Html;
 use yii\widgets\ActiveForm;
-use yii\widgets\LinkPager;
 use yii\widgets\Pjax;
+use yii\grid\GridView;
 
 /* @var $this yii\web\View */
 /* @var $searchModel app\models\DocumentsSearch */
@@ -16,139 +16,129 @@ $this->title = 'Documents';
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
 <title><?= Html::encode($this->title) ?></title>
-
 <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.2/css/all.min.css">
-
 <style>
-body {
-    font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
-    background-color: #f8fafc;
-    color: #1e3a8a;
-    margin: 0;
-    padding: 0;
-}
+    body {
+        font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+        background-color: #f0f4f8;
+        color: #1e3a8a;
+        margin: 0;
+        padding: 0;
+    }
 
-h3 {
-    margin: 1rem 1rem 1rem 2rem;
-    font-weight: 600;
-    display: flex;
-    align-items: center;
-    gap: 0.5rem;
-}
+    .card {
+        background-color: #ffffff;
+        border-radius: 8px;
+        box-shadow: 0 4px 6px rgba(0,0,0,0.1);
+        width: 100%;
+        margin-bottom: 2rem;
+    }
 
-.card {
-    background-color: #ffffff;
-    border-radius: 8px;
-    box-shadow: 0 2px 4px rgba(0,0,0,0.1);
-    border: none;
-    width: 95%;
-    margin: 2rem auto;
-}
+    .card-body {
+        padding: 1.5rem 2rem;
+    }
 
-.card-body {
-    padding: 1.5rem 2rem;
-}
+    h3 {
+        font-weight: 600;
+        display: flex;
+        align-items: center;
+        gap: 0.5rem;
+        margin-bottom: 1.5rem;
+    }
 
-.table {
-    width: 100%;
-    border-collapse: separate;
-    border-spacing: 0;
-    border-radius: 8px;
-    overflow: hidden;
-}
+    /* Search bar */
+    .search-wrapper {
+        position: relative;
+        flex: 1;
+        max-width: 350px;
+    }
+    .search-wrapper input {
+        width: 100%;
+        padding: 0.5rem 2rem 0.5rem 0.75rem;
+        border: 1px solid #ccc;
+        border-radius: 6px;
+        height: 34px;
+    }
+    .search-wrapper i {
+        position: absolute;
+        top: 8px;
+        right: 10px;
+        color: #6b7280;
+        cursor: pointer;
+    }
 
-.table thead {
-    background-color: #3b82f6;
-    color: #ffffff;
-}
+    /* Buttons */
+    .btn {
+        padding: 0.4rem 0.8rem;
+        border-radius: 6px;
+        font-weight: 500;
+        display: inline-flex;
+        align-items: center;
+        gap: 0.3rem;
+        text-decoration: none;
+        border: none;
+        transition: background-color 0.2s;
+    }
 
-.table th, .table td {
-    padding: 0.75rem 1rem;
-    text-align: left;
-    border-bottom: 1px solid #dbeafe;
-}
+    .btn-primary { background-color: #2563eb; color: #fff; }
+    .btn-primary:hover { background-color: #1d4ed8; }
+    .btn-warning { background-color: #f59e0b; color: #fff; }
+    .btn-danger { background-color: #dc2626; color: #fff; }
+    .btn-success { background-color: #10b981; color: #fff; }
+    .btn-info { background-color: #0ea5e9; color: #fff; }
 
-.table tbody tr:hover {
-    background-color: #e0f2fe;
-}
+    /* GridView styling */
+    .grid-view table {
+        width: 100%;
+        border-collapse: collapse;
+    }
 
-.btn {
-    padding: 0.4rem 0.8rem;
-    border-radius: 6px;
-    font-weight: 500;
-    display: inline-flex;
-    align-items: center;
-    gap: 0.3rem;
-    text-decoration: none;
-    transition: background-color 0.2s, transform 0.1s;
-}
+    .grid-view th, .grid-view td {
+        padding: 10px;
+        border-bottom: 1px solid #e5e7eb;
+        vertical-align: middle;
+    }
 
-.btn-primary { background-color: #2563eb; color: #ffffff; border: none; }
-.btn-primary:hover { background-color: #1d4ed8; transform: translateY(-1px); }
+    .grid-view thead th {
+        background-color: #3b82f6;
+        color: #ffffff !important;
+        font-weight: 600;
+        text-align: center;
+        border-bottom: 2px solid #2563eb;
+    }
 
-.btn-success { background-color: #16a34a; color: #ffffff; border: none; }
-.btn-success:hover { background-color: #15803d; transform: translateY(-1px); }
+    /* Force white color on all header elements including links and spans */
+    .grid-view thead th,
+    .grid-view thead th a,
+    .grid-view thead th span {
+        color: #ffffff !important;
+    }
 
-a { color: #2563eb; text-decoration: none; }
-a:hover { text-decoration: underline; }
+    .grid-view thead th a:hover {
+        color: #e0f2fe !important;
+    }
+      
+    .grid-view tbody tr:hover {
+        background-color: #e0f2fe;
+    }
 
-/* Search bar */
-.search-bar {
-    margin-bottom: 1rem;
-    max-width: 350px;
-    position: relative;
-}
+    .badge {
+        display: inline-flex;
+        align-items: center;
+        gap: 0.3rem;
+        border-radius: 4px;
+        padding: 0.2rem 0.5rem;
+        font-size: 0.8rem;
+        color: white;
+    }
 
-.input-group {
-    display: flex;
-    align-items: stretch;
-    position: relative;
-}
+    .bg-danger { background-color: #dc2626; }
+    .bg-primary { background-color: #2563eb; }
+    .bg-success { background-color: #10b981; }
+    .bg-warning { background-color: #f59e0b; }
+    .bg-info { background-color: #0ea5e9; }
+    .bg-secondary { background-color: #6b7280; }
 
-.form-outline {
-    flex: 1;
-    position: relative;
-}
-
-.form-control {
-    border: 1px solid #ccc;
-    border-radius: 6px 0 0 6px;
-    padding: 0.45rem 2rem 0.45rem 0.6rem; /* reserve space for "×" */
-    height: 38px;
-    font-size: 0.95rem;
-    width: 100%;
-    transition: all 0.2s;
-}
-
-.form-control:focus {
-    border-color: #2563eb;
-    box-shadow: 0 0 0 1px #2563eb;
-    outline: none;
-}
-
-.btn.btn-primary {
-    border-radius: 0 6px 6px 0;
-    height: 38px;
-}
-
-/* Clear button inside input */
-.clear-btn {
-    position: absolute;
-    right: 8px;
-    top: 50%;
-    transform: translateY(-50%);
-    background: transparent;
-    border: none;
-    font-size: 16px;
-    cursor: pointer;
-    color: #c0c0c0;
-    pointer-events: auto; /* always clickable */
-    transition: color 0.2s;
-}
-
-.clear-btn.active {
-    color: #2563eb;
-}
 </style>
 </head>
 <body>
@@ -157,119 +147,103 @@ a:hover { text-decoration: underline; }
     <div class="card-body">
         <h3><i class="fas fa-file-alt"></i> Documents</h3>
 
-        <p>
-            <?= Html::a('<i class="fas fa-upload"></i> Upload Document', ['create'], ['class' => 'btn btn-success']) ?>
-        </p>
-
-        <?php Pjax::begin(['id' => 'documents-pjax', 'timeout' => 5000]); ?>
-
-        <!-- Search bar -->
-        <div class="search-bar">
-            <?php $form = ActiveForm::begin([
-                'method' => 'post',
-                'action' => ['index'],
-                'options' => ['data-pjax' => 1],
-            ]); ?>
-            <div class="input-group">
-                <div class="form-outline">
+        <div style="display:flex; justify-content:space-between; flex-wrap:wrap; gap:0.8rem; margin-bottom:1rem;">
+            <div class="search-wrapper">
+                <?php $form = ActiveForm::begin([
+                    'method' => 'get',
+                    'action' => ['index'],
+                    'options' => ['data-pjax' => 1],
+                ]); ?>
                     <?= $form->field($searchModel, 'globalSearch')->textInput([
                         'id' => 'search-input',
-                        'class' => 'form-control',
                         'placeholder' => 'Search document...',
                         'autocomplete' => 'off',
                     ])->label(false) ?>
-                    <button type="button" id="clear-search" class="clear-btn">&times;</button>
-                </div>
-                <button id="search-button" type="submit" class="btn btn-primary">
-                    <i class="fas fa-search"></i>
-                </button>
+                    <i id="clear-search" class="fas fa-times" title="Clear search"></i>
+                <?php ActiveForm::end(); ?>
             </div>
-            <?php ActiveForm::end(); ?>
+
+            <div>
+                <?= Html::a('<i class="fas fa-upload"></i> Upload Document', ['create'], ['class' => 'btn btn-primary btn-sm']) ?>
+            </div>
         </div>
 
-        <!-- Table -->
-        <div style="overflow-x:auto;">
-            <table class="table table-hover">
-                <thead>
-                    <tr>
-                        <th>#</th>
-                        <th>File Name</th>
-                        <th>Type</th>
-                        <th>Meeting</th>
-                        <th>Agenda</th>
-                        <th>Uploader</th>
-                        <th>Created At</th>
-                        <th>Actions</th>
-                    </tr>
-                </thead>
-                <tbody>
-                    <?php foreach ($dataProvider->getModels() as $index => $doc): ?>
-                        <tr>
-                            <td><?= $index + 1 ?></td>
-                            <td><?= Html::encode($doc->file_name) ?></td>
-                            <td><?= Html::encode($doc->document_type) ?></td>
-                            <td><?= $doc->meeting ? Html::encode($doc->meeting->title) : '-' ?></td>
-                            <td><?= $doc->agendaItem ? Html::encode($doc->agendaItem->title) : '-' ?></td>
-                            <td><?= $doc->uploader ? Html::encode($doc->uploader->username) : '-' ?></td>
-                            <td><?= Yii::$app->formatter->asDatetime($doc->created_at, 'php:Y-m-d H:i') ?></td>
-                            <td>
-                                <?= Html::a('<i class="fas fa-eye"></i>', ['view', 'id' => $doc->id], ['class' => 'btn btn-sm btn-primary']) ?>
-                                <?= Html::a('<i class="fas fa-edit"></i>', ['update', 'id' => $doc->id], ['class' => 'btn btn-sm btn-primary']) ?>
-                                <?= Html::a('<i class="fas fa-download"></i>', [$doc->file_path], ['class' => 'btn btn-sm btn-success', 'target' => '_blank']) ?>
-                                <?= Html::a('<i class="fas fa-trash"></i>', ['delete', 'id' => $doc->id], ['class' => 'btn btn-sm btn-danger','data'=>['confirm'=>'Are you sure?','method'=>'post']]) ?>
-                            </td>
-                        </tr>
-                    <?php endforeach; ?>
-                </tbody>
-            </table>
-        </div>
+        <?php Pjax::begin(['id' => 'documents-grid', 'timeout' => 5000]); ?>
 
-        <div style="margin-top:1rem;">
-            <?= LinkPager::widget(['pagination' => $dataProvider->pagination]) ?>
-        </div>
+        <?= GridView::widget([
+            'dataProvider' => $dataProvider,
+            'filterModel' => null, // Using global search only
+            'tableOptions' => ['class' => 'table table-striped table-hover'],
+            'columns' => [
+                ['class' => 'yii\grid\SerialColumn', 'header' => '#'],
+
+                [
+                    'attribute' => 'file_name',
+                    'label' => 'File Name',
+                    'format' => 'text',
+                    'contentOptions' => ['style' => 'max-width:200px; white-space:nowrap; overflow:hidden; text-overflow:ellipsis'],
+                ],
+                [
+                    'attribute' => 'file_type',
+                    'label' => 'File Type',
+                    'format' => 'raw',
+                    'value' => function ($doc) {
+                        $fileType = strtoupper($doc->file_type);
+                        $icon = 'fa-file';
+                        $color = 'bg-secondary';
+
+                        if (in_array($doc->file_type, ['pdf'])) { $icon='fa-file-pdf'; $color='bg-danger'; }
+                        elseif (in_array($doc->file_type, ['doc','docx'])) { $icon='fa-file-word'; $color='bg-primary'; }
+                        elseif (in_array($doc->file_type, ['xls','xlsx'])) { $icon='fa-file-excel'; $color='bg-success'; }
+                        elseif (in_array($doc->file_type, ['ppt','pptx'])) { $icon='fa-file-powerpoint'; $color='bg-warning'; }
+                        elseif (in_array($doc->file_type, ['jpg','jpeg','png','gif'])) { $icon='fa-file-image'; $color='bg-info'; }
+
+                        return "<span class='badge {$color}'><i class='fas {$icon}'></i> {$fileType}</span>";
+                    }
+                ],
+                'document_type',
+                [
+                    'label' => 'Meeting',
+                    'value' => fn($doc) => $doc->meeting ? $doc->meeting->title : '-',
+                ],
+                [
+                    'label' => 'Agenda',
+                    'value' => fn($doc) => $doc->agendaItem ? $doc->agendaItem->title : '-',
+                ],
+                [
+                    'attribute' => 'created_at',
+                    'label' => 'Created At',
+                    'format' => ['datetime', 'php:Y-m-d H:i'],
+                ],
+                [
+                    'class' => 'yii\grid\ActionColumn',
+                    'header' => 'Actions',
+                    'template' => '{view} {file} {download} {update} {delete}',
+                    'buttons' => [
+                        'view' => fn($url, $model) => Html::a('<i class="fas fa-eye"></i>', ['view', 'id' => $model->id], ['class' => 'btn btn-primary btn-sm', 'title' => 'View']),
+                        'file' => fn($url, $model) => Html::a('<i class="fas fa-file-pdf"></i>', ['view-file', 'id' => $model->id], ['class' => 'btn btn-info btn-sm', 'target' => '_blank', 'title' => 'Open/Read Document']),
+                        'download' => fn($url, $model) => Html::a('<i class="fas fa-download"></i>', ['download-file', 'id' => $model->id], ['class' => 'btn btn-success btn-sm', 'title' => 'Download']),
+                        'update' => fn($url, $model) => Html::a('<i class="fas fa-edit"></i>', ['update', 'id' => $model->id], ['class' => 'btn btn-warning btn-sm', 'title' => 'Edit']),
+                        'delete' => fn($url, $model) => Html::a('<i class="fas fa-trash"></i>', ['delete', 'id' => $model->id], [
+                            'class' => 'btn btn-danger btn-sm',
+                            'data' => ['confirm' => 'Are you sure?', 'method' => 'post'],
+                            'title' => 'Delete',
+                        ]),
+                    ],
+                ],
+            ],
+        ]); ?>
 
         <?php Pjax::end(); ?>
     </div>
 </div>
 
-<!-- Live search + clear button -->
-<?php
-$script = <<< JS
-function updateClearButton() {
-    var inputVal = $('#search-input').val();
-    if (inputVal.length > 0) {
-        $('#clear-search').addClass('active');
-    } else {
-        $('#clear-search').removeClass('active');
-    }
-}
-
-// Run on page load
-updateClearButton();
-
-// Use delegated events to handle Pjax reloads
-$(document).on('input keyup', '#search-input', function() {
-    updateClearButton();
-    $.pjax.reload({
-        container:'#documents-pjax',
-        url: window.location.href,
-        data: { 'DocumentsSearch[globalSearch]': $(this).val() },
-        timeout: 1000
-    });
+<script>
+document.getElementById('clear-search').addEventListener('click', function() {
+    const input = document.getElementById('search-input');
+    input.value = '';
+    input.form.submit(); // Reset search and reload grid
 });
-
-$(document).on('click', '#clear-search', function() {
-    $('#search-input').val('').focus();
-    updateClearButton();
-    $.pjax.reload({
-        container:'#documents-pjax',
-        url: window.location.href,
-        data: { 'DocumentsSearch[globalSearch]': '' },
-        timeout: 1000
-    });
-});
-JS;
-$this->registerJs($script);
-?>
+</script>
 </body>
 </html>
