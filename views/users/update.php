@@ -113,7 +113,7 @@ $currentRole = !empty($userRoles) ? array_keys($userRoles)[0] : null;
 
                     <!-- ✅ Company Field -->
                     <div class="mb-4">
-                        <?php if (Yii::$app->user->can('ga')): ?>
+                        <?php if (Yii::$app->user->can('superadmin')): ?>
                             <!-- Only GA users can assign/select company -->
                             <?= $form->field($model, 'company_id')->dropDownList(
                                 ArrayHelper::map(Company::find()->all(), 'id', 'name'),
@@ -124,7 +124,7 @@ $currentRole = !empty($userRoles) ? array_keys($userRoles)[0] : null;
                             )->label('Company') ?>
                         <?php else: ?>
                             <!-- All other users see the company readonly -->
-                            <<!-- ✅ Add the company display field here -->
+                            <!-- ✅ Add the company display field here -->
                                 <?php if ($modelCompany): ?>
                                     <div class="mb-3">
                                         <label class="form-label fw-bold text-dark mb-2">Company</label>

@@ -79,6 +79,8 @@ $this->title = $model->name;
 
     <div class="mt-3">
         <?= Html::a('Update', ['update', 'id' => $model->id], ['class' => 'btn btn-warning']) ?>
+        
+        <?php if (Yii::$app->user->can('company.delete')): ?>
         <?= Html::a('Delete', ['delete', 'id' => $model->id], [
             'class' => 'btn btn-danger',
             'data' => [
@@ -86,6 +88,8 @@ $this->title = $model->name;
                 'method' => 'post',
             ],
         ]) ?>
+        <?php endif; ?>
+        
         <?= Html::a('Back to List', ['index'], ['class' => 'btn btn-secondary']) ?>
     </div>
 </div>

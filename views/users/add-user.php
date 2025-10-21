@@ -81,22 +81,22 @@ $this->title = 'Add User';
                     </div>
 
 
-                    <?php if (Yii::$app->user->can('ga')): ?>
-                        <div class="mb-4">
-                            <?= $form->field($model, 'company_id')->dropDownList(
-                                ArrayHelper::map(\app\models\Company::find()->all(), 'id', 'name'),
-                                ['prompt' => 'Select Company', 'class' => 'form-select form-select-lg']
-                            ) ?>
-                        </div>
-                    <?php else: ?>
-                        <div class="mb-4">
-                            <label class="form-label fw-bold text-dark mb-2">Company</label>
-                            <input type="text" class="form-control form-control-lg" value="<?= isset(Yii::$app->user->identity->company)
-                                ? Yii::$app->user->identity->company->name
-                                : 'N/A' ?>
-" readonly>
-                        </div>
-                    <?php endif; ?>
+                    <?php if (Yii::$app->user->can('superadmin')): ?>
+    <div class="mb-4">
+        <?= $form->field($model, 'company_id')->dropDownList(
+            ArrayHelper::map(\app\models\Company::find()->all(), 'id', 'name'),
+            ['prompt' => 'Select Company', 'class' => 'form-select form-select-lg']
+        ) ?>
+    </div>
+<?php else: ?>
+    <div class="mb-4">
+        <label class="form-label fw-bold text-dark mb-2">Company</label>
+        <input type="text" class="form-control form-control-lg"
+               value="<?= Html::encode(Yii::$app->user->identity->companyName) ?>"
+               readonly>
+    </div>
+<?php endif; ?>
+
 
 
 

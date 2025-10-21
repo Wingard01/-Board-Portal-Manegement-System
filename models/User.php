@@ -121,4 +121,14 @@ return [
     {
         $this->access_token = Yii::$app->security->generateRandomString();
     }
+
+    public function getCompany()
+    {
+        return $this->hasOne(\app\models\Company::class, ['id' => 'company_id']);
+    }
+    
+    public function getCompanyName()
+    {
+        return $this->company ? $this->company->name : 'N/A';
+    }
 }

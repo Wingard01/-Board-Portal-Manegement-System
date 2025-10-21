@@ -18,7 +18,7 @@ class UsersController extends Controller
                 'rules' => [
                     [
                         'allow' => true,
-                        'roles' => ['superadmin'], // only superadmin can access user management
+                        'roles' => ['superadmin', 'admin'], // only superadmin can access user management
                     ],
                 ],
             ],
@@ -30,31 +30,34 @@ class UsersController extends Controller
         $model = new Users();
         $auth = Yii::$app->authManager;
         $roles = $auth->getRoles(); // All roles
-
-        // Filter roles for Company Admins
-        if (!Yii::$app->user->can('admin')) {
+    
+        // 🔹 Role filtering logic
+        if (Yii::$app->user->can('admin') && !Yii::$app->user->can('superadmin')) {
+            // Company Admins should NOT see or assign 'superadmin' or 'admin'
             foreach ($roles as $key => $role) {
-                if ($role->name === 'admin') {
+                if (in_array($role->name, ['superadmin', 'admin'])) {
                     unset($roles[$key]);
                 }
             }
         }
-
+    
+        // 🔹 Load form data
         if ($model->load(Yii::$app->request->post())) {
-            // 🔹 Hash password
+            // Hash password
             if (!empty($model->password_hash)) {
                 $model->password_hash = Yii::$app->security->generatePasswordHash($model->password_hash);
             }
-
-            // 🔹 Company assignment
-            if (Yii::$app->user->can('admin')) {
-                $model->company_id = Yii::$app->user->identity->company_id; // Auto-set
+    
+            // Company assignment
+            if (Yii::$app->user->can('admin') && !Yii::$app->user->can('superadmin')) {
+                // Company Admin → Auto-set their own company
+                $model->company_id = Yii::$app->user->identity->company_id;
             }
-
+    
             $model->created_at = date('Y-m-d H:i:s');
-
+    
             if ($model->save(false)) {
-                // 🔹 Assign role
+                // Assign role
                 $selectedRole = Yii::$app->request->post('role');
                 if (!empty($selectedRole)) {
                     $role = $auth->getRole($selectedRole);
@@ -62,18 +65,18 @@ class UsersController extends Controller
                         $auth->assign($role, $model->id);
                     }
                 }
-
+    
                 Yii::$app->session->setFlash('success', 'User created successfully.');
                 return $this->redirect(['view']);
             }
         }
-
+    
         return $this->render('add-user', [
             'model' => $model,
             'roles' => $roles,
         ]);
     }
-
+    
     public function actionView()
     {
         $query = Users::find();
@@ -118,8 +121,8 @@ class UsersController extends Controller
     {
         $model = $this->findModel($id);
     
-        // Company admins can only edit users from their own company
-        if (Yii::$app->user->can('admin') && 
+        // 🔹 Company admins can only edit users in their company
+        if (Yii::$app->user->can('admin') &&
             $model->company_id != Yii::$app->user->identity->company_id) {
             throw new \yii\web\ForbiddenHttpException('You are not allowed to edit this user.');
         }
@@ -127,7 +130,7 @@ class UsersController extends Controller
         $auth = Yii::$app->authManager;
         $allRoles = $auth->getRoles();
     
-        // Filter out restricted roles
+        // 🔹 Filter out restricted roles
         if (!Yii::$app->user->can('superadmin')) {
             foreach ($allRoles as $key => $role) {
                 if ($role->name === 'superadmin') {
@@ -136,21 +139,25 @@ class UsersController extends Controller
             }
         }
     
-        // ✅ Define the company for the view
-        $modelCompany = $model->company ?? null;
+        // ✅ Define company model for the view
+        $modelCompany = $model->company_id ? \app\models\Company::findOne($model->company_id) : null;
     
         if ($model->load(Yii::$app->request->post())) {
-            // Password update
+            // 🔹 Password handling
             if (!empty($model->password)) {
                 $model->password_hash = Yii::$app->security->generatePasswordHash($model->password);
             } else {
                 $model->password_hash = $model->getOldAttribute('password_hash');
             }
     
-            if ($model->save()) {
-                // Handle role reassignment
-                $newRoleName = Yii::$app->request->post('Users')['role'] ?? null;
+            // 🔹 Only GA/superadmin can change company
+            if (!Yii::$app->user->can('ga') && !Yii::$app->user->can('superadmin')) {
+                $model->company_id = Yii::$app->user->identity->company_id;
+            }
     
+            if ($model->save(false)) {
+                // 🔹 Handle role reassignment
+                $newRoleName = Yii::$app->request->post('Users')['role'] ?? null;
                 if ($newRoleName) {
                     $auth->revokeAll($model->id);
                     $newRole = $auth->getRole($newRoleName);
@@ -160,16 +167,17 @@ class UsersController extends Controller
                 }
     
                 Yii::$app->session->setFlash('success', 'User updated successfully.');
-                return $this->redirect(['view']);
+                return $this->redirect(['view', 'id' => $model->id]);
             }
         }
     
         return $this->render('update', [
             'model' => $model,
             'roles' => $allRoles,
-            'modelCompany' => $modelCompany, // ✅ now defined
+            'modelCompany' => $modelCompany, // ✅ visible in the view
         ]);
     }
+    
     
 
     protected function findModel($id)
@@ -185,10 +193,14 @@ class UsersController extends Controller
     public function actionDelete($id)
     {
         $model = $this->findModel($id);
-
+        \app\models\MeetingParticipants::deleteAll(['user_id' => $id]);
+        \app\models\Votes::deleteAll(['user_id' => $id]);
+        \app\models\Departments::deleteAll(['created_by' => $id]);
+    
         if ($model) {
             $model->delete();
             Yii::$app->session->setFlash('success', 'User deleted successfully!');
+           
         } else {
             Yii::$app->session->setFlash('error', 'User not found!');
         }

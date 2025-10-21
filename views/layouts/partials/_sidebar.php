@@ -188,7 +188,7 @@ function canAccess($permission, $isSuperAdmin) {
 
 
     <!-- User Management -->
-<?php if ($isSuperAdmin || Yii::$app->user->can('user.view')): ?>
+<?php if ($isSuperAdmin || Yii::$app->user->can('admin')): ?>
 <li class="nav-item">
   <a class="nav-link <?= (strpos($currentRoute, 'users/') === 0 || strpos($currentRoute, 'roles/') === 0) ? '' : 'collapsed' ?>" 
      data-toggle="collapse" href="#user-mgmt-collapse" 

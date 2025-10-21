@@ -145,6 +145,8 @@ $this->title = 'Companies';
                         <td>
                             <?= Html::a('<i class="fas fa-eye"></i>', ['view', 'id' => $company->id], ['class' => 'btn btn-sm btn-primary', 'title'=>'View']) ?>
                             <?= Html::a('<i class="fas fa-edit"></i>', ['update', 'id' => $company->id], ['class' => 'btn btn-sm btn-warning', 'title'=>'Update']) ?>
+                            
+                            <?php if (Yii::$app->user->can('company.delete')): ?>
                             <?= Html::a('<i class="fas fa-trash"></i>', ['delete', 'id' => $company->id], [
                                 'class' => 'btn btn-sm btn-danger',
                                 'data' => [
@@ -153,6 +155,7 @@ $this->title = 'Companies';
                                 ],
                                 'title'=>'Delete'
                             ]) ?>
+                            <?php endif; ?>
                         </td>
                     </tr>
                 <?php endforeach; ?>

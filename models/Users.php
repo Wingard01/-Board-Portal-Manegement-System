@@ -45,7 +45,11 @@ class Users extends \yii\db\ActiveRecord implements IdentityInterface
         // New fields
         [['phone_number', 'residence', 'home_district', 'next_of_kin_name', 'next_of_kin_phone', 'nin'], 'string', 'max' => 255],
         [['phone_number', 'next_of_kin_phone'], 'match', 'pattern' => '/^[0-9+\-\s]+$/', 'message' => 'Invalid phone number.'],
-        ];
+        
+        [['username', 'email', 'phone_number', 'password_hash', 'company_id'], 'safe'],
+        [['company_id'], 'integer'],
+    ];
+
     }
 
     public function attributeLabels()
@@ -69,6 +73,7 @@ class Users extends \yii\db\ActiveRecord implements IdentityInterface
             'next_of_kin_name' => 'Next of Kin Name',
             'next_of_kin_phone' => 'Next of Kin Phone',
             'nin' => 'National ID (NIN)',
+            'company_id' => 'Company',
         ];
     }
 
@@ -154,4 +159,14 @@ class Users extends \yii\db\ActiveRecord implements IdentityInterface
     {
         return Yii::$app->authManager->getAssignment($roleName, $this->id) !== null;
     }
+
+    public function getCompany()
+{
+    return $this->hasOne(\app\models\Company::class, ['id' => 'company_id']);
+}
+
+public function getCompanyName()
+{
+    return $this->company ? $this->company->name : 'N/A';
+}
 }

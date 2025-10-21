@@ -77,7 +77,7 @@ class RbacWebController extends Controller
          // Get current user
          $currentUserId = Yii::$app->user->id;
          $currentUserRoles = $auth->getRolesByUser($currentUserId);
-         $isSuperAdmin = isset($currentUserRoles['superAdmin']);
+         $isSuperAdmin = isset($currentUserRoles['superadmin']);
      
          // Hide restricted permissions in the UI for non-super admins
          if (!$isSuperAdmin) {
