@@ -37,6 +37,71 @@ $this->title = 'Add User';
                     </div>
 
                     <div class="mb-4">
+                        <?= $form->field($model, 'phone_number')->textInput([
+                            'placeholder' => 'Enter phone number',
+                            'class' => 'form-control form-control-lg',
+                        ]) ?>
+                    </div>
+
+                    <div class="mb-4">
+                        <?= $form->field($model, 'residence')->textInput([
+                            'placeholder' => 'Enter place of residence',
+                            'class' => 'form-control form-control-lg',
+                        ]) ?>
+                    </div>
+
+                    <div class="mb-4">
+                        <?= $form->field($model, 'home_district')->textInput([
+                            'placeholder' => 'Enter home district',
+                            'class' => 'form-control form-control-lg',
+                        ]) ?>
+                    </div>
+
+                    <div class="mb-4">
+                        <?= $form->field($model, 'nin')->textInput([
+                            'placeholder' => 'Enter NIN (National ID Number)',
+                            'class' => 'form-control form-control-lg',
+                        ]) ?>
+                    </div>
+
+                    <h5 class="mt-4 mb-2 text-primary fw-bold">Next of Kin Details</h5></br>
+
+                    <div class="mb-4">
+                        <?= $form->field($model, 'next_of_kin_name')->textInput([
+                            'placeholder' => 'Enter next of kin name',
+                            'class' => 'form-control form-control-lg',
+                        ]) ?>
+                    </div>
+
+                    <div class="mb-4">
+                        <?= $form->field($model, 'next_of_kin_phone')->textInput([
+                            'placeholder' => 'Enter next of kin phone number',
+                            'class' => 'form-control form-control-lg',
+                        ]) ?>
+                    </div>
+
+
+                    <?php if (Yii::$app->user->can('ga')): ?>
+                        <div class="mb-4">
+                            <?= $form->field($model, 'company_id')->dropDownList(
+                                ArrayHelper::map(\app\models\Company::find()->all(), 'id', 'name'),
+                                ['prompt' => 'Select Company', 'class' => 'form-select form-select-lg']
+                            ) ?>
+                        </div>
+                    <?php else: ?>
+                        <div class="mb-4">
+                            <label class="form-label fw-bold text-dark mb-2">Company</label>
+                            <input type="text" class="form-control form-control-lg" value="<?= isset(Yii::$app->user->identity->company)
+                                ? Yii::$app->user->identity->company->name
+                                : 'N/A' ?>
+" readonly>
+                        </div>
+                    <?php endif; ?>
+
+
+
+
+                    <div class="mb-4">
                         <?= $form->field($model, 'password_hash')->passwordInput([
                             'placeholder' => 'Enter password',
                             'class' => 'form-control form-control-lg',
@@ -57,9 +122,12 @@ $this->title = 'Add User';
                         ) ?>
                     </div>
 
-                    <div class="d-flex justify-content-end mt-4 pt-3 border-top">  
-                        <?= Html::a('Cancel', ['site/dashboard'], 
-                        ['class' => 'btn btn-secondary btn-lg me-2']) ?>
+                    <div class="d-flex justify-content-end mt-4 pt-3 border-top">
+                        <?= Html::a(
+                            'Cancel',
+                            ['users/view'],
+                            ['class' => 'btn btn-secondary btn-lg me-2']
+                        ) ?>
                         <?= Html::submitButton('Create User', ['class' => 'btn btn-primary btn-lg px-4']) ?>
                     </div>
 

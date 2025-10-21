@@ -41,7 +41,7 @@ style="height: 35px; width: auto;" />
         <ul class="navbar-nav navbar-nav-right ml-auto">
             
             <!-- Boards -->
-            <li class="nav-item dropdown">
+            <!-- <li class="nav-item dropdown">
                 <a class="nav-link dropdown-toggle" id="boardDropdown" href="#" data-toggle="dropdown" aria-expanded="false">
                     <i class="mdi mdi-domain mr-1"></i> Boards
                 </a>
@@ -54,10 +54,10 @@ style="height: 35px; width: auto;" />
                         <i class="mdi mdi-calendar mr-2"></i>Board Meetings
                     </a>
                 </div>
-            </li>
+            </li> -->
 
             <!-- Committees -->
-            <li class="nav-item dropdown">
+            <!-- <li class="nav-item dropdown">
                 <a class="nav-link dropdown-toggle" id="committeeDropdown" href="#" data-toggle="dropdown" aria-expanded="false">
                     <i class="mdi mdi-account-group mr-1"></i> Committees
                 </a>
@@ -70,10 +70,10 @@ style="height: 35px; width: auto;" />
                         <i class="mdi mdi-calendar-check mr-2"></i>Committee Meetings
                     </a>
                 </div>
-            </li>
+            </li> -->
 
             <!-- Actions & Resolutions -->
-            <li class="nav-item dropdown">
+            <!-- <li class="nav-item dropdown">
                 <a class="nav-link dropdown-toggle" id="resDropdown" href="#" data-toggle="dropdown" aria-expanded="false">
                     <i class="mdi mdi-playlist-check mr-1"></i> Actions
                 </a>
@@ -86,10 +86,10 @@ style="height: 35px; width: auto;" />
                         <i class="mdi mdi-playlist-edit mr-2"></i>Manage Actions
                     </a>
                 </div>
-            </li>
+            </li> -->
 
             <!-- Reports -->
-            <li class="nav-item dropdown">
+            <!-- <li class="nav-item dropdown">
                 <a class="nav-link dropdown-toggle" id="reportDropdown" href="#" data-toggle="dropdown" aria-expanded="false">
                     <i class="mdi mdi-chart-bar mr-1"></i> Reports
                 </a>
@@ -106,7 +106,7 @@ style="height: 35px; width: auto;" />
                         <i class="mdi mdi-chart-line mr-2"></i>Committee Activity
                     </a>
                 </div>
-            </li>
+            </li> -->
 
             <!-- Notifications -->
             <li class="nav-item dropdown">

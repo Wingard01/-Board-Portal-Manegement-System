@@ -22,7 +22,8 @@ class Users extends \yii\db\ActiveRecord implements IdentityInterface
 {
     public $password; // virtual field for new password
     public $password_confirmation; // virtual field
-
+    public $role;
+   
     public static function tableName()
     {
         return 'users';
@@ -41,6 +42,9 @@ class Users extends \yii\db\ActiveRecord implements IdentityInterface
             [['username'], 'unique'],
             ['password', 'string', 'min' => 6],
             ['password_confirmation', 'compare', 'compareAttribute' => 'password', 'message' => "Passwords don't match"],
+        // New fields
+        [['phone_number', 'residence', 'home_district', 'next_of_kin_name', 'next_of_kin_phone', 'nin'], 'string', 'max' => 255],
+        [['phone_number', 'next_of_kin_phone'], 'match', 'pattern' => '/^[0-9+\-\s]+$/', 'message' => 'Invalid phone number.'],
         ];
     }
 
@@ -59,6 +63,12 @@ class Users extends \yii\db\ActiveRecord implements IdentityInterface
             'auth_key' => 'Auth Key',
             'created_at' => 'Created At',
             'updated_at' => 'Updated At',
+            'phone_number' => 'Phone Number',
+            'residence' => 'Place of Residence',
+            'home_district' => 'Home District',
+            'next_of_kin_name' => 'Next of Kin Name',
+            'next_of_kin_phone' => 'Next of Kin Phone',
+            'nin' => 'National ID (NIN)',
         ];
     }
 

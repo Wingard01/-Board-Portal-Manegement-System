@@ -1,6 +1,8 @@
 <?php
 use yii\helpers\Html;
+use yii\helpers\ArrayHelper;
 use yii\widgets\ActiveForm;
+use app\models\Company;
 
 $this->title = 'Update User: ' . $model->username;
 $this->params['breadcrumbs'][] = ['label' => 'Users List', 'url' => ['index']];
@@ -9,6 +11,14 @@ $this->params['breadcrumbs'][] = 'Update';
 // Fetch all roles from authManager
 $auth = Yii::$app->authManager;
 $allRoles = $auth->getRoles();
+if (!Yii::$app->user->can('superAdmin')) {
+    foreach ($allRoles as $key => $role) {
+        if ($role->name === 'superAdmin' || (isset($role->level) && $role->level === 'group')) {
+            unset($allRoles[$key]);
+        }
+    }
+}
+
 $roleOptions = [];
 foreach ($allRoles as $role) {
     $roleOptions[$role->name] = ucfirst($role->name);
@@ -50,10 +60,79 @@ $currentRole = !empty($userRoles) ? array_keys($userRoles)[0] : null;
                     </div>
 
                     <div class="mb-4">
+                        <?= $form->field($model, 'phone_number')->textInput([
+                            'placeholder' => 'Enter phone number',
+                            'class' => 'form-control form-control-lg',
+                        ]) ?>
+                    </div>
+
+                    <div class="mb-4">
+                        <?= $form->field($model, 'residence')->textInput([
+                            'placeholder' => 'Enter place of residence',
+                            'class' => 'form-control form-control-lg',
+                        ]) ?>
+                    </div>
+
+                    <div class="mb-4">
+                        <?= $form->field($model, 'home_district')->textInput([
+                            'placeholder' => 'Enter home district',
+                            'class' => 'form-control form-control-lg',
+                        ]) ?>
+                    </div>
+
+                    <div class="mb-4">
+                        <?= $form->field($model, 'nin')->textInput([
+                            'placeholder' => 'Enter NIN (National ID Number)',
+                            'class' => 'form-control form-control-lg',
+                        ]) ?>
+                    </div>
+
+                    <h5 class="mt-4 mb-2 text-primary fw-bold">Next of Kin Details</h5></br>
+
+                    <div class="mb-4">
+                        <?= $form->field($model, 'next_of_kin_name')->textInput([
+                            'placeholder' => 'Enter next of kin name',
+                            'class' => 'form-control form-control-lg',
+                        ]) ?>
+                    </div>
+
+                    <div class="mb-4">
+                        <?= $form->field($model, 'next_of_kin_phone')->textInput([
+                            'placeholder' => 'Enter next of kin phone number',
+                            'class' => 'form-control form-control-lg',
+                        ]) ?>
+                    </div>
+
+
+                    <div class="mb-4">
                         <?= $form->field($model, 'password')->passwordInput([
                             'placeholder' => 'Leave blank to keep current password',
                             'class' => 'form-control form-control-lg',
                         ])->label('Password') ?>
+                    </div>
+
+                    <!-- ✅ Company Field -->
+                    <div class="mb-4">
+                        <?php if (Yii::$app->user->can('ga')): ?>
+                            <!-- Only GA users can assign/select company -->
+                            <?= $form->field($model, 'company_id')->dropDownList(
+                                ArrayHelper::map(Company::find()->all(), 'id', 'name'),
+                                [
+                                    'prompt' => 'Select Company',
+                                    'class' => 'form-select form-select-lg'
+                                ]
+                            )->label('Company') ?>
+                        <?php else: ?>
+                            <!-- All other users see the company readonly -->
+                            <<!-- ✅ Add the company display field here -->
+                                <?php if ($modelCompany): ?>
+                                    <div class="mb-3">
+                                        <label class="form-label fw-bold text-dark mb-2">Company</label>
+                                        <input type="text" class="form-control form-control-lg"
+                                            value="<?= Html::encode($modelCompany->name) ?>" readonly>
+                                    </div>
+                                <?php endif; ?>
+                            <?php endif; ?>
                     </div>
 
                     <!-- ✅ RBAC Roles Dropdown -->
@@ -69,7 +148,7 @@ $currentRole = !empty($userRoles) ? array_keys($userRoles)[0] : null;
                     </div>
 
                     <div class="d-flex justify-content-end mt-4 pt-3 border-top">
-                        <?= Html::a('Cancel', Yii::$app->request->referrer ?: ['view'], [
+                        <?= Html::a('Cancel', Yii::$app->request->referrer ?: ['users/view'], [
                             'class' => 'btn btn-secondary btn-lg me-2'
                         ]) ?>
 
