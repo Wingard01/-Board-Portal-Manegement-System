@@ -6,10 +6,20 @@ use yii\helpers\Url;
         <a class="navbar-brand brand-logo" href="<?= Url::to(['/site/dashboard']) ?>">
             <img src="<?= Yii::getAlias('@web') ?>/images" alt="logo" />
         </a>
-        <a class="navbar-brand brand-logo-mini" href="<?= Url::to(['/site/index']) ?>">
+        <a class="navbar-brand brand-logo-mini" href="<?= Url::to(['/site/dashboard']) ?>">
             <img src="<?= Yii::getAlias('@web') ?>/images" alt="logo" />
         </a>
+
+        <!-- Mini logo for mobile or sidebar collapse -->
+<a class="navbar-brand brand-logo-mini" href="<?= Url::to(['/site/dashboard']) ?>">
+<img src="<?= Yii::getAlias('@web') ?>/images/logo-mini.png"
+alt="Service Cops Mini Logo"
+class="img-fluid"
+style="height: 35px; width: auto;" />
+</a>
     </div>
+
+    
 
     <div class="navbar-menu-wrapper d-flex align-items-stretch">
         <button class="navbar-toggler navbar-toggler align-self-center" type="button" data-toggle="minimize">
