@@ -6,10 +6,20 @@ use yii\helpers\Url;
         <a class="navbar-brand brand-logo" href="<?= Url::to(['/site/dashboard']) ?>">
             <img src="<?= Yii::getAlias('@web') ?>/images/log.jpeg" alt="logo" />
         </a>
-        <a class="navbar-brand brand-logo-mini" href="<?= Url::to(['/site/index']) ?>">
-            <img src="<?= Yii::getAlias('@web') ?>/images/log.jpeg" alt="logo" />
+        <a class="navbar-brand brand-logo-mini" href="<?= Url::to(['/site/dashboard']) ?>">
+            <img src="<?= Yii::getAlias('@web') ?>/images" alt="logo" />
         </a>
+
+        <!-- Mini logo for mobile or sidebar collapse -->
+<a class="navbar-brand brand-logo-mini" href="<?= Url::to(['/site/dashboard']) ?>">
+<img src="<?= Yii::getAlias('@web') ?>/images/logo-mini.png"
+alt="Service Cops Mini Logo"
+class="img-fluid"
+style="height: 35px; width: auto;" />
+</a>
     </div>
+
+    
 
     <div class="navbar-menu-wrapper d-flex align-items-stretch">
         <button class="navbar-toggler navbar-toggler align-self-center" type="button" data-toggle="minimize">
@@ -30,6 +40,73 @@ use yii\helpers\Url;
 
         <ul class="navbar-nav navbar-nav-right ml-auto">
             
+            <!-- Boards -->
+            <!-- <li class="nav-item dropdown">
+                <a class="nav-link dropdown-toggle" id="boardDropdown" href="#" data-toggle="dropdown" aria-expanded="false">
+                    <i class="mdi mdi-domain mr-1"></i> Boards
+                </a>
+                <div class="dropdown-menu dropdown-menu-right navbar-dropdown" aria-labelledby="boardDropdown">
+                    <a class="dropdown-item" href="<?= Url::to(['/board/index']) ?>">
+                        <i class="mdi mdi-cog mr-2"></i>Manage Boards
+                    </a>
+                    <div class="dropdown-divider"></div>
+                    <a class="dropdown-item" href="<?= Url::to(['/board-meeting/index']) ?>">
+                        <i class="mdi mdi-calendar mr-2"></i>Board Meetings
+                    </a>
+                </div>
+            </li> -->
+
+            <!-- Committees -->
+            <!-- <li class="nav-item dropdown">
+                <a class="nav-link dropdown-toggle" id="committeeDropdown" href="#" data-toggle="dropdown" aria-expanded="false">
+                    <i class="mdi mdi-account-group mr-1"></i> Committees
+                </a>
+                <div class="dropdown-menu dropdown-menu-right navbar-dropdown" aria-labelledby="committeeDropdown">
+                    <a class="dropdown-item" href="<?= Url::to(['/committee/index']) ?>">
+                        <i class="mdi mdi-cog mr-2"></i>Manage Committees
+                    </a>
+                    <div class="dropdown-divider"></div>
+                    <a class="dropdown-item" href="<?= Url::to(['/committee-meeting/index']) ?>">
+                        <i class="mdi mdi-calendar-check mr-2"></i>Committee Meetings
+                    </a>
+                </div>
+            </li> -->
+
+            <!-- Actions & Resolutions -->
+            <!-- <li class="nav-item dropdown">
+                <a class="nav-link dropdown-toggle" id="resDropdown" href="#" data-toggle="dropdown" aria-expanded="false">
+                    <i class="mdi mdi-playlist-check mr-1"></i> Actions
+                </a>
+                <div class="dropdown-menu dropdown-menu-right navbar-dropdown" aria-labelledby="resDropdown">
+                    <a class="dropdown-item" href="<?= Url::to(['/resolution/index']) ?>">
+                        <i class="mdi mdi-file-document mr-2"></i>View Resolutions
+                    </a>
+                    <div class="dropdown-divider"></div>
+                    <a class="dropdown-item" href="<?= Url::to(['/action/index']) ?>">
+                        <i class="mdi mdi-playlist-edit mr-2"></i>Manage Actions
+                    </a>
+                </div>
+            </li> -->
+
+            <!-- Reports -->
+            <!-- <li class="nav-item dropdown">
+                <a class="nav-link dropdown-toggle" id="reportDropdown" href="#" data-toggle="dropdown" aria-expanded="false">
+                    <i class="mdi mdi-chart-bar mr-1"></i> Reports
+                </a>
+                <div class="dropdown-menu dropdown-menu-right navbar-dropdown" aria-labelledby="reportDropdown">
+                    <a class="dropdown-item" href="<?= Url::to(['/report/attendance']) ?>">
+                        <i class="mdi mdi-account-check mr-2"></i>Attendance
+                    </a>
+                    <div class="dropdown-divider"></div>
+                    <a class="dropdown-item" href="<?= Url::to(['/report/actions']) ?>">
+                        <i class="mdi mdi-progress-check mr-2"></i>Action Status
+                    </a>
+                    <div class="dropdown-divider"></div>
+                    <a class="dropdown-item" href="<?= Url::to(['/report/committee']) ?>">
+                        <i class="mdi mdi-chart-line mr-2"></i>Committee Activity
+                    </a>
+                </div>
+            </li> -->
 
             <!-- Notifications -->
             <li class="nav-item dropdown">
