@@ -31,7 +31,7 @@ function canAccess($permission, $isSuperAdmin) {
 }
 ?>
 <style>
-  /* Sidebar menu text → White */
+/* Sidebar menu text → White */
 .sidebar .nav .nav-item .nav-link,
 .sidebar .nav .nav-item .menu-title,
 .sidebar .nav .nav-item .nav-link.active,
@@ -45,12 +45,22 @@ function canAccess($permission, $isSuperAdmin) {
   color: #ffffff !important; /* White icons */
 }
 
-/* Collapse arrows → White */
+/* Collapse arrows → White for both states */
 .sidebar .nav .nav-item .menu-arrow,
 .sidebar .nav .nav-item .nav-link .menu-arrow,
 .sidebar .nav .nav-item .nav-link[aria-expanded="true"] .menu-arrow,
 .sidebar .nav .nav-item .menu-arrow:before {
-  color: #ffffff !important; /* White arrows */
+  color: #ffffff !important; /* Always white */
+}
+
+/* Optional: Rotate arrow smoothly when expanding */
+.sidebar .nav .nav-link[aria-expanded="true"] .menu-arrow {
+  transform: rotate(90deg);
+  transition: transform 0.3s ease;
+}
+.sidebar .nav .nav-link[aria-expanded="false"] .menu-arrow {
+  transform: rotate(0deg);
+  transition: transform 0.3s ease;
 }
 
 /* Category title → White */
@@ -58,7 +68,22 @@ function canAccess($permission, $isSuperAdmin) {
   color: #ffffff !important;
 }
 
+/* Remove green left bar indicators */
+.sidebar .nav .nav-item::before,
+.sidebar .nav .nav-link::before {
+  display: none !important;
+  background: none !important;
+  border: none !important;
+}
+
+/* Optional: Blue hover background for links */
+.sidebar .nav .nav-item .nav-link:hover {
+  background-color: #0033cc !important;
+  border-radius: 6px;
+  transition: background-color 0.3s ease;
+}
 </style>
+
 
 <nav class="sidebar sidebar-offcanvas" id="sidebar" style="background: #01177cff;">
   <ul class="nav">
@@ -188,7 +213,7 @@ function canAccess($permission, $isSuperAdmin) {
 
 
     <!-- User Management -->
-<?php if ($isSuperAdmin || Yii::$app->user->can('user.view')): ?>
+<?php if ($isSuperAdmin | Yii::$app->user->can('user.view')): ?>
 <li class="nav-item">
   <a class="nav-link <?= (strpos($currentRoute, 'users/') === 0 || strpos($currentRoute, 'roles/') === 0) ? '' : 'collapsed' ?>" 
      data-toggle="collapse" href="#user-mgmt-collapse" 

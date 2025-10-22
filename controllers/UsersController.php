@@ -18,7 +18,7 @@ class UsersController extends Controller
                 'rules' => [
                     [
                         'allow' => true,
-                        'roles' => ['superadmin'], // only superadmin can access user management
+                        'roles' => ['superadmin','admin'], // only superadmin can access user management
                     ],
                 ],
             ],
@@ -110,7 +110,7 @@ class UsersController extends Controller
             $auth = Yii::$app->authManager;
             $auth->revokeAll($model->id); // Remove role before delete
             $model->delete();
-            Yii::$app->session->setFlash('success', '🗑️ User deleted successfully.');
+            Yii::$app->session->setFlash('success', ' User deleted successfully.');
         }
 
         return $this->redirect(['view']);

@@ -3,17 +3,17 @@
 namespace app\controllers;
 
 use Yii;
-use yii\filters\AccessControl;
 use yii\web\Controller;
 use yii\web\Response;
+use yii\web\BadRequestHttpException;
+use yii\filters\AccessControl;
 use yii\filters\VerbFilter;
+use yii\widgets\ActiveForm;
 use app\models\LoginForm;
 use app\models\ContactForm;
 use app\models\User;
 use app\models\PasswordResetRequestForm;
 use app\models\ResetPasswordForm;
-use yii\widgets\ActiveForm;
-
 
 class SiteController extends Controller
 {
@@ -93,11 +93,7 @@ class SiteController extends Controller
         return $this->render('dashboard');
     }
 
-    /**
-     * Login action.
-     *
-     * @return Response|string
-     */
+    /** Login */
     public function actionLogin()
     {
         $this->layout = 'mainlog';
@@ -107,7 +103,7 @@ class SiteController extends Controller
 
         $model = new LoginForm();
         if ($model->load(Yii::$app->request->post()) && $model->login()) {
-            return $this->goBack();
+            /* return $this->goBack(); */
         }
 
         $model->password = '';
@@ -116,29 +112,19 @@ class SiteController extends Controller
         ]);
     }
 
-    /**
-     * Logout action.
-     *
-     * @return Response
-     */
+    /** Logout */
     public function actionLogout()
     {
         Yii::$app->user->logout();
-
         return $this->goHome();
     }
 
-    /**
-     * Displays contact page.
-     *
-     * @return Response|string
-     */
+    /** Contact page */
     public function actionContact()
     {
         $model = new ContactForm();
         if ($model->load(Yii::$app->request->post()) && $model->contact(Yii::$app->params['adminEmail'])) {
             Yii::$app->session->setFlash('contactFormSubmitted');
-
             return $this->refresh();
         }
         return $this->render('contact', [
@@ -146,20 +132,49 @@ class SiteController extends Controller
         ]);
     }
 
-    /**
-     * Displays about page.
-     *
-     * @return string
-     */
+    /** About page */
     public function actionAbout()
     {
         return $this->render('about');
     }
 
+    /**
+     * Request password reset (Forgot Password)
+     */
+    public function actionRequestPasswordReset()
+    {
+        $this->layout = 'mainlog';
+        $model = new PasswordResetRequestForm();
 
+        // AJAX validation
+        if (Yii::$app->request->isAjax && $model->load(Yii::$app->request->post())) {
+            Yii::$app->response->format = Response::FORMAT_JSON;
+            return ActiveForm::validate($model);
+        }
 
+        // Process form submission
+        if ($model->load(Yii::$app->request->post()) && $model->validate()) {
+            if ($model->sendEmail()) {
+                Yii::$app->session->setFlash('success',
+                    'Check your email for further instructions. If you don\'t receive an email, please check your spam folder.'
+                );
+                // Redirect to reset password page after successful email send
+                return $this->redirect(['site/reset-password']);
+            } else {
+                Yii::$app->session->setFlash('error',
+                    'Sorry, we are unable to reset the password for that email address. Make sure it is registered.'
+                );
+            }
+        }
 
- 
+        return $this->render('requestPasswordResetToken', [
+            'model' => $model,
+        ]);
+    }
+          
+    /**
+     * Reset password (using token)
+     */
     public function actionResetPassword($token = null)
     {
         $this->layout = 'mainlog';
@@ -223,44 +238,4 @@ class SiteController extends Controller
             'model' => $model,
         ]);
     }
-    
-
-    public function actionRequestPasswordReset()
-    {
-        $this->layout = 'mainlog';
-        $model = new PasswordResetRequestForm();
-
-        // AJAX validation
-        if (Yii::$app->request->isAjax && $model->load(Yii::$app->request->post())) {
-            Yii::$app->response->format = Response::FORMAT_JSON;
-            return ActiveForm::validate($model);
-        }
-
-        // Process form submission
-        if ($model->load(Yii::$app->request->post()) && $model->validate()) {
-            if ($model->sendEmail()) {
-                Yii::$app->session->setFlash('success',
-                    'Check your email for further instructions. If you don\'t receive an email, please check your spam folder.'
-                );
-                // Redirect to reset password page after successful email send
-                return $this->redirect(['site/reset-password']);
-            } else {
-                Yii::$app->session->setFlash('error',
-                    'Sorry, we are unable to reset the password for that email address. Make sure it is registered.'
-                );
-            }
-        }
-
-        return $this->render('requestPasswordResetToken', [
-            'model' => $model,
-        ]);
-
-    }
-          
 }
-
-
-
-
-
-   

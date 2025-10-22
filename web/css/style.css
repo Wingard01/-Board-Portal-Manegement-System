@@ -13614,8 +13614,8 @@ dl {
           font-family: "nunito-medium", sans-serif; }
         .sidebar .nav .nav-item.active > .nav-link i {
           color: #44ce42; }
-      .sidebar .nav .nav-item:hover {
-        background: #161621; }
+      /* .sidebar .nav .nav-item:hover {
+        background: #161621; } */
       .sidebar .nav .nav-item.nav-profile .nav-link {
         height: auto;
         line-height: 1;

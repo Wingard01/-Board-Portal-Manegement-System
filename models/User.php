@@ -121,4 +121,5 @@ return [
     {
         $this->access_token = Yii::$app->security->generateRandomString();
     }
+    
 }

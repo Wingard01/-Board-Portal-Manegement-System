@@ -19,7 +19,6 @@ $this->title = 'Companies';
         background-color: #f0f4f8;
         color: #1e3a8a;
         margin: 0;
-        margin-top: 0px;
         padding: 0;
     }
 
@@ -41,12 +40,19 @@ $this->title = 'Companies';
         padding: 1.5rem 2rem;
     }
 
+    .card-header {
+        display: flex;
+        justify-content: space-between;
+        align-items: center;
+        padding: 1.5rem 2rem 0 2rem;
+    }
+
     h3 {
         font-weight: 600;
         display: flex;
         align-items: center;
         gap: 0.5rem;
-        margin-bottom: 1.5rem;
+        margin: 0;
     }
 
     .table {
@@ -78,14 +84,15 @@ $this->title = 'Companies';
     }
 
     .btn {
-        padding: 0.4rem 0.8rem;
+        padding: 0.45rem 0.9rem;
         border-radius: 6px;
         font-weight: 500;
         display: inline-flex;
         align-items: center;
-        gap: 0.3rem;
+        gap: 0.4rem;
         text-decoration: none;
         transition: background-color 0.2s, transform 0.1s;
+        font-size: 0.9rem;
     }
 
     .btn-primary { background-color: #2563eb; color: #ffffff; border: none; }
@@ -98,20 +105,24 @@ $this->title = 'Companies';
     a { color: #2563eb; text-decoration: none; }
     a:hover { text-decoration: underline; }
 
-    /* Responsive adjustments */
+    /* Responsive */
     @media (max-width: 768px) {
         .table th, .table td { padding: 0.5rem 0.75rem; font-size: 0.875rem; }
         h1 { margin-left: 1rem; }
-        .card-body { padding: 1rem; }
+        .card-body, .card-header { padding: 1rem; }
+        .btn-primary { padding: 0.4rem 0.8rem; font-size: 0.85rem; }
     }
 </style>
 </head>
 <body>
 
-
 <div class="card">
-    <div class="card-body">
+    <div class="card-header">
         <h3><i class="fas fa-building"></i> Companies</h3>
+        <?= Html::a('<i class="fas fa-plus"></i> Add Company', ['add'], ['class' => 'btn btn-primary']) ?>
+    </div>
+
+    <div class="card-body">
         <div style="overflow-x:auto;">
             <table class="table table-hover">
                 <thead>
@@ -161,5 +172,6 @@ $this->title = 'Companies';
         </div>
     </div>
 </div>
+
 </body>
 </html>
