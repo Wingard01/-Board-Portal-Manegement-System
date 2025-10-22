@@ -2,6 +2,9 @@
 
 namespace app\controllers;
 
+use app\models\ActionItems;
+use app\models\Boards;
+use app\models\Departments;
 use Yii;
 use yii\filters\AccessControl;
 use yii\web\Controller;
@@ -88,10 +91,44 @@ class SiteController extends Controller
 }
 
 
-    public function actionDashboard()
-    {
-        return $this->render('dashboard');
+public function actionDashboard()
+{
+    $user = Yii::$app->user->identity;
+    $companyId = Yii::$app->session->get('company_id');
+
+    // Default queries
+    $boards = $departments = $actionItems = [];
+
+    if ($user->isGroupCeo()) {
+        if ($companyId) {
+            // GroupCEO viewing a specific company
+            $boards = Boards::find()->where(['company_id' => $companyId])->all();
+            $departments = Departments::find()->where(['company_id' => $companyId])->all();
+            $actionItems = ActionItems::find()->where(['company_id' => $companyId])->all();
+        } else {
+            // GroupCEO viewing group-wide dashboard (all companies)
+            $boards = Boards::find()->all();
+            $departments = Departments::find()->all();
+            $actionItems = ActionItems::find()->all();
+            $companyId = null; // indicate group view
+        }
+    } else {
+        // All other users: filter by their company_id
+        $companyId = $companyId ?? $user->company_id;
+        $boards = Boards::find()->where(['company_id' => $companyId])->all();
+        $departments = Departments::find()->where(['company_id' => $companyId])->all();
+        $actionItems = ActionItems::find()->where(['company_id' => $companyId])->all();
     }
+
+    return $this->render('dashboard', [
+        'boards' => $boards,
+        'departments' => $departments,
+        'actionItems' => $actionItems,
+        'companyId' => $companyId,
+        'userRole' => $user->role_name,
+    ]);
+}
+
 
     /**
      * Login action.
@@ -99,22 +136,78 @@ class SiteController extends Controller
      * @return Response|string
      */
     public function actionLogin()
-    {
-        $this->layout = 'mainlog';
-        if (!Yii::$app->user->isGuest) {
-            return $this->goHome();
-        }
+{
+    $this->layout = 'mainlog';
 
-        $model = new LoginForm();
-        if ($model->load(Yii::$app->request->post()) && $model->login()) {
-            return $this->goBack();
-        }
-
-        $model->password = '';
-        return $this->render('login', [
-            'model' => $model,
-        ]);
+    if (!Yii::$app->user->isGuest) {
+        return $this->goHome();
     }
+
+    $model = new LoginForm();
+
+    if ($model->load(Yii::$app->request->post()) && $model->login()) {
+
+        $user = Yii::$app->user->identity;
+
+        // If user has multiple companies
+        $companies = $user->getCompanies()->all(); // assumes you have a getCompanies() relation
+        if (count($companies) > 1) {
+            // redirect to company selection page
+            return $this->redirect(['site/select-company']);
+        }
+
+        // Single company: set company in session
+        $companyId = $user->company_id ?? ($companies[0]->id ?? null);
+        Yii::$app->session->set('company_id', $companyId);
+
+        // Redirect to dashboard
+        return $this->redirect(['site/dashboard']);
+    }
+
+    $model->password = '';
+
+    return $this->render('login', [
+        'model' => $model,
+    ]);
+}
+
+
+public function actionSelectCompany()
+{
+    if (Yii::$app->user->isGuest) {
+        return $this->redirect(['site/login']);
+    }
+
+    $user = Yii::$app->user->identity;
+
+    // Only GroupCEO can switch companies
+    if (!$user->isGroupCeo()) {
+        // Non-GroupCEO users are redirected to their company dashboard
+        $companyId = $user->company_id;
+        Yii::$app->session->set('company_id', $companyId);
+        return $this->redirect(['site/dashboard']);
+    }
+
+    // Get all companies for GroupCEO
+    $companies = \app\models\Company::find()->all();
+
+    // If form is submitted
+    if ($companyId = Yii::$app->request->post('company_id')) {
+        Yii::$app->session->set('company_id', $companyId);
+
+        // If companyId is null, redirect to group-level dashboard
+        if ($companyId == 0) {
+            return $this->redirect(['site/group-dashboard']);
+        }
+
+        return $this->redirect(['site/dashboard']);
+    }
+
+    return $this->render('select-company', [
+        'companies' => $companies,
+    ]);
+}
+
 
     /**
      * Logout action.

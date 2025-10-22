@@ -18,12 +18,24 @@ use yii\web\IdentityInterface;
  * @property string|null $created_at
  * @property string|null $updated_at
  */
-class Users extends \yii\db\ActiveRecord implements IdentityInterface
+class Users extends \yii\db\ActiveRecord
 {
     public $password; // virtual field for new password
     public $password_confirmation; // virtual field
     public $role;
-   
+
+    const ROLE_SUPERADMIN = 'superadmin';    // Group admin
+    const ROLE_GROUP_CEO = 'GroupCEO';     // CEO at group level
+    const ROLE_COMPANY_CEO = 'CompanyCEO';   // CEO at company level
+    const ROLE_GROUP_BM = 'GroupBM';      // Board member at group level
+    const ROLE_COMPANY_BM = 'CompanyBM';    // Board member at company level
+    const ROLE_ADMIN = 'admin';        // Company admin
+
+    // Level constants (optional for hierarchy)
+    const LEVEL_GROUP = 'group';
+    const LEVEL_COMPANY = 'company';
+    const LEVEL_BOARD = 'board';
+
     public static function tableName()
     {
         return 'users';
@@ -42,13 +54,17 @@ class Users extends \yii\db\ActiveRecord implements IdentityInterface
             [['username'], 'unique'],
             ['password', 'string', 'min' => 6],
             ['password_confirmation', 'compare', 'compareAttribute' => 'password', 'message' => "Passwords don't match"],
-        // New fields
-        [['phone_number', 'residence', 'home_district', 'next_of_kin_name', 'next_of_kin_phone', 'nin'], 'string', 'max' => 255],
-        [['phone_number', 'next_of_kin_phone'], 'match', 'pattern' => '/^[0-9+\-\s]+$/', 'message' => 'Invalid phone number.'],
-        
-        [['username', 'email', 'phone_number', 'password_hash', 'company_id'], 'safe'],
-        [['company_id'], 'integer'],
-    ];
+            // New fields
+            [['phone_number', 'residence', 'home_district', 'next_of_kin_name', 'next_of_kin_phone', 'nin'], 'string', 'max' => 255],
+            [['phone_number', 'next_of_kin_phone'], 'match', 'pattern' => '/^[0-9+\-\s]+$/', 'message' => 'Invalid phone number.'],
+
+            [['username', 'email', 'phone_number', 'password_hash', 'company_id'], 'safe'],
+            [['company_id'], 'integer'],
+
+            [['role_name', 'role_level'], 'string', 'max' => 50],
+            [['role_name'], 'required'],
+
+        ];
 
     }
 
@@ -161,12 +177,130 @@ class Users extends \yii\db\ActiveRecord implements IdentityInterface
     }
 
     public function getCompany()
-{
-    return $this->hasOne(\app\models\Company::class, ['id' => 'company_id']);
-}
+    {
+        return $this->hasOne(\app\models\Company::class, ['id' => 'company_id']);
+    }
 
-public function getCompanyName()
-{
-    return $this->company ? $this->company->name : 'N/A';
-}
+    public function getCompanies()
+    {
+        // If a user can belong to multiple companies via a pivot table
+        return $this->hasMany(\app\models\Company::class, ['id' => 'company_id'])
+            ->viaTable('user_companies', ['user_id' => 'id']);
+    }
+
+    public function getCompanyName()
+    {
+        return $this->company ? $this->company->name : 'N/A';
+    }
+
+
+    /**
+     * Check if user has a specific role
+     */
+    public function isRole($roleName)
+    {
+        return $this->role_name === $roleName;
+    }
+
+    /**
+     * Check if user is at a certain level
+     */
+    public function isLevel($level)
+    {
+        return $this->role_level === $level;
+    }
+
+    // Convenience helper functions
+
+    public function isSuperAdmin()
+    {
+        return $this->role_name === self::ROLE_SUPERADMIN;
+    }
+
+    public function isGroupCeo()
+    {
+        return $this->role_name === self::ROLE_GROUP_CEO;
+    }
+
+    public function isCompanyCeo()
+    {
+        return $this->role_name === self::ROLE_COMPANY_CEO;
+    }
+
+    public function isGroupBoardMember()
+    {
+        return $this->role_name === self::ROLE_GROUP_BM;
+    }
+
+    public function isCompanyBoardMember()
+    {
+        return $this->role_name === self::ROLE_COMPANY_BM;
+    }
+
+    public function isCompanyAdmin()
+    {
+        return $this->role_name === self::ROLE_ADMIN;
+    }
+
+    // Example combined check
+    public function canManageCompany()
+    {
+        return $this->isCompanyCeo() || $this->isCompanyAdmin();
+    }
+
+    public function canManageGroup()
+    {
+        return $this->isSuperAdmin() || $this->isGroupCeo();
+    }
+
+
+
+    /**
+     * Get the role level for a role name
+     */
+    public function getRoleLevel($roleName)
+    {
+        switch ($roleName) {
+            case Users::ROLE_SUPERADMIN:
+                return 1;
+            case Users::ROLE_ADMIN:
+                return 2;
+            case Users::ROLE_GROUP_CEO:
+                return 3;
+            case Users::ROLE_COMPANY_CEO:
+                return 4;
+            case Users::ROLE_COMPANY_BM:
+                return 5;
+            case Users::ROLE_GROUP_CEO:
+                return 6;
+            default:
+                return null;
+        }
+    }
+
+    /**ll
+     * Get group_id for a role (if you have groups)
+     */
+    public function getGroupIdForRole($roleName)
+    {
+        switch ($roleName) {
+            case Users::ROLE_SUPERADMIN:
+                return null;
+            case Users::ROLE_ADMIN:
+                return null;
+            case Users::ROLE_GROUP_CEO:
+                return null; // maybe you want to assign a specific group
+            case Users::ROLE_COMPANY_BM:
+                return null;
+            case Users::ROLE_COMPANY_CEO:
+                /** @var \app\models\Users $currentUser */
+                $currentUser = Yii::$app->user->identity;
+                return $currentUser->company_id ?? null;
+
+            default:
+                return null;
+        }
+    }
+
+
 }

@@ -81,21 +81,47 @@ $this->title = 'Add User';
                     </div>
 
 
+                    <!-- ✅ Role and Company Fields -->
                     <?php if (Yii::$app->user->can('superadmin')): ?>
-    <div class="mb-4">
-        <?= $form->field($model, 'company_id')->dropDownList(
-            ArrayHelper::map(\app\models\Company::find()->all(), 'id', 'name'),
-            ['prompt' => 'Select Company', 'class' => 'form-select form-select-lg']
-        ) ?>
-    </div>
-<?php else: ?>
-    <div class="mb-4">
-        <label class="form-label fw-bold text-dark mb-2">Company</label>
-        <input type="text" class="form-control form-control-lg"
-               value="<?= Html::encode(Yii::$app->user->identity->companyName) ?>"
-               readonly>
-    </div>
-<?php endif; ?>
+                        <div class = "mb-4">
+                        <?= $form->field($model, 'role_name')->dropDownList(
+                            ArrayHelper::map($roles, 'name', 'name'),
+                            [
+                                'prompt' => 'Select Role',
+                                'class' => 'form-select form-select-lg',
+                                'id' => 'roleSelect'
+                            ]
+                        )->label('Role') ?>
+
+                        <!-- Company dropdown (hidden for GroupCEO) -->
+                        <div id="companyField">
+                            <?= $form->field($model, 'company_id')->dropDownList(
+                                ArrayHelper::map(\app\models\Company::find()->all(), 'id', 'name'),
+                                ['prompt' => 'Select Company', 'class' => 'form-select form-select-lg']
+                            )->label('Company') ?>
+                        </div>
+
+                        <?php
+                        $this->registerJs("
+        $('#roleSelect').on('change', function() {
+            if ($(this).val() === 'GroupCEO') {
+                $('#companyField').hide();
+            } else {
+                $('#companyField').show();
+            }
+        }).trigger('change');
+    ");
+                        ?>
+                        </div>
+                    <?php else: ?>
+
+                        <div class="mb-4">
+                            <label class="form-label fw-bold text-dark mb-2">Company</label>
+                            <input type="text" class="form-control form-control-lg"
+                                value="<?= Html::encode(Yii::$app->user->identity->companyName) ?>" readonly>
+                        </div>
+                    <?php endif; ?>
+
 
 
 
@@ -108,9 +134,9 @@ $this->title = 'Add User';
                         ]) ?>
                     </div>
 
-                    <div class="mb-4">
+                    <!-- <div class="mb-4">
                         <label class="form-label fw-bold text-dark mb-2">Assign Role</label>
-                        <?= Html::dropDownList(
+                        < ?= Html::dropDownList(
                             'role',
                             null,
                             ArrayHelper::map($roles, 'name', 'name'),
@@ -120,7 +146,7 @@ $this->title = 'Add User';
                                 'required' => true,
                             ]
                         ) ?>
-                    </div>
+                    </div> -->
 
                     <div class="d-flex justify-content-end mt-4 pt-3 border-top">
                         <?= Html::a(

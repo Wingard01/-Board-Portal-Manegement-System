@@ -111,33 +111,45 @@ $currentRole = !empty($userRoles) ? array_keys($userRoles)[0] : null;
                         ])->label('Password') ?>
                     </div>
 
-                    <!-- ✅ Company Field -->
-                    <div class="mb-4">
-                        <?php if (Yii::$app->user->can('superadmin')): ?>
-                            <!-- Only GA users can assign/select company -->
-                            <?= $form->field($model, 'company_id')->dropDownList(
-                                ArrayHelper::map(Company::find()->all(), 'id', 'name'),
-                                [
-                                    'prompt' => 'Select Company',
-                                    'class' => 'form-select form-select-lg'
-                                ]
-                            )->label('Company') ?>
-                        <?php else: ?>
-                            <!-- All other users see the company readonly -->
-                            <!-- ✅ Add the company display field here -->
-                                <?php if ($modelCompany): ?>
-                                    <div class="mb-3">
-                                        <label class="form-label fw-bold text-dark mb-2">Company</label>
-                                        <input type="text" class="form-control form-control-lg"
-                                            value="<?= Html::encode($modelCompany->name) ?>" readonly>
-                                    </div>
-                                <?php endif; ?>
-                            <?php endif; ?>
-                    </div>
+            
+                   <!-- ✅ Role and Company Fields -->
+                   <?php if (Yii::$app->user->can('superadmin')): ?>
+                        <div class = "mb-4">
+                        <?= $form->field($model, 'role_name')->dropDownList(
+                            ArrayHelper::map($roles, 'name', 'name'),
+                            [
+                                'prompt' => 'Select Role',
+                                'class' => 'form-select form-select-lg',
+                                'id' => 'roleSelect'
+                            ]
+                        )->label('Role') ?>
 
+                        <!-- Company dropdown (hidden for GroupCEO) -->
+                        <div id="companyField">
+                            <?= $form->field($model, 'company_id')->dropDownList(
+                                ArrayHelper::map(\app\models\Company::find()->all(), 'id', 'name'),
+                                ['prompt' => 'Select Company', 'class' => 'form-select form-select-lg']
+                            )->label('Company') ?>
+                        </div>
+
+                        <?php
+                        $this->registerJs("
+        $('#roleSelect').on('change', function() {
+            if ($(this).val() === 'GroupCEO') {
+                $('#companyField').hide();
+            } else {
+                $('#companyField').show();
+            }
+        }).trigger('change');
+    ");
+                        ?>
+                        </div>
+                        <?php endif; ?>
+
+                    <!-- < ?php else: ?> -->
                     <!-- ✅ RBAC Roles Dropdown -->
-                    <div class="mb-4">
-                        <?= $form->field($model, 'role')->dropDownList(
+                    <!-- <div class="mb-4">
+                        < ?= $form->field($model, 'role')->dropDownList(
                             $roleOptions,
                             [
                                 'prompt' => 'Select a Role',
@@ -145,7 +157,7 @@ $currentRole = !empty($userRoles) ? array_keys($userRoles)[0] : null;
                                 'options' => [$currentRole => ['Selected' => true]],
                             ]
                         )->label('User Role') ?>
-                    </div>
+                    </div> -->
 
                     <div class="d-flex justify-content-end mt-4 pt-3 border-top">
                         <?= Html::a('Cancel', Yii::$app->request->referrer ?: ['users/view'], [
