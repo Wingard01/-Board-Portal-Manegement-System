@@ -52,6 +52,14 @@ $this->params['breadcrumbs'][] = 'Update';
                     </div>
 
                     <div class="mb-4">
+<<<<<<< HEAD
+                        <?= $form->field($model, 'role_id')->dropDownList(
+                            ArrayHelper::map(Roles::find()->all(), 'id', 'name'),
+                            ['prompt' => 'Select Role (optional)', 'class' => 'form-select form-select-lg']
+                        )->label('Role') ?>
+                        <div class="form-text">
+                        Assign a role to this member (optional)
+=======
                         <?= $form->field($model, 'role')->dropDownList(
                             ArrayHelper::map(AuthItem::find()->where(['type' => 1])->all(), 'name', 'name'),
                             ['prompt' => 'Select Role (optional)', 'class' => 'form-select form-select-lg']
@@ -59,6 +67,7 @@ $this->params['breadcrumbs'][] = 'Update';
                             ?>
                         <div class="form-text">
                             Assign a role to this member (optional)
+>>>>>>> roles_permissions
                         </div>
                     </div>
 
@@ -77,4 +86,8 @@ $this->params['breadcrumbs'][] = 'Update';
             </div>
         </div>
     </div>
+<<<<<<< HEAD
 </div>
+=======
+</div>
+>>>>>>> roles_permissions
