@@ -3,20 +3,21 @@ use yii\helpers\Url;
 ?>
 <nav class="navbar default-layout-navbar col-lg-12 col-12 p-0 fixed-top d-flex flex-row">
     <div class="text-center navbar-brand-wrapper d-flex align-items-center justify-content-center" style="background: #01177cff;">
-        <a class="navbar-brand brand-logo" href="<?= Url::to(['/site/dashboard']) ?>">
-            <img src="<?= Yii::getAlias('@web') ?>/images/log.jpeg" alt="logo" />
-        </a>
-        <a class="navbar-brand brand-logo-mini" href="<?= Url::to(['/site/dashboard']) ?>">
-            <img src="<?= Yii::getAlias('@web') ?>/images" alt="logo" />
+        <!-- Full-size logo for desktop -->
+        <a class="navbar-brand brand-logo" href="<?= Url::to(['/site/index']) ?>">
+            <img src="<?= Yii::getAlias('@web') ?>/images/logo.png"
+                 alt="Service Cops Logo"
+                 class="img-fluid"
+                 style="height: 45px; width: auto;" />
         </a>
 
         <!-- Mini logo for mobile or sidebar collapse -->
-<a class="navbar-brand brand-logo-mini" href="<?= Url::to(['/site/dashboard']) ?>">
-<img src="<?= Yii::getAlias('@web') ?>/images/logo-mini.png"
-alt="Service Cops Mini Logo"
-class="img-fluid"
-style="height: 35px; width: auto;" />
-</a>
+        <a class="navbar-brand brand-logo-mini" href="<?= Url::to(['/site/index']) ?>">
+            <img src="<?= Yii::getAlias('@web') ?>/images/logo-mini.png"
+                 alt="Service Cops Mini Logo"
+                 class="img-fluid"
+                 style="height: 35px; width: auto;" />
+        </a>
     </div>
 
     
