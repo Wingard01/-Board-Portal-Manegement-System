@@ -7,17 +7,50 @@ use app\models\CompanySearch;
 use yii\web\Controller;
 use yii\web\NotFoundHttpException;
 use yii\web\UploadedFile;
+use yii\filters\AccessControl;
 
 class CompanyController extends Controller
 {
-   public function actionIndex()
+    public function behaviors()
+    {
+        return [
+            'access' => [
+                'class' => AccessControl::class,
+                'only' => ['add', 'delete'],
+                'rules' => [
+                    [
+                        'allow' => true,
+                        'actions' => ['add'],
+                        'roles' => ['createCompany'],
+                    ],
+                    [
+                        'allow' => true,
+                        'actions' => ['delete'],
+                        'roles' => ['deleteCompany'],
+                    ],
+                ],
+            ],
+        ];
+    }
+    public function actionIndex()
 {
-    $companies = Company::find()->all();
+    $user = Yii::$app->user->identity;
+
+    // If user can create or manage companies (adjust as needed)
+    if (Yii::$app->user->can('admin')) {  
+        // Assuming you have a company_id field in the User model
+        $companies = Company::find()->where(['id' => $user->company_id])->all();
+    } else {
+        // Other users (super admins) see all companies
+        $companies = Company::find()->all();
+    }
 
     return $this->render('index', [
         'companies' => $companies,
     ]);
 }
+
+    
 
 
     public function actionView($id)

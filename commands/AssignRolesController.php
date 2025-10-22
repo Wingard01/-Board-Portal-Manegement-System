@@ -6,117 +6,197 @@ use yii\console\Controller;
 
 /**
  * Console command to seed BoardPortal RBAC roles and permissions
+ * Run with: php yii assign-roles/init
  */
 class AssignRolesController extends Controller
 {
-    /**
-     * Run this command: php yii assign-roles/init
-     */
     public function actionInit()
     {
         $auth = Yii::$app->authManager;
-
-        // --- Clear old RBAC data ---
         $auth->removeAll();
-        echo "Cleared old RBAC data.\n";
 
-        // ===== PERMISSIONS =====
+        echo "🔄 Old RBAC data cleared.\n\n";
+
+        // ==========================================================
+        // PERMISSIONS (Grouped by domain)
+        // ==========================================================
         $permissions = [
-            // Company
-            'company.view', 'company.create', 'company.update', 'company.delete',
-            // Board
+
+            // === Company Management ===
+            'company.view', 'company.create', 'company.update', 'company.delete', 'company.assign',
+
+            // === Department Management ===
+            'department.view', 'department.create', 'department.update', 'department.delete',
+            'department.assign', 'department.transfer',
+
+            // === Board Management ===
             'board.view', 'board.create', 'board.update', 'board.delete',
-            'board-member.view', 'board-member.create', 'board-member.update',
-            // Committee
-            'committee.view', 'committee.create', 'committee.update', 'committee.assign',
-            'committee.dashboard.view', // enhanced: committee-specific dashboard
-            // Meeting
-            'meeting.view', 'meeting.create', 'meeting.update', 'meeting.rsvp', 'meeting.notify',
-            'meeting.guest.view', // guest/observer access
-            // Documents
-            'documents.view', 'documents.create', 'documents.delete', 'documents.download',
-            'documents.versioning', 'documents.tagging', 'documents.audit',
-            // Actions/Resolutions
-            'action.view', 'action.create', 'action.update', 'action.delete', 'action.reminder',
-            // Reports
+            'board.assign', 'board.publish', 'board.archive',
+
+            // === Board Members ===
+            'board-member.view', 'board-member.create', 'board-member.update', 'board-member.delete',
+            'board-member.assign', 'board-member.revoke',
+
+            // === Committee Management ===
+            'committee.view', 'committee.create', 'committee.update', 'committee.delete',
+            'committee.assign', 'committee.reassign', 'committee.archive',
+            'committee.dashboard.view',
+
+            // === Meetings ===
+            'meeting.view', 'meeting.create', 'meeting.update', 'meeting.delete',
+            'meeting.schedule', 'meeting.cancel', 'meeting.postpone',
+            'meeting.notify', 'meeting.remind', 'meeting.minutes.upload',
+            'meeting.rsvp', 'meeting.signin', 'meeting.guest.view',
+
+            // === Documents ===
+            'documents.view', 'documents.create', 'documents.update', 'documents.delete',
+            'documents.download', 'documents.share', 'documents.approve',
+            'documents.reject', 'documents.versioning', 'documents.tagging', 'documents.audit',
+
+            // === Actions / Resolutions ===
+            'action.view', 'action.create', 'action.update', 'action.delete',
+            'action.reminder', 'action.assign', 'action.complete', 'action.comment',
+
+            // === Reports ===
             'reports.view', 'reports.generate', 'reports.filter', 'reports.graphical',
-            // Calendar / Notifications
-            'calendar.view', 'calendar.sync', 'notifications.send',
-            // Users & Roles
-            'user.view', 'user.create', 'user.update', 'user.delete',
-            'role.manage', 'permission.manage',
+            'reports.export.pdf', 'reports.export.excel',
+
+            // === Calendar & Notifications ===
+            'calendar.view', 'calendar.sync', 'calendar.manage', 'notifications.send',
+            'notifications.view', 'notifications.clear', 'notifications.settings',
+
+            // === User Management ===
+            'user.view', 'user.create', 'user.update', 'user.delete', 'user.deactivate',
+            'user.assign-role', 'user.reset-password', 'user.import', 'user.export',
+
+            // === Role & Permission Management ===
+            'role.view', 'role.create', 'role.update', 'role.delete',
+            'permission.manage', 'role.assign', 'role.audit',
+
+            // === Group Management ===
+            'group.view', 'group.create', 'group.update', 'group.delete',
+            'group.assign', 'group.reassign',
+
+            // === Audit Logs & Settings ===
+            'audit.view', 'audit.export', 'audit.clear',
+            'settings.view', 'settings.update', 'settings.security', 'settings.system',
+
+            // === Miscellaneous ===
+            'help.view', 'support.contact', 'dashboard.view', 'dashboard.admin',
         ];
 
+        // Create permissions
         foreach ($permissions as $permName) {
             $perm = $auth->createPermission($permName);
             $perm->description = ucfirst(str_replace('.', ' ', $permName));
             $auth->add($perm);
-            echo "Permission '{$permName}' created.\n";
         }
+        echo "✅ " . count($permissions) . " permissions created.\n\n";
 
-        // ===== ROLES =====
+
+        // ==========================================================
+        // ROLES
+        // ==========================================================
         $roles = [
-            'superadmin' => [], // gets all permissions dynamically
+
+            // === SYSTEM LEVEL ===
+            'superadmin' => [], // will inherit all permissions
+
+            // === COMPANY LEVEL ===
             'CompanyAdmin' => [
-                'company.view', 'company.create', 'company.update',
-                'board.view', 'board.create', 'board.update',
-                'board-member.view', 'board-member.create',
+                // Company
+                'company.view', 'company.update', 'company.assign',
+                // Departments
+                'department.view', 'department.create', 'department.update', 'department.assign',
+                // Boards
+                'board.view', 'board.create', 'board.update', 'board.archive',
+                // Committees
                 'committee.view', 'committee.create', 'committee.update', 'committee.assign',
-                'meeting.view', 'meeting.create', 'meeting.update', 'meeting.rsvp', 'meeting.notify',
-                'documents.view', 'documents.create', 'documents.versioning', 'documents.tagging',
-                'reports.view', 'reports.generate', 'reports.filter', 'reports.graphical',
-                'user.view', 'role.manage',
+                // Meetings
+                'meeting.view', 'meeting.create', 'meeting.update', 'meeting.schedule', 'meeting.notify',
+                // Documents
+                'documents.view', 'documents.create', 'documents.update', 'documents.delete', 'documents.versioning',
+                // Users & Roles
+                'user.view', 'user.create', 'user.update', 'role.view', 'role.assign',
+                // Reports & Audit
+                'reports.view', 'reports.generate', 'reports.export.pdf', 'audit.view',
+                // Calendar
+                'calendar.view', 'calendar.manage', 'notifications.send',
+                // Groups
+                'group.view', 'group.create', 'group.update',
             ],
+
+            // === DEPARTMENT LEVEL ===
+            'DepartmentHead' => [
+                'department.view', 'department.update',
+                'meeting.view', 'meeting.create', 'meeting.update', 'meeting.notify',
+                'documents.view', 'documents.create', 'documents.update',
+                'action.view', 'action.create', 'action.update',
+                'reports.view', 'reports.generate',
+            ],
+
+            // === BOARD LEVEL ===
+            'BoardChair' => [
+                'board.view', 'board.update', 'board.publish',
+                'meeting.view', 'meeting.create', 'meeting.update',
+                'documents.view', 'documents.create', 'documents.approve', 'documents.reject',
+                'reports.view', 'reports.generate',
+            ],
+
+            // === SECRETARY LEVEL ===
             'Secretary' => [
-                'meeting.view', 'meeting.create', 'meeting.update', 'meeting.rsvp', 'meeting.notify',
-                'documents.view', 'documents.create', 'documents.versioning', 'documents.tagging',
+                'meeting.view', 'meeting.create', 'meeting.update', 'meeting.notify',
+                'meeting.minutes.upload',
+                'documents.view', 'documents.create', 'documents.update', 'documents.versioning',
                 'action.view', 'action.create', 'action.update', 'action.reminder',
-                'reports.view', 'reports.generate', 'reports.filter', 'reports.graphical',
-                'calendar.view', 'notifications.send',
+                'reports.view', 'reports.generate', 'reports.export.pdf',
             ],
+
+            // === BOARD MEMBER LEVEL ===
             'BoardMember' => [
                 'board.view', 'committee.view', 'committee.dashboard.view',
                 'meeting.view', 'documents.view', 'action.view',
-                'reports.view', 'reports.filter', 'calendar.view',
+                'reports.view', 'calendar.view',
             ],
+
+            // === GUEST LEVEL ===
             'Guest' => [
-                'meeting.guest.view',
-                'documents.view',
+                'meeting.guest.view', 'documents.view', 'calendar.view',
             ],
         ];
 
-        // Create roles
+        // Add roles and permissions
         foreach ($roles as $roleName => $rolePerms) {
             $role = $auth->createRole($roleName);
             $auth->add($role);
-            echo "Role '{$roleName}' created.\n";
+            echo "🔹 Role '{$roleName}' created.\n";
 
-            // Assign specific permissions for roles (except Superadmin)
+            // Attach permissions
             if ($roleName !== 'superadmin') {
                 foreach ($rolePerms as $permName) {
                     $perm = $auth->getPermission($permName);
                     if ($perm) {
                         $auth->addChild($role, $perm);
-                        echo "Assigned permission '{$permName}' to role '{$roleName}'.\n";
                     }
                 }
             }
         }
 
-        // --- Assign all permissions to Superadmin dynamically ---
+        // Give Superadmin all permissions
         $superadmin = $auth->getRole('superadmin');
         foreach ($auth->getPermissions() as $perm) {
             if (!$auth->hasChild($superadmin, $perm)) {
                 $auth->addChild($superadmin, $perm);
-                echo "Assigned permission '{$perm->name}' to superadmin.\n";
             }
         }
 
-        // --- Assign Superadmin role to a user ---
-        $superadminUserId = 102; // Change this to your actual Superadmin user ID
-        $auth->assign($superadmin, $superadminUserId);
-        echo "superadmin role assigned to user ID {$superadminUserId}.\n";
+        echo "👑 Superadmin given all permissions.\n";
 
-        echo "RBAC roles and permissions seeded successfully.\n";
+        // Assign Superadmin to user (adjust user ID)
+        $superadminUserId = 102;
+        $auth->assign($superadmin, $superadminUserId);
+        echo "✅ Superadmin assigned to user ID {$superadminUserId}.\n\n";
+
+        echo "🎉 RBAC setup completed successfully.\n";
     }
 }

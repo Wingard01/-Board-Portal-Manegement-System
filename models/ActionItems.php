@@ -56,6 +56,7 @@ class ActionItems extends \yii\db\ActiveRecord
             [['assigned_to'], 'exist', 'skipOnError' => true, 'targetClass' => Users::class, 'targetAttribute' => ['assigned_to' => 'id']],
             [['created_by'], 'exist', 'skipOnError' => true, 'targetClass' => Users::class, 'targetAttribute' => ['created_by' => 'id']],
             [['updated_by'], 'exist', 'skipOnError' => true, 'targetClass' => Users::class, 'targetAttribute' => ['updated_by' => 'id']],
+            [['company_id'], 'integer'],
         ];
     }
 
@@ -128,5 +129,10 @@ class ActionItems extends \yii\db\ActiveRecord
     {
         return $this->hasOne(Users::class, ['id' => 'updated_by']);
     }
+
+    public function getCompany()
+{
+    return $this->hasOne(Company::class, ['id' => 'company_id']);
+}
 
 }
