@@ -1,15 +1,15 @@
 <?php
-
 use yii\helpers\Html;
 use yii\widgets\ActiveForm;
-
-/** @var yii\web\View $this */
-/** @var app\models\LoginForm $model */
-/** @var ActiveForm $form */
+use app\models\Company;
 
 $this->title = 'Service Cops - Board Portal';
 
+// Fetch companies for dropdown
+$companies = Company::find()->select(['id', 'name'])->all();
+$companyList = \yii\helpers\ArrayHelper::map($companies, 'id', 'name');
 ?>
+
 <!DOCTYPE html>
 <html lang="en-US">
 <head>
@@ -39,21 +39,21 @@ $this->title = 'Service Cops - Board Portal';
         }
         
         body {
-    background: linear-gradient(rgba(171, 193, 212, 0.8), rgba(123, 149, 170, 0.8)),
-                url('https://www.schoolpay.co.ug/web/img/13f2d5e2dd0d0f18b35873d0035c1b94.webp');
-    background-size: cover;
-    background-repeat: no-repeat;
-    background-position: center;
-    background-attachment: fixed;
-    min-height: 100vh;
-    font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
-    display: flex;
-    justify-content: center;
-    align-items: center;
-    padding: 10px;
-    margin: 0;
-    margin-top: 130px;
-}
+            background: linear-gradient(rgba(171, 193, 212, 0.8), rgba(123, 149, 170, 0.8)),
+                        url('https://www.schoolpay.co.ug/web/img/13f2d5e2dd0d0f18b35873d0035c1b94.webp');
+            background-size: cover;
+            background-repeat: no-repeat;
+            background-position: center;
+            background-attachment: fixed;
+            min-height: 100vh;
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            padding: 10px;
+            margin: 0;
+            margin-top: 130px;
+        }
         
         .container {
             max-width: 1200px;
@@ -67,9 +67,7 @@ $this->title = 'Service Cops - Board Portal';
             box-shadow: 0 5px 15px rgba(0, 0, 0, 0.1);
             overflow: hidden;
             min-height: 300px;
-            width:950px;
-            
-            
+            width: 950px;
         }
         
         .left-panel {
@@ -80,7 +78,6 @@ $this->title = 'Service Cops - Board Portal';
             display: flex;
             flex-direction: column;
             justify-content: space-between;
-            
         }
         
         .content {
@@ -229,6 +226,23 @@ $this->title = 'Service Cops - Board Portal';
         
         #password-field {
             padding-right: 45px;
+        }
+        
+        .form-control-select {
+            width: 100%;
+            padding: 12px 15px 12px 45px;
+            border: 1px solid var(--border-color);
+            border-radius: 5px;
+            font-size: 16px;
+            background: #fafafa;
+            transition: border-color 0.3s;
+        }
+        
+        .form-control-select:focus {
+            outline: none;
+            border-color: var(--primary-color);
+            box-shadow: 0 0 0 2px rgba(26, 115, 232, 0.2);
+            background: white;
         }
         
         .btn {
@@ -410,8 +424,6 @@ $this->title = 'Service Cops - Board Portal';
                         </svg>
                     </div>
                     <p class="title">Board Portal</p>
-                    <!-- <p class="subtitle">A secure, centralized digital platform for board members and executives.</p> -->
-                    
                     <div class="features">
                         <div class="feature-item">
                             <i class="fas fa-shield-alt"></i>
@@ -421,7 +433,6 @@ $this->title = 'Service Cops - Board Portal';
                             <i class="fas fa-search"></i>
                             <span>Remote Governance and Voting Tools</span>
                         </div>
-                        
                         <div class="feature-item">
                             <i class="fas fa-users"></i>
                             <span>Role-based access control</span>
@@ -429,40 +440,10 @@ $this->title = 'Service Cops - Board Portal';
                     </div>
                 </div>
                 <div>
-                    <!-- SVG Illustration -->
-<!--                     <svg class="login-svg" viewBox="0 0 400 250" xmlns="http://www.w3.org/2000/svg">
-                        <!-- Background ->
-                        <rect width="400" height="250" fill="#e3f2fd" rx="10"/>
-                        
-                        <!-- Filing Cabinet ->
-                        <rect x="150" y="80" width="100" height="120" fill="#0d47a1" rx="3"/>
-                        <rect x="160" y="90" width="80" height="25" fill="#1a73e8" rx="2"/>
-                        <rect x="160" y="125" width="80" height="25" fill="#1a73e8" rx="2"/>
-                        <rect x="160" y="160" width="80" height="25" fill="#1a73e8" rx="2"/>
-                        
-                        <!-- Documents ->
-                        <rect x="80" y="100" width="40" height="50" fill="#e8f4e8" rx="2" stroke="#1a73e8" stroke-width="1"/>
-                        <rect x="85" y="105" width="30" height="5" fill="#1a73e8"/>
-                        <rect x="85" y="115" width="25" height="3" fill="#1a73e8" opacity="0.7"/>
-                        <rect x="85" y="122" width="20" height="3" fill="#1a73e8" opacity="0.7"/>
-                        
-                        <rect x="280" y="100" width="40" height="50" fill="#e8f4e8" rx="2" stroke="#1a73e8" stroke-width="1"/>
-                        <rect x="285" y="105" width="30" height="5" fill="#1a73e8"/>
-                        <rect x="285" y="115" width="25" height="3" fill="#1a73e8" opacity="0.7"/>
-                        <rect x="285" y="122" width="20" height="3" fill="#1a73e8" opacity="0.7"/>
-                        
-                        <!-- Security Shield ->
-                        <circle cx="200" cy="50" r="20" fill="#0d47a1"/>
-                        <path d="M200 40 L207 47 L197 52 L195 47 Z" fill="white"/>
-                        
-                        <!-- Magnifying Glass ->
-                        <circle cx="320" cy="180" r="12" fill="none" stroke="#1a73e8" stroke-width="2"/>
-                        <line x1="328" y1="188" x2="340" y2="200" stroke="#1a73e8" stroke-width="2"/>
-                    </svg> -->
-                     <?= \yii\helpers\Html::img('@web/images/password_reset.png', [
-                      'alt' => 'Illustration',
-                      'class' => 'login_image',
-                        ]) ?>
+                    <?= Html::img('@web/images/password_reset.png', [
+                        'alt' => 'Illustration',
+                        'class' => 'login_image',
+                    ]) ?>
                 </div>
             </div>
 
@@ -498,6 +479,23 @@ $this->title = 'Service Cops - Board Portal';
                         </div>
                     <?php endif; ?>
                     
+                    <div class="form-group" id="company-field">
+                        <?= $form->field($model, 'company_id', [
+                            'template' => '
+                                {label}
+                                <div class="input-wrapper">
+                                    <span class="icon"><i class="fas fa-building"></i></span>
+                                    {input}
+                                </div>
+                                {error}
+                            ',
+                            'inputOptions' => [
+                                'class' => 'form-control form-control-select',
+                                'id' => 'loginform-company_id'
+                            ]
+                        ])->dropDownList($companyList, ['prompt' => 'Select a company']) ?>
+                    </div>
+
                     <?= $form->field($model, 'username', [
                         'template' => '
                             {label}
@@ -545,14 +543,11 @@ $this->title = 'Service Cops - Board Portal';
 
                     <div class="form-links">
                         <?= Html::a('Forgot Password?', ['site/request-password-reset']) ?><br>
-                        <!-- < ?= Html::a('Need an account? Contact Administrator', 'mailto:customerservice@servicecops.com') ?> -->
                     </div>
 
                     <hr>
 
                     <div class="form-footer">
-                       <!--  <p><i class="fas fa-phone"></i> IT Support: <a href="tel:+256 414 597 599">+256 414 597 599</a></p>
-                        <p><i class="fas fa-envelope"></i> <a href="mailto:customerservice@servicecops.com">customerservice@servicecops.com</a></p> -->
                         <div class="security-badge">
                             <i class="fas fa-shield-alt"></i> Secure Login
                         </div>
@@ -581,6 +576,27 @@ $this->title = 'Service Cops - Board Portal';
                 }
             });
             
+            // Check if user is super admin via AJAX
+            $('#loginform-username').on('input', function() {
+                const username = $(this).val().trim();
+                if (username.length > 2) {
+                    $.ajax({
+                        url: '<?= \yii\helpers\Url::to(['site/check-super-admin']) ?>',
+                        data: { username: username },
+                        success: function(response) {
+                            if (response.isSuperAdmin) {
+                                $('#company-field').hide();
+                                $('#loginform-company_id').val(''); // Clear company selection
+                            } else {
+                                $('#company-field').show();
+                            }
+                        }
+                    });
+                } else {
+                    $('#company-field').show();
+                }
+            });
+            
             // Form validation and loading state
             $('#login-form').on('submit', function(e) {
                 let isValid = true;
@@ -588,6 +604,14 @@ $this->title = 'Service Cops - Board Portal';
                 // Clear previous errors
                 $('.help-block').text('');
                 $('.form-group').removeClass('has-error');
+                
+                // Check if company is selected (only for non-super admins)
+                const companyId = $('#loginform-company_id').val();
+                if ($('#company-field').is(':visible') && !companyId) {
+                    isValid = false;
+                    $('#loginform-company_id').closest('.form-group').addClass('has-error')
+                        .find('.help-block').text('Please select a company.');
+                }
                 
                 // Check if username is filled
                 const username = $('#loginform-username').val().trim();
@@ -615,11 +639,15 @@ $this->title = 'Service Cops - Board Portal';
             });
             
             // Real-time validation
-            $('#loginform-username, #password-field').on('input', function() {
+            $('#loginform-company_id, #loginform-username, #password-field').on('input change', function() {
                 const field = $(this);
-                const value = field.val().trim();
+                const value = field.val();
                 
-                if (value === '') {
+                if ($(this).is('#loginform-company_id') && !$('#company-field').is(':visible')) {
+                    return; // Skip validation for company field if hidden
+                }
+                
+                if (!value) {
                     field.closest('.form-group').addClass('has-error');
                 } else {
                     field.closest('.form-group').removeClass('has-error')
@@ -633,5 +661,3 @@ $this->title = 'Service Cops - Board Portal';
     </script>
 </body>
 </html>
-
-

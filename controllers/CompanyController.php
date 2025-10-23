@@ -122,4 +122,20 @@ class CompanyController extends Controller
         }
         throw new NotFoundHttpException('The requested company does not exist.');
     }
+    
+public function actionDashboard()
+{
+    // Dummy company info
+    $company = (object)[
+        'id' => 2,
+        'name' => 'ServiceCops Ltd'
+    ];
+
+    // Pass to dashboard view
+    return $this->render('dashboard', [
+        'company' => $company
+    ]);
+}
+
+
 }

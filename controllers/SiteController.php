@@ -17,6 +17,7 @@ use app\models\ContactForm;
 use app\models\User;
 use app\models\PasswordResetRequestForm;
 use app\models\ResetPasswordForm;
+use app\models\Company;
 
 class SiteController extends Controller
 {
@@ -73,24 +74,64 @@ class SiteController extends Controller
      *
      * @return string
      */
-     public function actionIndex()
-{
-    $this->layout = 'mainlog';
-    $model = new LoginForm();
+   public function actionIndex()
+    {
+        $this->layout = 'mainlog';
+        $model = new LoginForm();
 
-    if ($model->load(Yii::$app->request->post()) && $model->login()) {
-        // Redirect to dashboard after successful login
-        return $this->redirect(['site/dashboard']);
+        if ($model->load(Yii::$app->request->post())) {
+            \Yii::info('Login attempt for username: ' . $model->username, __METHOD__);
+            if ($model->login()) {
+                $user = $model->getUser();
+                \Yii::info('User found: ' . ($user ? 'id=' . $user->id . ', role_id=' . $user->role_id . ', company_id=' . ($user->company_id ?? 'null') : 'null'), __METHOD__);
+                
+                if ($user && $user->role_id == 1) {
+                    \Yii::info('Redirecting super admin to site/dashboard', __METHOD__);
+                    return $this->redirect(['site/dashboard']);
+                } else {
+                    // Prioritize user->company_id if available
+                    $companyId = $user->company_id ?? $model->company_id;
+                    if (!$companyId) {
+                        \Yii::error('No company_id available for regular user: ' . $model->username, __METHOD__);
+                        $model->addError('company_id', 'Company selection is required.');
+                        return $this->render('index', ['model' => $model]);
+                    }
+                    
+                    // Validate company exists
+                    $company = Company::findOne($companyId);
+                    if (!$company) {
+                        \Yii::error('Invalid company_id: ' . $companyId . ' for user: ' . $model->username, __METHOD__);
+                        $model->addError('company_id', 'Selected company does not exist.');
+                        return $this->render('index', ['model' => $model]);
+                    }
+                    
+                    // Ensure user is associated with the company
+                    if ($user->company_id && $user->company_id != $companyId) {
+                        \Yii::error('User company_id mismatch: user.company_id=' . $user->company_id . ', form.company_id=' . $model->company_id, __METHOD__);
+                        $model->addError('company_id', 'You are not associated with the selected company.');
+                        return $this->render('index', ['model' => $model]);
+                    }
+                    
+                    \Yii::info('Redirecting regular user to company/dashboard, company_id: ' . $companyId, __METHOD__);
+                    Yii::$app->session->set('company_id', $companyId);
+                    return $this->redirect(['company/dashboard', 'id' => $companyId]);
+                }
+            } else {
+                \Yii::info('Login failed: ' . json_encode($model->getErrors()), __METHOD__);
+            }
+        }
+
+        $model->password = '';
+        return $this->render('index', ['model' => $model]);
     }
 
-    $model->password = ''; // clear password field
-
-    return $this->render('index', [
-        'model' => $model,
-    ]);
-}
-
-
+    public function actionCheckSuperAdmin($username)
+    {
+        \Yii::$app->response->format = \yii\web\Response::FORMAT_JSON;
+        $user = User::findByUsername($username);
+        \Yii::info('Check super admin for username: ' . $username . ', isSuperAdmin: ' . ($user && $user->role_id == 1 ? 'true' : 'false'), __METHOD__);
+        return ['isSuperAdmin' => $user && $user->role_id == 1];
+    }
 public function actionDashboard()
 {
     $user = Yii::$app->user->identity;
