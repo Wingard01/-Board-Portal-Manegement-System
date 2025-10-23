@@ -39,6 +39,7 @@ class DepartmentMembers extends \yii\db\ActiveRecord
     public function rules()
     {
         return [
+             [['company_id', 'meeting_id'], 'required'],
             [['created_by', 'updated_by'], 'default', 'value' => null],
             [['department_id', 'user_id'], 'required'],
             [['department_id', 'user_id', 'created_by', 'updated_by'], 'default', 'value' => null],

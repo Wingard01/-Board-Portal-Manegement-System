@@ -119,7 +119,7 @@ $recentDocuments = [
     <div class="row" id="proBanner">
         <div class="col-12">
             <span class="d-flex align-items-center purchase-popup">
-                <p class="mb-0">Welcome to Board yes joel Portal System</p>
+                <p class="mb-0">Welcome to Board Portal System - Super Administrator Dashboard</p>
                 <i class="mdi mdi-close" id="bannerClose"></i>
             </span>
         </div>

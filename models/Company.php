@@ -43,6 +43,7 @@ public function behaviors()
     public function rules()
     {
         return [
+             [['company_id', 'meeting_id'], 'required'],
             [['name'], 'required'],
             [['description'], 'string'],
             [['size'], 'integer'],

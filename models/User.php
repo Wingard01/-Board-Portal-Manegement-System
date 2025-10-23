@@ -121,11 +121,70 @@ class User extends ActiveRecord implements IdentityInterface
     }
 
     /**
+     * Generates a new access token
+     */
+    public function generateAccessToken()
+    {
+        $this->access_token = Yii::$app->security->generateRandomString();
+    }
+
+    /**
      * Check if user is super admin
      */
     public function isSuperAdmin()
     {
         return $this->role_id == self::ROLE_SUPERADMIN;
+    }
+
+    /**
+     * Check if user is group CEO
+     */
+    public function isGroupCeo()
+    {
+        return $this->role_id == self::ROLE_GROUP_CEO;
+    }
+
+    /**
+     * Check if user is company CEO
+     */
+    public function isCompanyCeo()
+    {
+        return $this->role_id == self::ROLE_COMPANY_CEO;
+    }
+
+    /**
+     * Check if user is group board member
+     */
+    public function isGroupBoardMember()
+    {
+        return $this->role_id == self::ROLE_GROUP_BM;
+    }
+
+    /**
+     * Check if user is company board member
+     */
+    public function isCompanyBoardMember()
+    {
+        return $this->role_id == self::ROLE_COMPANY_BM;
+    }
+
+    /**
+     * Check if user is company admin
+     */
+    public function isCompanyAdmin()
+    {
+        return $this->role_id == self::ROLE_ADMIN;
+    }
+
+    // Example combined check
+    public function canManageCompany()
+    {
+        return $this->isCompanyCeo() || $this->isCompanyAdmin();
+    }
+
+    public function canManageGroup()
+    {
+        return $this->isSuperAdmin() || $this->isGroupCeo();
     }
 
     public function getCompany()
