@@ -4,12 +4,27 @@ use yii\helpers\Url;
 $currentRoute = Yii::$app->controller->route;
 $user = Yii::$app->user;
 
+// Get company information from session (most reliable)
+$companyId = Yii::$app->session->get('company_id');
+$companyName = Yii::$app->session->get('company_name');
+
+// Fallback: try to get from user identity
+if (!$companyName && !$user->isGuest) {
+    $identity = $user->identity;
+    if ($identity->company_id) {
+        $companyId = $identity->company_id;
+        $company = \app\models\Company::findOne($companyId);
+        $companyName = $company ? $company->name : null;
+        
+        // Update session for future use
+        if ($companyName) {
+            Yii::$app->session->set('company_name', $companyName);
+        }
+    }
+}
+
 // Superadmin check
 $isSuperAdmin = !$user->isGuest && $user->identity->role_id == 1;
-
-// Get user's company information (assuming company_id and company_name are available in user identity)
-$companyId = !$user->isGuest && isset($user->identity->company_id) ? $user->identity->company_id : null;
-$companyName = !$user->isGuest && isset($user->identity->company_name) ? $user->identity->company_name : null;
 
 // Collapse states
 $companyOpen = (strpos($currentRoute, 'company/') === 0 || strpos($currentRoute, 'department/') === 0 || strpos($currentRoute, 'branch/') === 0) ? 'show' : '';
@@ -90,29 +105,75 @@ function canAccessAny($permissions, $isSuperAdmin) {
     border-radius: 6px;
     transition: background-color 0.3s ease;
 }
+
+/* Company info styling */
+.company-info {
+    padding: 15px;
+    border-bottom: 1px solid rgba(255,255,255,0.2);
+    margin-bottom: 10px;
+    background: rgba(255,255,255,0.1);
+    border-radius: 8px;
+    margin: 10px 15px;
+}
+
+.company-name {
+    color: #ffffff;
+    font-size: 16px;
+    font-weight: 600;
+    margin-bottom: 5px;
+}
+
+.company-label {
+    color: rgba(255,255,255,0.8);
+    font-size: 12px;
+    text-transform: uppercase;
+    letter-spacing: 0.5px;
+}
 </style>
 
 <nav class="sidebar sidebar-offcanvas" id="sidebar" style="background: #01177cff;">
     <ul class="nav">
         <li class="nav-item nav-category">Board System Portal</li>
         
-        <!-- Company Dashboard (Dynamic based on user's company) -->
-        <?php if (!$user->isGuest && $companyId && canAccess('company.dashboard.view', $isSuperAdmin)): ?>
+        <!-- Company Information Display -->
+        <?php if (!$user->isGuest && $companyName): ?>
         <li class="nav-item">
-            <a class="nav-link <?= $currentRoute == 'company/dashboard' ? 'active' : '' ?>" href="<?= Url::to(['/company/dashboard', 'id' => $companyId]) ?>">
-                <span class="icon-bg"><i class="mdi mdi-view-dashboard menu-icon"></i></span>
-                <span class="menu-title"><?= $companyName ? htmlspecialchars($companyName . ' Dashboard') : 'Company Dashboard' ?></span>
-            </a>
+            <div class="company-info">
+                <div class="company-name">
+                    <i class="mdi mdi-office-building" style="margin-right: 8px;"></i>
+                    <?= htmlspecialchars($companyName) ?>
+                </div>
+                <div class="company-label">Active Company</div>
+            </div>
+        </li>
+        <?php elseif (!$user->isGuest && $isSuperAdmin): ?>
+        <li class="nav-item">
+            <div class="company-info">
+                <div class="company-name">
+                    <i class="mdi mdi-shield-account" style="margin-right: 8px;"></i>
+                    Super Administrator
+                </div>
+                <div class="company-label">System Access</div>
+            </div>
         </li>
         <?php endif; ?>
 
-        <!-- General Dashboard - Always visible -->
+        <!-- Main Dashboard - Dynamic based on user type -->
         <?php if (canAccess('dashboard.view', $isSuperAdmin)): ?>
         <li class="nav-item">
-            <a class="nav-link <?= $currentRoute == 'site/dashboard' ? 'active' : '' ?>" href="<?= Url::to(['/site/dashboard']) ?>">
-                <span class="icon-bg"><i class="mdi mdi-view-dashboard menu-icon"></i></span>
-                <span class="menu-title">General Dashboard</span>
-            </a>
+            <?php if ($isSuperAdmin): ?>
+                <!-- Super Admin sees System Dashboard -->
+                <a class="nav-link <?= $currentRoute == 'site/dashboard' ? 'active' : '' ?>" href="<?= Url::to(['/site/dashboard']) ?>">
+                    <span class="icon-bg"><i class="mdi mdi-view-dashboard menu-icon"></i></span>
+                    <span class="menu-title">System Dashboard</span>
+                </a>
+            <?php else: ?>
+                <!-- Regular users see their Company Dashboard -->
+                <a class="nav-link <?= $currentRoute == 'company/dashboard' ? 'active' : '' ?>" href="<?= Url::to(['/company/dashboard', 'id' => $companyId]) ?>">
+                    <span class="icon-bg"><i class="mdi mdi-view-dashboard menu-icon"></i></span>
+                    <span class="menu-title"><?= $companyName ? htmlspecialchars($companyName . ' Dashboard') : 'Company Dashboard' ?></span>
+                </a>
+            <?php endif; ?>
         </li>
         <?php endif; ?>
 
