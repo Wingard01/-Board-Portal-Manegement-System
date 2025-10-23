@@ -21,12 +21,12 @@ class CompanyController extends Controller
                     [
                         'allow' => true,
                         'actions' => ['add'],
-                        'roles' => ['createCompany'],
+                        'roles' => ['company.create'],
                     ],
                     [
                         'allow' => true,
                         'actions' => ['delete'],
-                        'roles' => ['deleteCompany'],
+                        'roles' => ['company.delete'],
                     ],
                 ],
             ],

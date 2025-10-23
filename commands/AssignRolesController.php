@@ -195,8 +195,8 @@ class AssignRolesController extends Controller
         // Assign Superadmin to user (adjust user ID)
         $superadminUserId = 102;
         $auth->assign($superadmin, $superadminUserId);
-        echo "✅ Superadmin assigned to user ID {$superadminUserId}.\n\n";
+        echo "Superadmin assigned to user ID {$superadminUserId}.\n\n";
 
-        echo "🎉 RBAC setup completed successfully.\n";
+        echo "RBAC setup completed successfully.\n";
     }
 }

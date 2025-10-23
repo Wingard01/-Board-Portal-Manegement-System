@@ -24,7 +24,7 @@ use yii\helpers\Html;
                     <thead class="table-light">
                         <tr>
                             <th scope="col">User</th>
-                            <th scope="col">Role</th>
+                            <th scope="col">Role (RBAC)</th>
                             <th scope="col">Actions</th>
                         </tr>
                     </thead>
@@ -33,8 +33,13 @@ use yii\helpers\Html;
                             <tr>
                                 <td><?= Html::encode($participant->user->username ?? '-') ?></td>
                                 <td>
+                                    <?php
+                                    // Fetch RBAC role description if available
+                                    $roleName = $participant->role_name ?? '-';
+                                    $role = Yii::$app->authManager->getRole($roleName);
+                                    ?>
                                     <span class="badge bg-primary">
-                                        <?= Html::encode($participant->role->name ?? '-') ?>
+                                        <?= Html::encode($role ? $role->description : $roleName) ?>
                                     </span>
                                 </td>
                                 <td>
@@ -160,7 +165,6 @@ CSS
 // Register JavaScript for tooltips
 $this->registerJs(<<<JS
 $(document).ready(function() {
-    // Initialize Bootstrap tooltips
     $('[data-toggle="tooltip"]').tooltip();
 });
 JS
