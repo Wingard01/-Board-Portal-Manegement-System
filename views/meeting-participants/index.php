@@ -3,6 +3,7 @@ use yii\helpers\Html;
 
 /* @var $meeting app\models\Meetings */
 /* @var $participants app\models\MeetingParticipants[] */
+
 $this->title = "Participants for " . $meeting->title;
 ?>
 
@@ -13,30 +14,41 @@ $this->title = "Participants for " . $meeting->title;
 </p>
 
 <?php if ($participants): ?>
-    <table class="table table-bordered">
+    <table class="table table-bordered table-striped">
         <thead>
             <tr>
                 <th>#</th>
                 <th>User</th>
-                <th>Role</th>
+                <th>Role (RBAC)</th>
                 <th>RSVP Status</th>
                 <th>Attendance Status</th>
                 <th>Actions</th>
             </tr>
         </thead>
         <tbody>
-        <?php $counter = 1; foreach ($participants as $p): ?>
+        <?php 
+        $counter = 1; 
+        foreach ($participants as $p): 
+            // Try to fetch RBAC role description from authManager
+            $roleDescription = '-';
+            if ($p->role_name) {
+                $role = Yii::$app->authManager->getRole($p->role_name);
+                $roleDescription = $role ? ($role->description ?: $role->name) : $p->role_name;
+            }
+        ?>
             <tr>
                 <td><?= $counter++ ?></td>
                 <td><?= $p->user ? Html::encode($p->user->username) : '-' ?></td>
-                <td><?= Html::encode($p->role_id ?? '-') ?></td>
-
+                <td><?= Html::encode($roleDescription) ?></td>
                 <td><?= Html::encode($p->rsvp_status) ?></td>
                 <td><?= Html::encode($p->attendance_status) ?></td>
                 <td>
                     <?= Html::a('Delete', ['delete', 'id' => $p->id], [
                         'class' => 'btn btn-danger btn-sm',
-                        'data' => ['confirm' => 'Are you sure?', 'method' => 'post']
+                        'data' => [
+                            'confirm' => 'Are you sure you want to remove this participant?',
+                            'method' => 'post',
+                        ],
                     ]) ?>
                 </td>
             </tr>
