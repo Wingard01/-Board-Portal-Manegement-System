@@ -55,7 +55,7 @@ class LoginForm extends Model
         }
     }
 
-    public function login()
+  public function login()
 {
     if ($this->validate()) {
         $user = $this->getUser();
@@ -64,12 +64,22 @@ class LoginForm extends Model
             $user,
             $this->rememberMe ? 3600 * 24 * 30 : 0
         )) {
-            // ✅ Store the company ID in session for later use (e.g., sidebar)
-            if ($user->role_id == 1) {
+            // Store company data in session for sidebar
+            if ($user->isSuperAdmin()) {
                 // Superadmin has no fixed company
                 Yii::$app->session->remove('company_id');
+                Yii::$app->session->remove('company_name');
             } else {
-                Yii::$app->session->set('company_id', $user->company_id ?? $this->company_id);
+                $companyId = $user->company_id ?? $this->company_id;
+                Yii::$app->session->set('company_id', $companyId);
+                
+                // Store company name in session
+                if ($companyId) {
+                    $company = Company::findOne($companyId);
+                    if ($company) {
+                        Yii::$app->session->set('company_name', $company->name);
+                    }
+                }
             }
 
             return true;
