@@ -42,6 +42,10 @@ class Departments extends \yii\db\ActiveRecord
     public function rules()
     {
         return [
+             [['company_id', 'name'], 'required'],
+            [['company_id', 'created_by', 'updated_by'], 'integer'],
+            [['created_at', 'updated_at'], 'safe'],
+            [['name', 'description'], 'string', 'max' => 255],
             [['description', 'department_head', 'created_by', 'updated_by'], 'default', 'value' => null],
             [['company_id', 'name'], 'required'],
             [['company_id', 'department_head', 'created_by', 'updated_by'], 'default', 'value' => null],

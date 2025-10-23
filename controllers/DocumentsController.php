@@ -4,37 +4,124 @@ namespace app\controllers;
 
 use Yii;
 use app\models\Documents;
-use yii\web\Controller;
+use app\models\DocumentsSearch;
+// Remove: use yii\web\Controller;
 use yii\web\NotFoundHttpException;
 use yii\web\UploadedFile;
+use yii\filters\AccessControl;
+use yii\filters\VerbFilter;
 
-class DocumentsController extends Controller
+class DocumentsController extends CompanyBaseController  // ← Extend CompanyBaseController
 {
-   public function actionIndex()
-{
-    $searchModel = new \app\models\DocumentsSearch();
-    $dataProvider = $searchModel->search(Yii::$app->request->queryParams);
+    /**
+     * @inheritdoc
+     */
+    public function behaviors()
+    {
+        return [
+            'access' => [
+                'class' => AccessControl::class,
+                'rules' => [
+                    [
+                        'allow' => true,
+                        'actions' => ['index', 'view', 'view-file', 'download-file'],
+                        'roles' => ['@'],
+                        'matchCallback' => function ($rule, $action) {
+                            return Yii::$app->user->can('documents.view') || Yii::$app->user->identity->isSuperAdmin();
+                        },
+                    ],
+                    [
+                        'allow' => true,
+                        'actions' => ['create'],
+                        'roles' => ['@'],
+                        'matchCallback' => function ($rule, $action) {
+                            return Yii::$app->user->can('documents.create') || Yii::$app->user->identity->isSuperAdmin();
+                        },
+                    ],
+                    [
+                        'allow' => true,
+                        'actions' => ['update'],
+                        'roles' => ['@'],
+                        'matchCallback' => function ($rule, $action) {
+                            return Yii::$app->user->can('documents.update') || Yii::$app->user->identity->isSuperAdmin();
+                        },
+                    ],
+                    [
+                        'allow' => true,
+                        'actions' => ['delete'],
+                        'roles' => ['@'],
+                        'matchCallback' => function ($rule, $action) {
+                            return Yii::$app->user->can('documents.delete') || Yii::$app->user->identity->isSuperAdmin();
+                        },
+                    ],
+                ],
+                'denyCallback' => function ($rule, $action) {
+                    Yii::$app->session->setFlash('error', 'You are not allowed to access this page.');
+                    return $this->redirect(['site/index']);
+                },
+            ],
+            'verbs' => [
+                'class' => VerbFilter::class,
+                'actions' => [
+                    'delete' => ['POST'],
+                ],
+            ],
+        ];
+    }
 
-    return $this->render('index', [
-        'searchModel' => $searchModel,
-        'dataProvider' => $dataProvider,
-    ]);
-}
+    /**
+     * Lists all Documents for the current company.
+     * Super admin sees all documents across all companies.
+     * Regular users only see documents from their company.
+     */
+    public function actionIndex()
+    {
+        $searchModel = new DocumentsSearch();
+        $dataProvider = $searchModel->search(Yii::$app->request->queryParams);
+        
+        // Apply company filter for regular users
+        if (!Yii::$app->user->identity->isSuperAdmin()) {
+            $companyId = Yii::$app->session->get('company_id');
+            if ($companyId) {
+                $dataProvider->query->andWhere(['company_id' => $companyId]);
+            } else {
+                // If regular user has no company, show empty result
+                $dataProvider->query->andWhere('1=0');
+            }
+        }
 
-
-
+        return $this->render('index', [
+            'searchModel' => $searchModel,
+            'dataProvider' => $dataProvider,
+        ]);
+    }
     
+    /**
+     * Displays a single document.
+     * Users can only view documents from their company.
+     */
     public function actionView($id)
     {
+        $model = $this->findModel($id);
+        
+        // Check if user has access to view this document
+        $this->checkCompanyAccess($model->company_id);
+
         return $this->render('view', [
-            'model' => $this->findModel($id),
+            'model' => $model,
         ]);
     }
 
-    // VIEW/OPEN FILE IN BROWSER (for reading)
+    /**
+     * VIEW/OPEN FILE IN BROWSER (for reading)
+     * Users can only view files from their company.
+     */
     public function actionViewFile($id)
     {
         $model = $this->findModel($id);
+        
+        // Check if user has access to view this document
+        $this->checkCompanyAccess($model->company_id);
         
         // Get the full file path
         $filePath = Yii::getAlias('@webroot/') . $model->file_path;
@@ -82,10 +169,16 @@ class DocumentsController extends Controller
         return Yii::$app->response;
     }
 
-    // DOWNLOAD FILE (forces download)
+    /**
+     * DOWNLOAD FILE (forces download)
+     * Users can only download files from their company.
+     */
     public function actionDownloadFile($id)
     {
         $model = $this->findModel($id);
+        
+        // Check if user has access to download this document
+        $this->checkCompanyAccess($model->company_id);
         
         // Get the full file path
         $filePath = Yii::getAlias('@webroot/') . $model->file_path;
@@ -101,99 +194,155 @@ class DocumentsController extends Controller
         ]);
     }
 
-public function actionCreate()
-{
-    $model = new Documents();
+    /**
+     * Creates a new Document for the current company.
+     * Automatically sets company_id for regular users.
+     */
+    public function actionCreate()
+    {
+        $model = new Documents();
 
-    if ($model->load(Yii::$app->request->post())) {
-
-        $file = UploadedFile::getInstance($model, 'file_path');
-
-        if ($file) {
-            // Absolute path to your uploads folder inside /web/
-            $uploadDir = Yii::getAlias('@webroot/uploads/documents/');
-
-            // Create folder if it doesn't exist
-            if (!is_dir($uploadDir)) {
-                mkdir($uploadDir, 0775, true);
+        if ($model->load(Yii::$app->request->post())) {
+            // Auto-set company_id for regular users
+            if (!Yii::$app->user->identity->isSuperAdmin()) {
+                $companyId = Yii::$app->session->get('company_id');
+                if ($companyId) {
+                    $model->company_id = $companyId;
+                }
             }
 
-            // Generate unique filename
-            $fileName = time() . '_' . $file->baseName . '.' . $file->extension;
+            $file = UploadedFile::getInstance($model, 'file_path');
 
-            // Save the file
-            if ($file->saveAs($uploadDir . $fileName)) {
-                // Store details in DB
-                $model->file_name = $file->name;
-                $model->file_path = 'uploads/documents/' . $fileName; // relative path for web access
-                $model->file_type = $file->extension;
-                $model->file_size = $file->size;
+            if ($file) {
+                // Absolute path to your uploads folder inside /web/
+                $uploadDir = Yii::getAlias('@webroot/uploads/documents/');
+
+                // Create folder if it doesn't exist
+                if (!is_dir($uploadDir)) {
+                    mkdir($uploadDir, 0775, true);
+                }
+
+                // Generate unique filename
+                $fileName = time() . '_' . $file->baseName . '.' . $file->extension;
+
+                // Save the file
+                if ($file->saveAs($uploadDir . $fileName)) {
+                    // Store details in DB
+                    $model->file_name = $file->name;
+                    $model->file_path = 'uploads/documents/' . $fileName; // relative path for web access
+                    $model->file_type = $file->extension;
+                    $model->file_size = $file->size;
+                } else {
+                    Yii::$app->session->setFlash('error', 'Failed to save uploaded file.');
+                    return $this->render('create', ['model' => $model]);
+                }
+            }
+
+            $model->uploaded_by = Yii::$app->user->id;
+
+            if ($model->save()) {
+                Yii::$app->session->setFlash('success', 'Document uploaded successfully!');
+                return $this->redirect(['index']);
             } else {
-                Yii::$app->session->setFlash('error', 'Failed to save uploaded file.');
-                return $this->render('create', ['model' => $model]);
+                Yii::$app->session->setFlash('error', 'Failed to save document. Please check your input.');
             }
         }
 
-        $model->uploaded_by = Yii::$app->user->id;
-
-        if ($model->save()) {
-            // Flash success message
-            Yii::$app->session->setFlash('success', 'Document uploaded successfully!');
-            // Redirect to documents index
-            return $this->redirect(['index']);
-        }
+        return $this->render('create', [
+            'model' => $model,
+        ]);
     }
 
-    return $this->render('create', [
-        'model' => $model,
-    ]);
-}
+    /**
+     * Updates an existing Document.
+     * Users can only update documents from their company.
+     */
+    public function actionUpdate($id)
+    {
+        $model = $this->findModel($id);
+        
+        // Check if user has access to update this document
+        $this->checkCompanyAccess($model->company_id);
 
+        if ($model->load(Yii::$app->request->post())) {
+            $file = UploadedFile::getInstance($model, 'file_path');
+            if ($file) {
+                // Delete old file if exists
+                $oldFilePath = Yii::getAlias('@webroot/') . $model->file_path;
+                if (file_exists($oldFilePath)) {
+                    unlink($oldFilePath);
+                }
 
-   public function actionUpdate($id)
-{
-    $model = $this->findModel($id);
+                // Save new file
+                $fileName = time() . '_' . $file->name;
+                $uploadDir = Yii::getAlias('@webroot/uploads/documents/');
+                if ($file->saveAs($uploadDir . $fileName)) {
+                    $model->file_name = $file->name;
+                    $model->file_path = 'uploads/documents/' . $fileName;
+                    $model->file_type = $file->extension;
+                    $model->file_size = $file->size;
+                }
+            }
 
-    if ($model->load(Yii::$app->request->post())) {
-
-        $file = UploadedFile::getInstance($model, 'file_path');
-        if ($file) {
-            $fileName = time().'_'.$file->name;
-            $file->saveAs('uploads/documents/'.$fileName);
-
-            $model->file_name = $file->name;
-            $model->file_path = 'uploads/documents/'.$fileName;
-            $model->file_type = $file->extension;
-            $model->file_size = $file->size;
+            if ($model->save()) {
+                Yii::$app->session->setFlash('success', 'Document updated successfully.');
+                return $this->redirect(['index']);
+            } else {
+                Yii::$app->session->setFlash('error', 'Failed to update document.');
+            }
         }
 
-        if ($model->save()) {
-            // Set flash message for successful update
-            Yii::$app->session->setFlash('success', 'Document updated successfully.');
-
-            // Redirect to index page
-            return $this->redirect(['index']);
-        }
+        return $this->render('update', [
+            'model' => $model,
+        ]);
     }
 
-    return $this->render('update', [
-        'model' => $model,
-    ]);
-}
-
-
+    /**
+     * Deletes an existing Document.
+     * Users can only delete documents from their company.
+     * Also deletes the physical file.
+     */
     public function actionDelete($id)
     {
-        $this->findModel($id)->delete();
+        $model = $this->findModel($id);
+        
+        // Check if user has access to delete this document
+        $this->checkCompanyAccess($model->company_id);
+
+        // Delete physical file first
+        $filePath = Yii::getAlias('@webroot/') . $model->file_path;
+        if (file_exists($filePath)) {
+            unlink($filePath);
+        }
+
+        // Delete database record
+        if ($model->delete()) {
+            Yii::$app->session->setFlash('success', 'Document deleted successfully.');
+        } else {
+            Yii::$app->session->setFlash('error', 'Failed to delete document.');
+        }
+
         return $this->redirect(['index']);
     }
 
+    /**
+     * Finds the Documents model based on its primary key value.
+     * Regular users can only find documents from their company.
+     * 
+     * @param int $id
+     * @return Documents the loaded model
+     * @throws NotFoundHttpException if the model cannot be found or user doesn't have access
+     */
     protected function findModel($id)
     {
-        if (($model = Documents::findOne($id)) !== null) {
-            return $model;
+        // Use company-filtered query to ensure security
+        $query = $this->getCompanyQuery(Documents::class);
+        $model = $query->andWhere(['id' => $id])->one();
+
+        if ($model === null) {
+            throw new NotFoundHttpException('The requested document does not exist.');
         }
 
-        throw new NotFoundHttpException('The requested document does not exist.');
+        return $model;
     }
 }

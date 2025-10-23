@@ -43,6 +43,7 @@ class AgendaItems extends \yii\db\ActiveRecord
     public function rules()
     {
         return [
+             [['company_id', 'meeting_id'], 'required'],
             [['description', 'created_by', 'updated_by'], 'default', 'value' => null],
             [['priority'], 'default', 'value' => 1],
             [['status'], 'default', 'value' => 'pending'],

@@ -16,6 +16,7 @@ class Committees extends \yii\db\ActiveRecord
     public function rules()
     {
         return [
+             [['company_id', 'meeting_id'], 'required'],
             [['name'], 'required'],
             [['company_id', 'department_id', 'created_by', 'updated_by'], 'integer'],
             [['description'], 'string'],

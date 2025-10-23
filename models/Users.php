@@ -217,6 +217,8 @@ class Users extends \yii\db\ActiveRecord
         return $this->role_name === self::ROLE_SUPERADMIN;
     }
 
+
+    
     public function isGroupCeo()
     {
         return $this->role_name === self::ROLE_GROUP_CEO;
