@@ -12,6 +12,7 @@ use yii\data\ActiveDataProvider;
 use yii\web\NotFoundHttpException;
 use yii\filters\VerbFilter;
 use yii\filters\AccessControl;
+use yii\helpers\ArrayHelper;
 
 class VotesController extends CompanyBaseController  // ← Extend CompanyBaseController
 {
@@ -30,6 +31,14 @@ class VotesController extends CompanyBaseController  // ← Extend CompanyBaseCo
                         'roles' => ['@'],
                         'matchCallback' => function ($rule, $action) {
                             return Yii::$app->user->can('votes.view') || Yii::$app->user->identity->isSuperAdmin();
+                        },
+                    ],
+                    [
+                        'allow' => true,
+                        'actions' => ['index', 'view','create'],
+                        'roles' => ['@'],
+                        'matchCallback' => function ($rule, $action) {
+                            return Yii::$app->user->can('votes.save') || Yii::$app->user->identity->isSuperAdmin();
                         },
                     ],
                     [
@@ -113,51 +122,45 @@ class VotesController extends CompanyBaseController  // ← Extend CompanyBaseCo
      * Create a new vote for a meeting with company isolation.
      * Users can only create votes for meetings from their company.
      */
-    public function actionCreate($meeting_id)
-    {
-        // Find meeting using company-filtered query
-        $meeting = $this->findMeetingModel($meeting_id);
-        
-        // Check if user has access to this meeting
-        $this->checkCompanyAccess($meeting->company_id);
+   public function actionCreate($meeting_id)
+{
+    $meeting = $this->findMeetingModel($meeting_id);
+    $this->checkCompanyAccess($meeting->company_id);
 
-        $model = new Votes();
-        $model->meeting_id = $meeting_id;
-        
-        // Auto-set company_id for regular users
-        if (!Yii::$app->user->identity->isSuperAdmin()) {
-            $model->company_id = $meeting->company_id;
+    $model = new Votes();
+    $model->meeting_id = $meeting_id;
+
+    if ($model->load(Yii::$app->request->post())) {
+        $model->company_id = $meeting->company_id; // if Votes table has company_id
+        if ($model->save()) {
+            Yii::$app->session->setFlash('success', 'Vote recorded successfully.');
+            return $this->redirect(['index', 'meeting_id' => $meeting_id]);
+        } else {
+            Yii::$app->session->setFlash('error', 'Failed to record vote.');
         }
-
-        if ($model->load(Yii::$app->request->post())) {
-            // Ensure company_id is set for regular users
-            if (!Yii::$app->user->identity->isSuperAdmin() && empty($model->company_id)) {
-                $model->company_id = $meeting->company_id;
-            }
-
-            if ($model->save()) {
-                Yii::$app->session->setFlash('success', 'Vote recorded successfully.');
-                return $this->redirect(['index', 'meeting_id' => $meeting_id]);
-            } else {
-                Yii::$app->session->setFlash('error', 'Failed to record vote. Please check your input.');
-            }
-        }
-
-        // Fetch agenda items using company-filtered query
-        $agendaItems = $this->getCompanyQuery(AgendaItems::class)
-                          ->andWhere(['meeting_id' => $meeting_id])
-                          ->all();
-
-        // Fetch users using company-filtered query (only users from the same company)
-        $users = $this->getCompanyQuery(Users::class)->all();
-
-        return $this->render('create', [
-            'model' => $model,
-            'agendaItems' => $agendaItems,
-            'users' => $users,
-            'meeting' => $meeting,
-        ]);
     }
+
+    // Fetch agenda items for dropdown
+    $agendaItems = ArrayHelper::map(
+        AgendaItems::find()->where(['meeting_id' => $meeting_id])->all(),
+        'id',
+        'title'
+    );
+
+    // Fetch users for dropdown
+    $users = ArrayHelper::map(
+        Users::find()->all(),
+        'id',
+        'username'
+    );
+
+    return $this->render('create', [
+        'model' => $model,
+        'agendaItems' => $agendaItems,
+        'users' => $users,
+        'meeting' => $meeting,
+    ]);
+}
 
     /**
      * Update an existing vote with company isolation.

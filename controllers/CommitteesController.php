@@ -17,32 +17,66 @@ class CommitteesController extends Controller
     /**
      * List all committees
      */
-    public function actionIndex()
-    {
-        $committees = Committees::find()->all();
-        return $this->render('index', ['committees' => $committees]);
+  public function actionIndex()
+{
+    $user = Yii::$app->user->identity;
+
+    // Check if user is logged in
+    if ($user === null) {
+        return $this->redirect(['site/login']);
     }
+
+    // Super Admin can view all committees
+    if ($user->role_id == 1) {
+        $committees = Committees::find()->all();
+    } else {
+        // Regular users only see committees from their company
+        $committees = Committees::find()
+            ->where(['company_id' => $user->company_id])
+            ->all();
+    }
+
+    return $this->render('index', [
+        'committees' => $committees,
+    ]);
+}
+
 
     /**
      * Add a new committee
      */
-    public function actionAdd()
-    {
-        $model = new Committees();
+  public function actionAdd()
+{
+    $model = new \app\models\Committees();
 
-        if ($model->load(Yii::$app->request->post()) && $model->save()) {
-            return $this->redirect(['index']);
-        }
+    // Get logged-in user
+    $user = Yii::$app->user->identity;
 
-        $companies = Company::find()->select(['name', 'id'])->indexBy('id')->column();
-        $departments = Departments::find()->select(['name', 'id'])->indexBy('id')->column();
+    // Automatically set company_id
+    $model->company_id = $user->company_id;
 
-        return $this->render('add', [
-            'model' => $model,
-            'companies' => $companies,
-            'departments' => $departments,
-        ]);
+    // Fetch company name for display
+    $company = \app\models\Company::findOne($user->company_id);
+    $companyName = $company ? $company->name : 'Unknown Company';
+
+    // Only departments belonging to this company
+    $departments = \yii\helpers\ArrayHelper::map(
+        \app\models\Departments::find()->where(['company_id' => $user->company_id])->all(),
+        'id',
+        'name'
+    );
+
+    if ($model->load(Yii::$app->request->post()) && $model->save()) {
+        Yii::$app->session->setFlash('success', 'Committee created successfully.');
+        return $this->redirect(['index']);
     }
+
+    return $this->render('add', [
+        'model' => $model,
+        'companyName' => $companyName,
+        'departments' => $departments,
+    ]);
+}
 
     /**
      * Edit a committee

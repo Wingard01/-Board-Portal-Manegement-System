@@ -10,6 +10,7 @@ use app\models\Meetings;
 use yii\web\NotFoundHttpException;
 use yii\filters\AccessControl;
 use yii\filters\VerbFilter;
+use yii\helpers\ArrayHelper;
 
 class ResolutionsController extends CompanyBaseController  // ← Extend CompanyBaseController
 {
@@ -96,50 +97,39 @@ class ResolutionsController extends CompanyBaseController  // ← Extend Company
      * Create a new resolution for a meeting.
      * Users can only create resolutions for meetings from their company.
      */
-    public function actionCreate($meeting_id)
-    {
-        // Find meeting using company-filtered query
-        $meeting = $this->findMeetingModel($meeting_id);
-        
-        // Check if user has access to this meeting
-        $this->checkCompanyAccess($meeting->company_id);
+ public function actionCreate($meeting_id)
+{
+    $meeting = $this->findMeetingModel($meeting_id);
+    $this->checkCompanyAccess($meeting->company_id);
 
-        $model = new Resolutions();
-        $model->meeting_id = $meeting_id;
-        
-        // Auto-set company_id for regular users
-        if (!Yii::$app->user->identity->isSuperAdmin()) {
-            $model->company_id = $meeting->company_id;
-        }
+    $model = new Resolutions();
+    $model->meeting_id = $meeting_id;
 
-        if ($model->load(Yii::$app->request->post())) {
-            // Ensure company_id is set for regular users
-            if (!Yii::$app->user->identity->isSuperAdmin() && empty($model->company_id)) {
-                $model->company_id = $meeting->company_id;
-            }
-
-            if ($model->save()) {
-                Yii::$app->session->setFlash('success', 'Resolution added successfully.');
-                return $this->redirect(['index', 'meeting_id' => $meeting_id]);
-            } else {
-                Yii::$app->session->setFlash('error', 'Failed to create resolution. Please check your input.');
-            }
-        }
-
-        // Fetch agenda items using company-filtered query
-        $agendaItems = $this->getCompanyQuery(AgendaItems::class)
-                          ->andWhere(['meeting_id' => $meeting_id])
-                          ->select(['title', 'id'])
-                          ->indexBy('id')
-                          ->column();
-
-        return $this->render('create', [
-            'model' => $model,
-            'agendaItems' => $agendaItems,
-            'meeting' => $meeting,
-        ]);
+    if (!Yii::$app->user->identity->isSuperAdmin()) {
+        $model->company_id = $meeting->company_id;
     }
 
+    // Load POST and save
+    if ($model->load(Yii::$app->request->post()) && $model->save()) {
+        Yii::$app->session->setFlash('success', 'Resolution added successfully.');
+        return $this->redirect(['index', 'meeting_id' => $meeting_id]);
+    }
+
+    // FETCH agenda items for this meeting
+    $agendaItems = ArrayHelper::map(
+        AgendaItems::find()
+            ->andWhere(['meeting_id' => $meeting_id])
+            ->all(),
+        'id',
+        'title'
+    );
+
+    return $this->render('create', [
+        'model' => $model,
+        'agendaItems' => $agendaItems,
+        'meeting' => $meeting,
+    ]);
+}
     /**
      * Update an existing resolution.
      * Users can only update resolutions from their company.

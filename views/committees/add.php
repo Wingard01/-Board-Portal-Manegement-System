@@ -41,10 +41,13 @@ $this->title = $model->isNewRecord ? 'Add Committee' : 'Edit Committee';
             ]) ?>
 
             <!-- Company Selection -->
-            <?= $form->field($model, 'company_id')->dropDownList(
-                $companies,
-                ['prompt' => 'Select Company', 'class' => 'form-select shadow-sm']
-            ) ?>
+            <!-- Company Display (Read-Only) -->
+<div class="mb-4">
+    <label class="form-label fw-semibold text-dark">Company</label>
+    <input type="text" class="form-control shadow-sm" value="<?= Html::encode($companyName) ?>" readonly>
+    <?= $form->field($model, 'company_id')->hiddenInput()->label(false) ?>
+</div>
+
 
             <!-- Department Selection -->
             <?= $form->field($model, 'department_id')->dropDownList(

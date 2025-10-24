@@ -43,24 +43,33 @@ class ActionItemsController extends Controller
     /**
      * Creates a new action item
      */
-    public function actionCreate($meeting_id)
-    {
-        $model = new ActionItems();
-        $model->meeting_id = $meeting_id;
+   public function actionCreate($meeting_id)
+{
+    $meeting = Meetings::findOne($meeting_id);
+    if (!$meeting) throw new NotFoundHttpException('Meeting not found.');
 
-        if ($model->load(Yii::$app->request->post()) && $model->save()) {
-            return $this->redirect(['index', 'meeting_id' => $meeting_id]);
-        }
+    $model = new ActionItems();
+    $model->meeting_id = $meeting_id;
+    $model->company_id = $meeting->company_id; // ← MUST assign, FK check
 
-        $meeting = Meetings::findOne($meeting_id);
-        $agendaItems = AgendaItems::find()->where(['meeting_id' => $meeting_id])->all();
-
-        return $this->render('create', [
-            'model' => $model,
-            'meeting' => $meeting,
-            'agendaItems' => $agendaItems,
-        ]);
+    if ($model->load(Yii::$app->request->post()) && $model->save()) {
+        Yii::$app->session->setFlash('success', 'Action item added successfully.');
+        return $this->redirect(['index', 'meeting_id' => $meeting_id]);
     }
+
+    // Fetch agenda items for dropdown
+    $agendaItems = \yii\helpers\ArrayHelper::map(
+        AgendaItems::find()->where(['meeting_id' => $meeting_id])->all(),
+        'id',
+        'title'
+    );
+
+    return $this->render('create', [
+        'model' => $model,
+        'meeting' => $meeting,
+        'agendaItems' => $agendaItems,
+    ]);
+}
 
     /**
      * Updates an action item

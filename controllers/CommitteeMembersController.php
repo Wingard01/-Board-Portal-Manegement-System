@@ -26,36 +26,75 @@ class CommitteeMembersController extends Controller
     }
 
     public function actionAdd($committee_id = null)
-    {
-        $model = new CommitteeMembers();
+{
+    $model = new CommitteeMembers();
+    $user = Yii::$app->user->identity;
 
-        if ($committee_id) {
-            $model->committee_id = $committee_id;
+    if ($committee_id) {
+        $model->committee_id = $committee_id;
+    }
+
+    // Automatically set company_id for non-superadmins
+    if (!$user->isSuperAdmin()) {
+        $model->company_id = $user->company_id;
+    }
+
+    if ($model->load(Yii::$app->request->post())) {
+        // Ensure company_id is set
+        if (empty($model->company_id)) {
+            $model->company_id = $user->company_id;
         }
 
-        if ($model->load(Yii::$app->request->post()) && $model->save()) {
+        if ($model->save()) {
             // Assign role to the user
             if ($model->role) {
-                Yii::$app->authManager->revokeAll($model->user_id); // Remove old roles
+                Yii::$app->authManager->revokeAll($model->user_id);
                 $role = Yii::$app->authManager->getRole($model->role);
                 if ($role) {
                     Yii::$app->authManager->assign($role, $model->user_id);
                 }
             }
-            return $this->redirect(['index', 'committee_id' => $model->committee_id]);
-        }
 
+            Yii::$app->session->setFlash('success', 'Committee member added successfully.');
+            return $this->redirect(['index', 'committee_id' => $model->committee_id]);
+        } else {
+            Yii::$app->session->setFlash('error', 'Failed to save member. Please check the form inputs.');
+        }
+    }
+
+    // SuperAdmin can see all committees and users
+    if ($user->isSuperAdmin()) {
         $committees = Committees::find()->select(['name', 'id'])->indexBy('id')->column();
         $users = Users::find()->select(['username', 'id'])->indexBy('id')->column();
-        $roles = AuthItem::find()->where(['type' => 1])->select(['name', 'name'])->indexBy('name')->column();
+    } else {
+        // Regular users: show only committees and users from their company
+        $committees = Committees::find()
+            ->where(['company_id' => $user->company_id])
+            ->select(['name', 'id'])
+            ->indexBy('id')
+            ->column();
 
-        return $this->render('add', [
-            'model' => $model,
-            'committees' => $committees,
-            'users' => $users,
-            'roles' => $roles,
-        ]);
+        $users = Users::find()
+            ->where(['company_id' => $user->company_id])
+            ->select(['username', 'id'])
+            ->indexBy('id')
+            ->column();
     }
+
+    $roles = AuthItem::find()
+        ->where(['type' => 1])
+        ->select(['name', 'name'])
+        ->indexBy('name')
+        ->column();
+
+    return $this->render('add', [
+        'model' => $model,
+        'committees' => $committees,
+        'users' => $users,
+        'roles' => $roles,
+    ]);
+}
+
 
     public function actionEdit($id)
     {

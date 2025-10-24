@@ -10,18 +10,25 @@ $this->title = 'Add Resolution';
 
     <?php $form = ActiveForm::begin(); ?>
 
-    <?= $form->field($model, 'agenda_item_id')->dropDownList($agendaItems, ['prompt' => 'Select an Agenda Item']) ?>
+    <!-- Agenda Item Dropdown -->
+    <?= $form->field($model, 'agenda_item_id')->dropDownList(
+        $agendaItems,
+        ['prompt' => 'Select an Agenda Item']
+    ) ?>
 
+    <!-- Resolution Text -->
     <?= $form->field($model, 'resolution_text')->textarea(['rows' => 5]) ?>
 
+    <!-- Status Dropdown -->
     <?= $form->field($model, 'status')->dropDownList([
         'proposed' => 'Proposed',
         'approved' => 'Approved',
         'rejected' => 'Rejected',
     ]) ?>
 
-    <div class="form-group">
+    <div class="form-group mt-3">
         <?= Html::submitButton('Save Resolution', ['class' => 'btn btn-success']) ?>
+        <?= Html::a('Cancel', ['index', 'meeting_id' => $meeting->id], ['class' => 'btn btn-secondary']) ?>
     </div>
 
     <?php ActiveForm::end(); ?>
