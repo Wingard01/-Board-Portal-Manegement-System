@@ -40,9 +40,9 @@ class CompanySearch extends Company
         ]);
 
         $query->andFilterWhere(['like', 'name', $this->name])
-            ->andFilterWhere(['like', 'email', $this->email])
-            ->andFilterWhere(['like', 'phone', $this->phone])
-            ->andFilterWhere(['like', 'address', $this->address])
+            //->andFilterWhere(['like', 'email', $this->email])
+            //->andFilterWhere(['like', 'phone', $this->phone])
+            //->andFilterWhere(['like', 'address', $this->address])
             ->andFilterWhere(['like', 'created_at', $this->created_at]);
 
         return $dataProvider;

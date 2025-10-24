@@ -237,7 +237,7 @@ $canManageCompanyData = $companyId; // Both super admin and regular users if the
                 <ul class="nav flex-column sub-menu">
                     <?php if (canAccess('committee.create', $isSuperAdmin)): ?>
                     <li class="nav-item">
-                        <a class="nav-link <?= $currentRoute == 'committees/create' ? 'active' : '' ?>" href="<?= Url::to(['/committees/create', 'company_id' => $companyId]) ?>">Add Committee</a>
+                        <a class="nav-link <?= $currentRoute == 'committees/add' ? 'active' : '' ?>" href="<?= Url::to(['/committees/add', 'company_id' => $companyId]) ?>">Add Committee</a>
                     </li>
                     <?php endif; ?>
                     
@@ -572,10 +572,10 @@ $canManageCompanyData = $companyId; // Both super admin and regular users if the
             <div class="collapse <?= $userMgmtOpen ?>" id="user-mgmt-collapse">
                 <ul class="nav flex-column sub-menu">
                     <li class="nav-item">
-                        <a class="nav-link <?= $currentRoute == 'users/create' ? 'active' : '' ?>" href="<?= Url::to(['/users/create']) ?>">Add User</a>
+                        <a class="nav-link <?= $currentRoute == 'users/add-user' ? 'active' : '' ?>" href="<?= Url::to(['/users/add-user']) ?>">Add User</a>
                     </li>
                     <li class="nav-item">
-                        <a class="nav-link <?= $currentRoute == 'users/index' ? 'active' : '' ?>" href="<?= Url::to(['/users/index']) ?>">All Users</a>
+                        <a class="nav-link <?= $currentRoute == 'users/view' ? 'active' : '' ?>" href="<?= Url::to(['/users/view']) ?>">All Users</a>
                     </li>
                 </ul>
             </div>
