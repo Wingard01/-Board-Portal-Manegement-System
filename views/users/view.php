@@ -23,8 +23,8 @@ $dataProvider = new ActiveDataProvider([
             <h3 class="fw-bold text-primary mb-4"><?= Html::encode($this->title) ?></h3>
 
             <div class="mb-3">
-                <?= Html::a('<i class="bi bi-person-plus-fill me-2 text-primary"></i> Add New User', ['add-user'], [
-                    'class' => 'btn btn-success',
+                <?= Html::a('<i class="bi bi-person-plus-fill me-2 text-secondary"></i> Add New User', ['add-user'], [
+                    'class' => 'btn btn-primary',
                     'encode' => false
                 ]) ?>
             </div>
