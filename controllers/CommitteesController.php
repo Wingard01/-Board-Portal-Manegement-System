@@ -84,4 +84,50 @@ class CommitteesController extends Controller
         }
         throw new NotFoundHttpException('Committee not found.');
     }
+
+    public function actionCreate()
+{
+    $model = new Committees();
+
+    // Only superadmin can create committees for any company
+    if (!Yii::$app->user->identity->isSuperAdmin()) {
+        $model->company_id = Yii::$app->session->get('company_id');
+    }
+
+    // Fetch all companies (for super admin only)
+    $companies = [];
+    if (Yii::$app->user->identity->isSuperAdmin()) {
+        $companies = \yii\helpers\ArrayHelper::map(
+            \app\models\Company::find()->orderBy(['name' => SORT_ASC])->all(),
+            'company_id',
+            'name'
+        );
+    } else {
+        // Non-super admins only see their own company
+        $companies = \yii\helpers\ArrayHelper::map(
+            \app\models\Company::find()->where(['company_id' => Yii::$app->session->get('company_id')])->all(),
+            'company_id',
+            'name'
+        );
+    }
+
+    // Departments — optionally filter based on company
+    $departments = \yii\helpers\ArrayHelper::map(
+        \app\models\Departments::find()->orderBy(['name' => SORT_ASC])->all(),
+        'id',
+        'name'
+    );
+
+    if ($model->load(Yii::$app->request->post()) && $model->save()) {
+        Yii::$app->session->setFlash('success', 'Committee created successfully.');
+        return $this->redirect(['view', 'id' => $model->id]);
+    }
+
+    return $this->render('create', [
+        'model' => $model,
+        'companies' => $companies,
+        'departments' => $departments,
+    ]);
+}
+
 }
