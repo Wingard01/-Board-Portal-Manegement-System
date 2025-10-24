@@ -203,7 +203,7 @@ $canManageCompanyData = $companyId; // Both super admin and regular users if the
                 <ul class="nav flex-column sub-menu">
                     <?php if (canAccess('board.create', $isSuperAdmin)): ?>
                     <li class="nav-item">
-                        <a class="nav-link <?= $currentRoute == 'boards/create' ? 'active' : '' ?>" href="<?= Url::to(['/boards/create', 'company_id' => $companyId]) ?>">Add Board</a>
+                        <a class="nav-link <?= $currentRoute == 'boards/add' ? 'active' : '' ?>" href="<?= Url::to(['/boards/add', 'company_id' => $companyId]) ?>">Add Board</a>
                     </li>
                     <?php endif; ?>
                     

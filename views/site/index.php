@@ -484,7 +484,7 @@ $companyList = \yii\helpers\ArrayHelper::map($companies, 'id', 'name');
                             'template' => '
                                 {label}
                                 <div class="input-wrapper">
-                                    <span class="icon"><i class="fas fa-building"></i></span>
+                                    <span class="icon"></i></span>
                                     {input}
                                 </div>
                                 {error}

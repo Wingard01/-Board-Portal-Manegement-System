@@ -33,7 +33,7 @@ class BoardMembers extends \yii\db\ActiveRecord
     public function rules()
     {
         return [
-             [['company_id', 'meeting_id'], 'required'],
+            //  [['company_id', 'meeting_id'], 'required'],
             [['board_id', 'user_id'], 'required'],
             [['board_id', 'user_id', 'created_by', 'updated_by'], 'integer'],
             [['joined_at', 'updated_at'], 'safe'],
