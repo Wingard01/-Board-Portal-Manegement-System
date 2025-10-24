@@ -4,6 +4,7 @@ use yii\grid\GridView;
 
 /* @var $this yii\web\View */
 /* @var $dataProvider yii\data\ActiveDataProvider */
+/* @var $company_id int|null */
 
 $this->title = 'Department Members';
 $this->params['breadcrumbs'][] = $this->title;
@@ -17,12 +18,11 @@ $this->params['breadcrumbs'][] = $this->title;
             <div class="mb-3">
                 <?= Html::a(
                     '<i class="bi bi-plus-circle-fill me-2 text-primary"></i> Add New Member',
-                    ['add-member'],
+                    ['add-member', 'company_id' => $company_id],
                     ['class' => 'btn btn-success', 'encode' => false]
                 ) ?>
             </div>
 
-            <!-- Responsive table wrapper -->
             <div class="table-responsive">
                 <?= GridView::widget([
                     'dataProvider' => $dataProvider,
@@ -45,13 +45,13 @@ $this->params['breadcrumbs'][] = $this->title;
                             }
                         ],
                         [
-                            'attribute' => 'roleName',
+                            'attribute' => 'role',
                             'label' => 'Role',
                             'value' => function ($model) {
-                                return $model->roleName ?: 'N/A';
+                                return $model->role ?: 'N/A';
                             }
                         ],
-                        
+
                         'created_at',
 
                         [
@@ -68,7 +68,7 @@ $this->params['breadcrumbs'][] = $this->title;
                                 'delete' => function ($url, $model) {
                                     return Html::a(
                                         '<i class="bi bi-trash-fill text-primary"></i>',
-                                        ['department-members/delete-member', 'id' => $model->id],
+                                        ['department-members/delete', 'id' => $model->id],
                                         [
                                             'title' => 'Delete',
                                             'data' => [
@@ -83,8 +83,7 @@ $this->params['breadcrumbs'][] = $this->title;
                         ],
                     ],
                 ]); ?>
-            </div> <!-- /.table-responsive -->
-
+            </div>
         </div>
     </div>
 </div>
