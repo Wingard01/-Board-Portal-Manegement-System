@@ -2,7 +2,7 @@
 use yii\helpers\Html;
 
 /* @var $this yii\web\View */
-/* @var $companies app\models\Company[] */
+/* @var $dataProvider yii\data\ActiveDataProvider */
 
 $this->title = 'Companies';
 ?>
@@ -21,97 +21,26 @@ $this->title = 'Companies';
         margin: 0;
         padding: 0;
     }
-
-    h1 {
-        margin: 1rem 1rem 1rem 2rem;
-        font-size: 2rem;
-    }
-
-    .card {
-        background-color: #ffffff;
-        border-radius: 8px;
-        box-shadow: 0 4px 6px rgba(0,0,0,0.1);
-        border: none;
-        width: 100%;
-        margin-bottom: 2rem;
-    }
-
-    .card-body {
-        padding: 1.5rem 2rem;
-    }
-
-    .card-header {
-        display: flex;
-        justify-content: space-between;
-        align-items: center;
-        padding: 1.5rem 2rem 0 2rem;
-    }
-
-    h3 {
-        font-weight: 600;
-        display: flex;
-        align-items: center;
-        gap: 0.5rem;
-        margin: 0;
-    }
-
-    .table {
-        width: 100%;
-        border-collapse: separate;
-        border-spacing: 0;
-        border-radius: 8px;
-        overflow: hidden;
-    }
-
-    .table thead {
-        background-color: #3b82f6;
-        color: #ffffff;
-    }
-
-    .table th, .table td {
-        padding: 0.75rem 1rem;
-        text-align: left;
-        border-bottom: 1px solid #dbeafe;
-        vertical-align: middle;
-    }
-
-    .table th i {
-        margin-right: 0.5rem;
-    }
-
-    .table tbody tr:hover {
-        background-color: #e0f2fe;
-    }
-
-    .btn {
-        padding: 0.45rem 0.9rem;
-        border-radius: 6px;
-        font-weight: 500;
-        display: inline-flex;
-        align-items: center;
-        gap: 0.4rem;
-        text-decoration: none;
-        transition: background-color 0.2s, transform 0.1s;
-        font-size: 0.9rem;
-    }
-
+    h1 { margin: 1rem 1rem 1rem 2rem; font-size: 2rem; }
+    .card { background-color: #ffffff; border-radius: 8px; box-shadow: 0 4px 6px rgba(0,0,0,0.1); border: none; width: 100%; margin-bottom: 2rem; }
+    .card-body { padding: 1.5rem 2rem; }
+    .card-header { display: flex; justify-content: space-between; align-items: center; padding: 1.5rem 2rem 0 2rem; }
+    h3 { font-weight: 600; display: flex; align-items: center; gap: 0.5rem; margin: 0; }
+    .table { width: 100%; border-collapse: separate; border-spacing: 0; border-radius: 8px; overflow: hidden; }
+    .table thead { background-color: #3b82f6; color: #ffffff; }
+    .table th, .table td { padding: 0.75rem 1rem; text-align: left; border-bottom: 1px solid #dbeafe; vertical-align: middle; }
+    .table th i { margin-right: 0.5rem; }
+    .table tbody tr:hover { background-color: #e0f2fe; }
+    .btn { padding: 0.45rem 0.9rem; border-radius: 6px; font-weight: 500; display: inline-flex; align-items: center; gap: 0.4rem; text-decoration: none; transition: background-color 0.2s, transform 0.1s; font-size: 0.9rem; }
     .btn-primary { background-color: #2563eb; color: #ffffff; border: none; }
     .btn-primary:hover { background-color: #1d4ed8; transform: translateY(-1px); }
     .btn-warning { background-color: #f59e0b; color: #ffffff; border: none; }
     .btn-warning:hover { background-color: #d97706; transform: translateY(-1px); }
     .btn-danger { background-color: #dc2626; color: #ffffff; border: none; }
     .btn-danger:hover { background-color: #b91c1c; transform: translateY(-1px); }
-
     a { color: #2563eb; text-decoration: none; }
     a:hover { text-decoration: underline; }
-
-    /* Responsive */
-    @media (max-width: 768px) {
-        .table th, .table td { padding: 0.5rem 0.75rem; font-size: 0.875rem; }
-        h1 { margin-left: 1rem; }
-        .card-body, .card-header { padding: 1rem; }
-        .btn-primary { padding: 0.4rem 0.8rem; font-size: 0.85rem; }
-    }
+    @media (max-width: 768px) { .table th, .table td { padding: 0.5rem 0.75rem; font-size: 0.875rem; } h1 { margin-left: 1rem; } .card-body, .card-header { padding: 1rem; } .btn-primary { padding: 0.4rem 0.8rem; font-size: 0.85rem; } }
 </style>
 </head>
 <body>
@@ -136,7 +65,7 @@ $this->title = 'Companies';
                     </tr>
                 </thead>
                 <tbody>
-                <?php foreach ($companies as $company): ?>
+                <?php foreach ($dataProvider->getModels() as $company): ?>
                     <tr>
                         <td><?= Html::encode($company->id) ?></td>
                         <td><?= Html::encode($company->name) ?></td>

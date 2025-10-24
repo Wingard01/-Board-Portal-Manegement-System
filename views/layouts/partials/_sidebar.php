@@ -402,7 +402,7 @@ $canManageCompanyData = $companyId; // Both super admin and regular users if the
             <div class="collapse <?= $boardOpen ?>" id="board-mgmt-collapse">
                 <ul class="nav flex-column sub-menu">
                     <li class="nav-item">
-                        <a class="nav-link <?= $currentRoute == 'boards/create' ? 'active' : '' ?>" href="<?= Url::to(['/boards/create']) ?>">Add Board</a>
+                        <a class="nav-link <?= $currentRoute == 'boards/add' ? 'active' : '' ?>" href="<?= Url::to(['/boards/add']) ?>">Add Board</a>
                     </li>
                     <li class="nav-item">
                         <a class="nav-link <?= $currentRoute == 'boards/index' ? 'active' : '' ?>" href="<?= Url::to(['/boards/index']) ?>">All Boards</a>
