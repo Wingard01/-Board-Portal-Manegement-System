@@ -145,35 +145,78 @@ use yii\helpers\Url;
                     <h6 class="p-3 mb-0 text-center">View all notifications</h6>
                 </div>
             </li>
+            <!-- Messages Dropdown -->
+<li class="nav-item dropdown">
+    <a class="nav-link count-indicator dropdown-toggle" id="messageDropdown" href="#" data-toggle="dropdown">
+        <i class="mdi mdi-message-text"></i>
+        <span class="count-symbol bg-danger" id="unread-message-count">0</span>
+    </a>
+    <div class="dropdown-menu dropdown-menu-right navbar-dropdown preview-list" aria-labelledby="messageDropdown">
+        <h6 class="p-3 mb-0 bg-primary text-white py-3">Messages</h6>
+        <div class="dropdown-divider"></div>
+        <div id="recent-messages-list">
+            <div class="text-center py-3">
+                <div class="spinner-border text-primary" role="status">
+                    <span class="sr-only">Loading...</span>
+                </div>
+            </div>
+        </div>
+        <div class="dropdown-divider"></div>
+        <a class="dropdown-item text-center" href="<?= Url::to(['/message/index']) ?>">
+            View All Messages
+        </a>
+    </div>
+</li>
 
             <!-- Profile -->
-            <li class="nav-item nav-profile dropdown">
-                <a class="nav-link dropdown-toggle" id="profileDropdown" href="#" data-toggle="dropdown" aria-expanded="false">
-                    <div class="nav-profile-img">
-                        <img src="<?= Yii::getAlias('@web') ?>/assets/images/faces/face28.png" alt="profile">
-                    </div>
-                    <div class="nav-profile-text">
-                        <p class="mb-1 text-dark font-weight-semibold"><?= Yii::$app->user->identity->username ?? 'Guest' ?></p>
-                    </div>
-                </a>
-                <div class="dropdown-menu dropdown-menu-right navbar-dropdown" aria-labelledby="profileDropdown">
-                    <div class="dropdown-header">
-                        <p class="mb-1 text-dark font-weight-semibold"><?= Yii::$app->user->identity->username ?? 'Guest' ?></p>
-                        <p class="text-gray small mb-0">Board Administrator</p>
-                    </div>
-                    <div class="dropdown-divider"></div>
-                    <a class="dropdown-item" href="<?= Url::to(['/site/profile']) ?>">
-                        <i class="mdi mdi-account-outline mr-2"></i> Profile
-                    </a>
-                    <a class="dropdown-item" href="<?= Url::to(['/settings/index']) ?>">
-                        <i class="mdi mdi-settings mr-2"></i> Settings
-                    </a>
-                    <div class="dropdown-divider"></div>
-                    <a class="dropdown-item" href="<?= Url::to(['/site/logout']) ?>" data-method="post">
-                        <i class="mdi mdi-logout mr-2"></i> Sign Out
-                    </a>
-                </div>
-            </li>
+        <!-- Profile -->
+<!-- Profile -->
+<li class="nav-item nav-profile dropdown">
+    <a class="nav-link dropdown-toggle" id="profileDropdown" href="#" data-toggle="dropdown" aria-expanded="false">
+        <div class="nav-profile-img">
+            <img src="<?= Yii::$app->user->identity->getProfilePictureUrl() ?>" 
+                 alt="profile"
+                 style="width: 40px; height: 40px; object-fit: cover;">
+        </div>
+        <div class="nav-profile-text">
+            <p class="mb-1 text-dark font-weight-semibold">
+                <?= \Yii::$app->user->identity->getFullName() ?>
+            </p>
+            <p class="text-muted small mb-0">
+                <?= \Yii::$app->user->identity->role_name ?? 'User' ?>
+            </p>
+        </div>
+    </a>
+    <div class="dropdown-menu dropdown-menu-right navbar-dropdown" aria-labelledby="profileDropdown">
+        <div class="dropdown-header text-center">
+            <div class="nav-profile-img mx-auto mb-2">
+                <img src="<?= Yii::$app->user->identity->getProfilePictureUrl() ?>" 
+                     alt="profile"
+                     style="width: 60px; height: 60px; object-fit: cover;"
+                     class="rounded-circle">
+            </div>
+            <p class="mb-1 text-dark font-weight-semibold">
+                <?= Yii::$app->user->identity->getFullName() ?>
+            </p>
+            <p class="text-gray small mb-0"><?= Yii::$app->user->identity->email ?></p>
+            <?php if (Yii::$app->user->identity->company): ?>
+                <p class="text-gray small mb-0"><?= Yii::$app->user->identity->company->name ?></p>
+            <?php endif; ?>
+        </div>
+        <div class="dropdown-divider"></div>
+        <a class="dropdown-item" href="<?= Url::to(['/profile/index']) ?>">
+            <i class="mdi mdi-account-edit mr-2"></i> Edit Profile
+        </a>
+        <a class="dropdown-item" href="<?= Url::to(['/profile/change-password']) ?>">
+            <i class="mdi mdi-lock-reset mr-2"></i> Change Password
+        </a>
+        <div class="dropdown-divider"></div>
+        <a class="dropdown-item" href="<?= Url::to(['/site/logout']) ?>" data-method="post">
+            <i class="mdi mdi-logout mr-2"></i> Sign Out
+        </a>
+    </div>
+</li>
+
         </ul>
 
         <button class="navbar-toggler navbar-toggler-right d-lg-none align-self-center" type="button" data-toggle="offcanvas">

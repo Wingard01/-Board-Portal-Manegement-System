@@ -63,6 +63,8 @@ class Users extends \yii\db\ActiveRecord
 
             [['role_name', 'role_level'], 'string', 'max' => 50],
             [['role_name'], 'required'],
+            [['profile_picture', 'first_name', 'last_name', 'phone'], 'string', 'max' => 255],
+[['bio'], 'string'],
 
         ];
 
@@ -90,6 +92,12 @@ class Users extends \yii\db\ActiveRecord
             'next_of_kin_phone' => 'Next of Kin Phone',
             'nin' => 'National ID (NIN)',
             'company_id' => 'Company',
+            // Add to attributeLabels()
+'first_name' => 'First Name',
+'last_name' => 'Last Name',
+
+'profile_picture' => 'Profile Picture',
+'bio' => 'Bio',
         ];
     }
 
@@ -304,5 +312,57 @@ class Users extends \yii\db\ActiveRecord
         }
     }
 
+public function setPassword($password)
+{
+    $this->password_hash = Yii::$app->security->generatePasswordHash($password);
+}
+public function generateAuthKey()
+{
+    $this->auth_key = Yii::$app->security->generateRandomString();
+}
+// Add this method for profile picture upload
+public function uploadProfilePicture($file)
+{
+    if ($file) {
+        $fileName = Yii::$app->security->generateRandomString() . '.' . $file->extension;
+        $filePath = Yii::getAlias('@webroot/uploads/profile-pictures/') . $fileName;
+        
+        if ($file->saveAs($filePath)) {
+            // Delete old profile picture if exists
+            if ($this->profile_picture && file_exists(Yii::getAlias('@webroot/uploads/profile-pictures/') . $this->profile_picture)) {
+                unlink(Yii::getAlias('@webroot/uploads/profile-pictures/') . $this->profile_picture);
+            }
+            
+            $this->profile_picture = $fileName;
+            return true;
+        }
+    }
+    return false;
+}
+
+// Add method to get full profile picture URL
+public function getProfilePictureUrl()
+{
+    if ($this->profile_picture) {
+        return Yii::getAlias('@web/uploads/profile-pictures/') . $this->profile_picture;
+    }
+    return Yii::getAlias('@web/assets/images/faces/face28.png'); // default image
+}
+
+// Add method to get full name
+public function getFullName()
+{
+    return trim($this->first_name . ' ' . $this->last_name) ?: $this->username;
+}
+
 
 }
+
+
+
+
+// Add to your Users model rules()
+
+
+
+
