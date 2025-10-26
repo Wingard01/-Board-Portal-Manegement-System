@@ -1,5 +1,10 @@
 <?php
 use yii\helpers\Html;
+
+/** @var $meeting \app\models\Meetings */
+
+// Load action items from the meeting relationship
+$actions = $meeting->actionItems ?: [];
 ?>
 
 <!-- Card-based container for the action items -->

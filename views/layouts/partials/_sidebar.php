@@ -461,7 +461,7 @@ $canManageCompanyData = $companyId; // Both super admin and regular users if the
                         <a class="nav-link <?= $currentRoute == 'meetings/create' ? 'active' : '' ?>" href="<?= Url::to(['/meetings/create']) ?>">Schedule Meeting</a>
                     </li>
                     <li class="nav-item">
-                        <a class="nav-link <?= $currentRoute == 'meetings/index' ? 'active' : '' ?>" href="<?= Url::to(['/meetings/index']) ?>">All Meetings</a>
+                        <a class="nav-link <?= $currentRoute == 'meetings/view' ? 'active' : '' ?>" href="<?= Url::to(['/meetings/view']) ?>">All Meetings</a>
                     </li>
                 </ul>
             </div>

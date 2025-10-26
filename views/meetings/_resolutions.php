@@ -1,5 +1,10 @@
 <?php
 use yii\helpers\Html;
+
+/** @var $meeting \app\models\Meetings */
+
+// Load resolutions from the meeting relationship
+$resolutions = $meeting->resolutions ?: [];
 ?>
 
 <!-- Card-based container for meeting resolutions -->
@@ -32,10 +37,9 @@ use yii\helpers\Html;
                         </tr>
                     </thead>
                     <tbody>
-                        <?php $counter = 1; ?>
-                        <?php foreach ($resolutions as $resolution): ?>
+                        <?php foreach ($resolutions as $index => $resolution): ?>
                             <tr>
-                                <td><?= $counter++ ?></td>
+                                <td><?= $index + 1 ?></td>
                                 <td class="text-truncate" style="max-width: 300px;" title="<?= Html::encode($resolution->resolution_text) ?>">
                                     <?= Html::encode($resolution->resolution_text ?: '-') ?>
                                 </td>
