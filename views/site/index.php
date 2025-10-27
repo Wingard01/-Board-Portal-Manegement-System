@@ -447,7 +447,7 @@ $companyList = \yii\helpers\ArrayHelper::map($companies, 'id', 'name');
                     </div>
                 </div>
                 <div>
-                    <?= Html::img('web/images/password_reset.png', [
+                    <?= Html::img('images/password_reset.png', [
                         'alt' => 'Illustration',
                         'class' => 'login_image',
                     ]) ?>
