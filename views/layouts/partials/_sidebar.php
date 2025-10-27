@@ -126,7 +126,7 @@ $canManageCompanyData = $companyId; // Both super admin and regular users if the
 }
 </style>
 
-<nav class="sidebar sidebar-offcanvas" id="sidebar" style="background: #1a73e8;">    
+<nav class="sidebar sidebar-offcanvas" id="sidebar" style="background: #0953b4ff;">    
     <ul class="nav">
         <!-- <li class="nav-item nav-category">Board System Portal</li> -->
         
