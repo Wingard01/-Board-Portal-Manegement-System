@@ -87,6 +87,14 @@ textarea.form-control {
     text-align: center;
 }
 
+/* Make all form labels bold */
+    label {
+        font-weight: 700;
+        /* or 600 if you want slightly lighter bold */
+        color: #4b4a4aff;
+        /* ensure good contrast */
+    }
+
 /* Make all placeholder text gray */
 ::placeholder {
     color: #6c757d !important;   

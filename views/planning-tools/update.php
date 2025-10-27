@@ -40,6 +40,14 @@ $this->params['breadcrumbs'][] = $this->title;
         gap: 6px;
     }
 
+    /* Make all form labels bold */
+    label {
+        font-weight: 700;
+        /* or 600 if you want slightly lighter bold */
+        color: #4b4a4aff;
+        /* ensure good contrast */
+    }
+    
     .form-header i {
         color: rgb(10, 12, 14);
         font-size: 1.1rem;

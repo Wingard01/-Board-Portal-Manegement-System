@@ -71,6 +71,13 @@ $this->params['breadcrumbs'][] = $this->title;
         font-size: 0.9rem;                
     }
 
+    /* Make all form labels bold */
+    label {
+        font-weight: 700;
+        /* or 600 if you want slightly lighter bold */
+        color: #4b4a4aff;
+        /* ensure good contrast */
+    }
     /* Keep description textarea as-is */
     textarea.form-control {
         height: auto !important;

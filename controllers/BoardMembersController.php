@@ -9,28 +9,41 @@ use app\models\BoardMembers;
 use yii\web\Controller;
 use yii\web\NotFoundHttpException;
 use app\models\AuthItem;
+ use yii\data\ActiveDataProvider;
 
 class BoardMembersController extends CompanyBaseController
 {
     /**
      * List all board members
      */
-    public function actionIndex()
+   
+
+public function actionIndex()
 {
-    $query = BoardMembers::find()
-        ->joinWith(['board b']); // assuming relation 'board' exists in BoardMembers model
+    $query = BoardMembers::find()->joinWith(['board b']);
 
     $user = Yii::$app->user->identity;
 
-    // If not super admin, restrict to their company's boards
     if (!$user->isSuperAdmin()) {
         $companyId = $this->getUserCompanyId();
         $query->andWhere(['b.company_id' => $companyId]);
     }
 
-    $members = $query->all();
+    $dataProvider = new ActiveDataProvider([
+        'query' => $query,
+        'pagination' => [
+            'pageSize' => 20,
+        ],
+        'sort' => [
+            'defaultOrder' => [
+                'joined_at' => SORT_DESC,
+            ],
+        ],
+    ]);
 
-    return $this->render('index', ['members' => $members]);
+    return $this->render('index', [
+        'dataProvider' => $dataProvider,
+    ]);
 }
 
 

@@ -1,4 +1,5 @@
 <?php
+
 use yii\helpers\Html;
 
 /* @var $this yii\web\View */
@@ -46,64 +47,85 @@ $this->params['breadcrumbs'][] = $this->title;
     }
 
     /* Circle behind the icon */
-.icon-circle {
-    background-color: #fff; /* white circle */
-    border: 2px solid #000; /* optional subtle outline if you want */
-    border-radius: 50%;
-    display: inline-flex;
-    align-items: center;
-    justify-content: center;
-    width: 15px;
-    height: 15px;
-}
+    .icon-circle {
+        background-color: #fff;
+        /* white circle */
+        border: 2px solid #000;
+        /* optional subtle outline if you want */
+        border-radius: 50%;
+        display: inline-flex;
+        align-items: center;
+        justify-content: center;
+        width: 15px;
+        height: 15px;
+    }
 
-/* The plus sign itself */
-.icon-circle i {
-    color: #000; /* black plus */
-    font-size: 10px;
-}
+    /* The plus sign itself */
+    .icon-circle i {
+        color: #000;
+        /* black plus */
+        font-size: 10px;
+    }
 
-/* Reduce height of all inputs and selects */
-.form-control:not(textarea),
-.form-select {
-    height: 32px !important;          /* smaller height */
-    padding: 4px 8px !important;      /* tighter padding */
-    font-size: 0.9rem;                /* slightly smaller text */
-}
+    /* Reduce height of all inputs and selects */
+    .form-control:not(textarea),
+    .form-select {
+        height: 32px !important;
+        /* smaller height */
+        padding: 4px 8px !important;
+        /* tighter padding */
+        font-size: 0.9rem;
+        /* slightly smaller text */
+    }
 
-/* Keep description textarea as-is */
-textarea.form-control {
-    height: auto !important;
-    min-height: 100px;                /* keep enough space for typing */
-}
+    /* Keep description textarea as-is */
+    textarea.form-control {
+        height: auto !important;
+        min-height: 100px;
+        /* keep enough space for typing */
+    }
 
-.form-group.d-flex {
-    justify-content: flex-start; /* keep buttons on the left */
-    gap: 8px;                    /* small space between them */
-}
+    /* Make all form labels bold */
+    label {
+        font-weight: 700;
+        /* or 600 if you want slightly lighter bold */
+        color: #4b4a4aff;
+        /* ensure good contrast */
+    }
 
-.form-group.d-flex .btn {
-    width: 140px;                /* equal, not too wide */
-    text-align: center;
-}
+    .form-group.d-flex {
+        justify-content: flex-start;
+        /* keep buttons on the left */
+        gap: 8px;
+        /* small space between them */
+    }
 
-/* Make all placeholder text gray */
-::placeholder {
-    color: #6c757d !important;   /* muted gray tone */
-    opacity: 1 !important;       /* ensure visibility */
-}
+    .form-group.d-flex .btn {
+        width: 140px;
+        /* equal, not too wide */
+        text-align: center;
+    }
 
-/* For compatibility across browsers */
-::-webkit-input-placeholder {
-    color: #6c757d !important;
-}
-:-ms-input-placeholder {
-    color: #6c757d !important;
-}
-::-ms-input-placeholder {
-    color: #6c757d !important;
-}
+    /* Make all placeholder text gray */
+    ::placeholder {
+        color: #6c757d !important;
+        /* muted gray tone */
+        opacity: 1 !important;
+        /* ensure visibility */
+    }
 
+    /* For compatibility across browsers */
+    ::-webkit-input-placeholder {
+        color: #6c757d !important;
+    }
+
+    :-ms-input-placeholder {
+        color: #6c757d !important;
+    }
+
+    ::-ms-input-placeholder {
+        color: #6c757d !important;
+    }
 </style>
 
 

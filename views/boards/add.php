@@ -73,6 +73,14 @@ $this->params['breadcrumbs'][] = $this->title;
         min-height: 100px;
     }
 
+    /* Make all form labels bold */
+    label {
+        font-weight: 700;
+        /* or 600 if you want slightly lighter bold */
+        color: #4b4a4aff;
+        /* ensure good contrast */
+    }
+    
     .form-group.d-flex {
         justify-content: flex-start;
         gap: 8px;
