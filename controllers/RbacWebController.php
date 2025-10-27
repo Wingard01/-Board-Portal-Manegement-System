@@ -17,7 +17,7 @@ class RbacWebController extends Controller
             'rules' => [
                 [
                     'allow' => true,
-                    'roles' => ['superadmin'], // only superadmin can access RBAC
+                    'roles' => ['superadmin','Admin'], // only superadmin can access RBAC
                 ],
             ],
             'denyCallback' => function () {

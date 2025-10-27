@@ -358,7 +358,7 @@ $canManageCompanyData = $companyId; // Both super admin and regular users if the
         <?php endif; ?>
 
         <!-- User Management (Company Specific) -->
-<?php if (canAccessAny(['user.view', 'user.create', 'role.view', 'role.assign'], $isSuperAdmin)): ?>
+<?php if (canAccessAny(['user.view', 'user.create', 'role.view', 'role.assign','permission.manage','rbac.manage'], $isSuperAdmin)): ?>
 <li class="nav-item">
     <a class="nav-link <?= $userMgmtOpen ? '' : 'collapsed' ?>" 
        data-toggle="collapse" 
@@ -395,6 +395,18 @@ $canManageCompanyData = $companyId; // Both super admin and regular users if the
                     Manage Roles
                 </a>
             </li>
+
+            
+            <?php endif; ?>
+             <?php if (canAccess('role.view', $isSuperAdmin)): ?>
+            <li class="nav-item">
+                <a class="nav-link <?= $currentRoute == 'rbac-web/index' ? 'active' : '' ?>" 
+                   href="<?= Url::to(['/rbac-web/index', 'company_id' => $companyId]) ?>">
+                    Roles $ Permission
+                </a>
+            </li>
+
+            
             <?php endif; ?>
 
         </ul>
