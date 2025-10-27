@@ -639,17 +639,17 @@ $canManageCompanyData = $companyId; // Both super admin and regular users if the
 <?php endif; ?>
 
 
-        <!-- Global Calendar (Super Admin - All Events) -->
-        <?php if (canAccess('calendar.view', $isSuperAdmin)): ?>
-        <li class="nav-item">
-            <a class="nav-link <?= $currentRoute == 'calendar/index' ? 'active' : '' ?>" href="<?= Url::to(['/calendar/index']) ?>">
-                <span class="icon-bg"><i class="mdi mdi-calendar menu-icon"></i></span>
-                <span class="menu-title">Calendar</span>
-            </a>
-        </li>
-        <?php endif; ?>
+       <!-- Global Calendar (Super Admin - All Events) -->
+<?php if (canAccess('calendar.view', $isSuperAdmin)): ?>
+<li class="nav-item">
+    <a class="nav-link <?= $currentRoute == 'calendar/index' ? 'active' : '' ?>" href="https://calendar.google.com/calendar/u/0/r" target="_blank" onclick="trackGoogleCalendarClick()">
+        <span class="icon-bg"><i class="mdi mdi-calendar menu-icon"></i></span>
+        <span class="menu-title">Calendar</span>
+    </a>
+</li>
+<?php endif; ?>
 
-        <?php endif; ?> <!-- End Super Admin Section -->
+<?php endif; ?> <!-- End Super Admin Section -->
 
         <!-- SYSTEM MANAGEMENT (Super Admin Only) -->
         <?php if ($isSuperAdmin): ?>

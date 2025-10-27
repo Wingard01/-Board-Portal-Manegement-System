@@ -1,64 +1,114 @@
 <?php
+
 use yii\helpers\Html;
+use yii\helpers\Url;
+
+/** @var $meeting \app\models\Meetings */
+/** @var $participants \app\models\MeetingParticipants[] */
+
+// Safely get participants from the meeting relation
+$participants = $meeting->participants ?? [];
 ?>
 
-<!-- Card-based container for the participants -->
+<!-- Participants Card -->
 <div class="card shadow-sm border-0">
     <div class="card-header bg-primary text-white d-flex justify-content-between align-items-center">
-        <h5 class="mb-0">Participants</h5>
-        <?= Html::a('Add Participant', ['meeting-participants/create', 'meeting_id' => $meeting->id], [
+        <h5 class="mb-0">
+            <i class="bi bi-people-fill"></i> Meeting Participants
+            <span class="badge bg-light text-dark ms-2"><?= count($participants) ?></span>
+        </h5>
+        <?= Html::a('<i class="bi bi-person-plus"></i> Add Participant', 
+            ['meeting-participants/create', 'meeting_id' => $meeting->id], [
             'class' => 'btn btn-light btn-sm',
             'data-toggle' => 'tooltip',
-            'title' => 'Add a new participant to this meeting',
-            'aria-label' => 'Add a new participant'
+            'title' => 'Add a new participant',
         ]) ?>
     </div>
+
     <div class="card-body p-4">
         <?php if (empty($participants)): ?>
-            <div class="alert alert-info" role="alert">
-                No participants yet. Click "Add Participant" to add one.
+            <div class="alert alert-info text-center" role="alert">
+                <i class="bi bi-info-circle me-2"></i>
+                No participants have been added yet. Click "Add Participant" to include one.
             </div>
         <?php else: ?>
             <div class="table-responsive">
-                <table class="table table-hover table-bordered">
+                <table class="table table-hover table-bordered align-middle mb-0">
                     <thead class="table-light">
                         <tr>
-                            <th scope="col">User</th>
-                            <th scope="col">Role (RBAC)</th>
-                            <th scope="col">Actions</th>
+                            <th width="25%">Name</th>
+                            <th width="25%">Email</th>
+                            <th width="15%">Role</th>
+                            <th width="15%">Status</th>
+                            <th width="10%">Type</th>
+                            <th width="10%" class="text-center">Actions</th>
                         </tr>
                     </thead>
                     <tbody>
                         <?php foreach ($participants as $participant): ?>
                             <tr>
-                                <td><?= Html::encode($participant->user->username ?? '-') ?></td>
                                 <td>
-                                    <?php
-                                    // Fetch RBAC role description if available
-                                    $roleName = $participant->role_name ?? '-';
-                                    $role = Yii::$app->authManager->getRole($roleName);
-                                    ?>
-                                    <span class="badge bg-primary">
-                                        <?= Html::encode($role ? $role->description : $roleName) ?>
+                                    <div class="d-flex align-items-center">
+                                        <div class="avatar-sm bg-primary text-white rounded-circle d-flex align-items-center justify-content-center me-2" style="width: 32px; height: 32px;">
+                                            <?= strtoupper(substr($participant->getDisplayName(), 0, 1)) ?>
+                                        </div>
+                                        <div>
+                                            <strong><?= Html::encode($participant->getDisplayName()) ?></strong>
+                                            <?php if ($participant->isExternal()): ?>
+                                                <span class="badge bg-secondary ms-1">External</span>
+                                            <?php endif; ?>
+                                        </div>
+                                    </div>
+                                </td>
+                                <td>
+                                    <?php if ($participant->getDisplayEmail()): ?>
+                                        <a href="mailto:<?= Html::encode($participant->getDisplayEmail()) ?>" class="text-decoration-none">
+                                            <?= Html::encode($participant->getDisplayEmail()) ?>
+                                        </a>
+                                    <?php else: ?>
+                                        <span class="text-muted">-</span>
+                                    <?php endif; ?>
+                                </td>
+                                <td>
+                                    <span class="badge bg-<?= $participant->role === \app\models\MeetingParticipants::ROLE_CHAIRPERSON ? 'danger' : ($participant->role === \app\models\MeetingParticipants::ROLE_SECRETARY ? 'info' : 'primary') ?>">
+                                        <?= Html::encode($participant->getRoleName()) ?>
                                     </span>
                                 </td>
                                 <td>
-                                    <div class="d-flex gap-2">
-                                        <?= Html::a('Edit', ['meeting-participants/update', 'id' => $participant->id], [
-                                            'class' => 'btn btn-warning btn-sm',
+                                    <span class="badge bg-<?= ($participant->status === 'accepted') ? 'success' : (($participant->status === 'declined') ? 'danger' : 'warning') ?>">
+                                        <?= ucfirst($participant->status ?? 'pending') ?>
+                                    </span>
+                                    <?php if ($participant->invitation_sent_at): ?>
+                                        <br>
+                                        <small class="text-muted">
+                                            Sent: <?= Yii::$app->formatter->asRelativeTime($participant->invitation_sent_at) ?>
+                                        </small>
+                                    <?php endif; ?>
+                                </td>
+                                <td>
+                                    <?php if ($participant->isExternal()): ?>
+                                        <span class="badge bg-secondary">External</span>
+                                    <?php else: ?>
+                                        <span class="badge bg-success">Internal</span>
+                                    <?php endif; ?>
+                                </td>
+                                <td class="text-center">
+                                    <div class="btn-group btn-group-sm" role="group">
+                                        <?= Html::a('<i class="bi bi-pencil"></i>', 
+                                            ['meeting-participants/update', 'id' => $participant->id], [
+                                            'class' => 'btn btn-outline-warning',
                                             'data-toggle' => 'tooltip',
-                                            'title' => 'Edit this participant',
-                                            'aria-label' => 'Edit participant'
+                                            'title' => 'Edit participant',
                                         ]) ?>
-                                        <?= Html::a('Delete', ['meeting-participants/delete', 'id' => $participant->id], [
-                                            'class' => 'btn btn-danger btn-sm',
+                                        <?= Html::a('<i class="bi bi-trash"></i>', 
+                                            ['meeting-participants/delete', 'id' => $participant->id], [
+                                            'class' => 'btn btn-outline-danger',
                                             'data' => [
-                                                'confirm' => 'Are you sure you want to delete this participant?',
+                                                'confirm' => 'Are you sure you want to remove this participant?',
                                                 'method' => 'post',
                                             ],
                                             'data-toggle' => 'tooltip',
-                                            'title' => 'Delete this participant',
-                                            'aria-label' => 'Delete participant'
+                                            'title' => 'Delete participant',
                                         ]) ?>
                                     </div>
                                 </td>
@@ -67,104 +117,72 @@ use yii\helpers\Html;
                     </tbody>
                 </table>
             </div>
+
+            <!-- Summary -->
+            <div class="row mt-3">
+                <div class="col-md-12">
+                    <div class="d-flex justify-content-between text-muted small">
+                        <div>
+                            <strong>Total:</strong> <?= count($participants) ?> participant(s)
+                        </div>
+                        <div>
+                            <strong>Internal:</strong> <?= count(array_filter($participants, function($p) { return !$p->isExternal(); })) ?> 
+                            | <strong>External:</strong> <?= count(array_filter($participants, function($p) { return $p->isExternal(); })) ?>
+                        </div>
+                    </div>
+                </div>
+            </div>
         <?php endif; ?>
     </div>
 </div>
 
 <?php
-// Register custom CSS for the blue color scheme and professional styling
+// === Custom Styling ===
 $this->registerCss(<<<CSS
-/* Card styling */
 .card {
     border-radius: 8px;
     overflow: hidden;
 }
-
-/* Blue color scheme for card header */
 .card-header.bg-primary {
     background-color: #007bff !important;
-    border-bottom: none;
-}
-
-/* Table styling */
-.table {
-    border-radius: 6px;
-    overflow: hidden;
 }
 .table thead th {
     background-color: #f8f9fa;
     font-weight: 600;
-    color: #333;
+    border-bottom: 2px solid #dee2e6;
 }
 .table tbody tr:hover {
     background-color: #e9f1ff;
-    transition: background-color 0.3s ease;
+    transition: 0.3s ease;
 }
-.table tbody td {
-    vertical-align: middle;
+.badge {
+    font-size: 0.75rem;
+    padding: 0.35em 0.65em;
 }
-
-/* Badge styling for roles */
-.badge.bg-primary {
-    background-color: #007bff !important;
-    font-size: 0.875rem;
+.avatar-sm {
+    font-size: 0.8rem;
+    font-weight: 600;
 }
-
-/* Button styling */
-.btn-light {
-    background-color: #fff;
-    border-color: #fff;
-    color: #007bff;
+.btn-group .btn {
+    border-radius: 4px;
 }
-.btn-light:hover {
-    background-color: #f8f9fa;
-    border-color: #f8f9fa;
-    color: #0056b3;
+.text-decoration-none:hover {
+    text-decoration: underline !important;
 }
-.btn-warning {
-    background-color: #ffc107;
-    border-color: #ffc107;
-}
-.btn-warning:hover {
-    background-color: #e0a800;
-    border-color: #e0a800;
-}
-.btn-danger {
-    background-color: #dc3545;
-    border-color: #dc3545;
-}
-.btn-danger:hover {
-    background-color: #c82333;
-    border-color: #c82333;
-}
-
-/* Button group spacing */
-.d-flex.gap-2 {
-    gap: 0.5rem;
-}
-
-/* Responsive adjustments */
 @media (max-width: 768px) {
-    .card-body {
-        padding: 1.5rem;
-    }
     .table-responsive {
         font-size: 0.875rem;
     }
-    .btn-sm {
+    .btn-group .btn {
         padding: 0.25rem 0.5rem;
-        font-size: 0.75rem;
-    }
-    .d-flex.gap-2 {
-        flex-wrap: wrap;
     }
 }
 CSS
 );
 
-// Register JavaScript for tooltips
+// === Tooltip Script ===
 $this->registerJs(<<<JS
-$(document).ready(function() {
+$(function () {
     $('[data-toggle="tooltip"]').tooltip();
 });
 JS

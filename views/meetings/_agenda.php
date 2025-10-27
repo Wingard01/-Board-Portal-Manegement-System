@@ -1,13 +1,10 @@
 <?php
 use yii\helpers\Html;
 
-// Debug to check passed variables (remove after testing)
-if (!isset($meeting)) {
-    throw new \yii\base\InvalidArgumentException('The $meeting variable is not set in _agenda.php');
-}
-if (!isset($agendaItems)) {
-    throw new \yii\base\InvalidArgumentException('The $agendaItems variable is not set in _agenda.php');
-}
+/** @var $meeting \app\models\Meetings */
+
+// Load agenda items from the meeting relationship
+$agendaItems = $meeting->agendaItems ?: [];
 ?>
 
 <!-- Card-based container for the agenda items -->

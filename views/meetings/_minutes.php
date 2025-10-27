@@ -1,5 +1,10 @@
 <?php
 use yii\helpers\Html;
+
+/** @var $meeting \app\models\Meetings */
+
+// Load minutes from the meeting relationship
+$minutes = $meeting->minutes ?: [];
 ?>
 
 <!-- Card-based container for meeting minutes -->
@@ -23,7 +28,7 @@ use yii\helpers\Html;
         </div>
     </div>
     <div class="card-body p-4">
-        <?php if (!$minutes): ?>
+        <?php if (empty($minutes)): ?>
             <div class="alert alert-info" role="alert">
                 No minutes recorded yet. Click "Add Minutes" to add one.
             </div>
@@ -41,27 +46,28 @@ use yii\helpers\Html;
                         </tr>
                     </thead>
                     <tbody>
+                        <?php foreach ($minutes as $index => $minute): ?>
                         <tr>
-                            <td>1</td>
-                            <td class="text-truncate" style="max-width: 300px;" title="<?= Html::encode($minutes->content) ?>">
-                                <?= Html::encode($minutes->content ?: '-') ?>
+                            <td><?= $index + 1 ?></td>
+                            <td class="text-truncate" style="max-width: 300px;" title="<?= Html::encode($minute->content) ?>">
+                                <?= Html::encode($minute->content ?: '-') ?>
                             </td>
                             <td>
-                                <span class="badge <?= $minutes->status === 'draft' ? 'bg-secondary' : ($minutes->status === 'approved' ? 'bg-success' : ($minutes->status === 'pending' ? 'bg-warning' : 'bg-danger')) ?>">
-                                    <?= Html::encode(ucfirst($minutes->status ?: 'Unknown')) ?>
+                                <span class="badge <?= $minute->status === 'draft' ? 'bg-secondary' : ($minute->status === 'approved' ? 'bg-success' : ($minute->status === 'pending' ? 'bg-warning' : 'bg-danger')) ?>">
+                                    <?= Html::encode(ucfirst($minute->status ?: 'Unknown')) ?>
                                 </span>
                             </td>
-                            <td><?= $minutes->createdBy ? Html::encode($minutes->createdBy->username) : '-' ?></td>
-                            <td><?= $minutes->approvedBy ? Html::encode($minutes->approvedBy->username) : '-' ?></td>
+                            <td><?= $minute->createdBy ? Html::encode($minute->createdBy->username) : '-' ?></td>
+                            <td><?= $minute->approvedBy ? Html::encode($minute->approvedBy->username) : '-' ?></td>
                             <td>
                                 <div class="d-flex gap-2">
-                                    <?= Html::a('Edit', ['minutes/edit', 'id' => $minutes->id], [
+                                    <?= Html::a('Edit', ['minutes/update', 'id' => $minute->id], [
                                         'class' => 'btn btn-warning btn-sm',
                                         'data-toggle' => 'tooltip',
                                         'title' => 'Edit this minute',
                                         'aria-label' => 'Edit minute'
                                     ]) ?>
-                                    <?= Html::a('Delete', ['minutes/delete', 'id' => $minutes->id], [
+                                    <?= Html::a('Delete', ['minutes/delete', 'id' => $minute->id], [
                                         'class' => 'btn btn-danger btn-sm',
                                         'data' => [
                                             'confirm' => 'Are you sure you want to delete this minute?',
@@ -74,6 +80,7 @@ use yii\helpers\Html;
                                 </div>
                             </td>
                         </tr>
+                        <?php endforeach; ?>
                     </tbody>
                 </table>
             </div>

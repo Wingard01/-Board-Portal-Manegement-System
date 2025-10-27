@@ -26,3 +26,4 @@ $this->title = 'Add Minutes for: ' . $meeting->title;
     <?php ActiveForm::end(); ?>
 
 </div>
+
