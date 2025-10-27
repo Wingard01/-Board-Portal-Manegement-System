@@ -1,41 +1,111 @@
 <?php
 use yii\helpers\Html;
-use yii\widgets\ActiveForm;
 
-/** @var yii\rbac\Permission $permission */
-
-$this->title = 'Update Permission: ' . $permission->name;
+$this->title = 'Update Permission: ' . $model->name;
 $this->params['breadcrumbs'][] = ['label' => 'Roles & Permissions', 'url' => ['index']];
 $this->params['breadcrumbs'][] = $this->title;
 ?>
 
-<div class="container-fluid py-5 min-vh-100">
-    <div class="row justify-content-center">
-        <div class="col-lg-6">
-            <div class="card shadow-sm border-0">
-                <div class="card-body p-4">
-                    <h3 class="fw-bold text-primary mb-3"><?= Html::encode($this->title) ?></h3>
+<!-- Inline CSS to match Board update styling -->
+<style>
+.double-line {
+    border: 0;
+    border-top: 2px solid #1a73e8;
+    height: 2px;
+    margin: 8px 0 20px;
+    position: relative;
+}
 
-                    <?php $form = ActiveForm::begin(); ?>
+.double-line::after {
+    content: '';
+    display: block;
+    width: 100%;
+    border-top: 2px solid #1a73e8;
+    position: absolute;
+    top: 3px;
+    left: 0;
+}
 
-                    <div class="mb-3">
-                        <label class="form-label fw-bold">Permission Name</label>
-                        <input type="text" name="name" value="<?= Html::encode($permission->name) ?>" class="form-control" required>
-                    </div>
+.form-header {
+    font-size: 0.9rem;
+    font-weight: 600;
+    color: rgb(10, 12, 14);
+    margin: 0;
+    padding-top: 5px;
+    display: flex;
+    align-items: center;
+    gap: 6px;
+}
 
-                    <div class="mb-3">
-                        <label class="form-label fw-bold">Description</label>
-                        <input type="text" name="description" value="<?= Html::encode($permission->description) ?>" class="form-control" required>
-                    </div>
+.form-header i {
+    color: rgb(10, 12, 14);
+    font-size: 1.1rem;
+}
 
-                    <div class="d-flex justify-content-end border-top pt-3 mt-4">
-                        <?= Html::a('Cancel', ['index'], ['class' => 'btn btn-secondary me-2']) ?>
-                        <?= Html::submitButton('Update Permission', ['class' => 'btn btn-primary']) ?>
-                    </div>
+.icon-circle {
+    background-color: #fff;
+    border: 2px solid #000;
+    border-radius: 50%;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    width: 15px;
+    height: 15px;
+}
 
-                    <?php ActiveForm::end(); ?>
-                </div>
-            </div>
+.icon-circle i {
+    color: #000;
+    font-size: 10px;
+}
+
+.form-control:not(textarea) {
+    height: 32px !important;
+    padding: 4px 8px !important;
+    font-size: 0.9rem;
+}
+
+textarea.form-control {
+    height: auto !important;
+    min-height: 100px;
+}
+
+.form-group.d-flex {
+    justify-content: flex-start;
+    gap: 8px;
+}
+
+.form-group.d-flex .btn {
+    width: 140px;
+    text-align: center;
+}
+
+::placeholder {
+    color: #6c757d !important;
+    opacity: 1 !important;
+}
+</style>
+
+<div class="permission-update">
+    <div class="card shadow-sm border-0">
+        <div class="card-body p-4">
+
+            <!-- Header with pencil icon -->
+            <h4 class="form-header">
+                <span class="icon-circle">
+                    <i class="fas fa-pen-to-square"></i>
+                </span>
+                <?= Html::encode($this->title) ?>
+            </h4>
+
+            <!-- Decorative double line -->
+            <hr class="double-line">
+
+            <!-- Render the form -->
+            <?= $this->render('_form', [
+                'model' => $model,
+                'buttonLabel' => 'Update Permission',
+            ]) ?>
+
         </div>
     </div>
 </div>

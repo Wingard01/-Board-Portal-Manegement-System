@@ -58,30 +58,40 @@ class BoardsController extends CompanyBaseController
 
 
     public function actionIndex()
-{
-    // If user is Super Admin → show all boards
-    if (Yii::$app->user->identity->isSuperAdmin()) {
-        $boards = \app\models\Boards::find()->all();
-    } 
-    else {
-        // For company admins → only show boards for their company
-        $companyId = Yii::$app->session->get('company_id');
-
-        if (!$companyId) {
-            Yii::$app->session->setFlash('error', 'No company associated with your account.');
-            return $this->redirect(['site/index']);
+    {
+        $query = null;
+    
+        if (Yii::$app->user->identity->isSuperAdmin()) {
+            // Superadmin sees all boards
+            $query = \app\models\Boards::find();
+        } else {
+            // Regular user → only their company boards
+            $companyId = Yii::$app->session->get('company_id');
+    
+            if (!$companyId) {
+                Yii::$app->session->setFlash('error', 'No company associated with your account.');
+                return $this->redirect(['site/index']);
+            }
+    
+            $query = \app\models\Boards::find()->where(['company_id' => $companyId]);
         }
-
-        $boards = \app\models\Boards::find()
-            ->where(['company_id' => $companyId])
-            ->all();
+    
+        // ✅ Convert query into data provider for GridView
+        $dataProvider = new \yii\data\ActiveDataProvider([
+            'query' => $query,
+            'pagination' => [
+                'pageSize' => 10,
+            ],
+            'sort' => [
+                'defaultOrder' => ['id' => SORT_DESC],
+            ],
+        ]);
+    
+        return $this->render('index', [
+            'dataProvider' => $dataProvider,
+        ]);
     }
-
-    return $this->render('index', [
-        'boards' => $boards,
-    ]);
-}
-
+    
    
    
     public function actionDelete($id)

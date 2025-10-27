@@ -156,10 +156,10 @@ function getDocumentTypeInfo($filename) {
 <div class="site-index">
     <div class="row" id="proBanner">
         <div class="col-12">
-            <span class="d-flex align-items-center purchase-popup">
-                <p class="mb-0">Welcome to <?= Html::encode($companyName) ?> - Board Portal System</p>
-                <i class="mdi mdi-close" id="bannerClose"></i>
-            </span>
+            <!-- <span class="d-flex align-items-center purchase-popup"> -->
+                <!-- <p class="mb-0">Welcome to < ?= Html::encode($companyName) ?> - Board Portal System</p> -->
+                <div id="bannerClose"></div>
+            <!-- </span> -->
         </div>
     </div>
     

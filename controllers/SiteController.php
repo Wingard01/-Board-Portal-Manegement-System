@@ -24,32 +24,32 @@ class SiteController extends Controller
     /**
      * {@inheritdoc}
      */
-      public function behaviors()
-{
-    return [
-        'access' => [
-            'class' => AccessControl::class,
-            'only' => ['logout', 'dashboard'], // protect these actions
-            'rules' => [
-                [
-                    'actions' => ['logout', 'dashboard'],
-                    'allow' => true,
-                    'roles' => ['@'], // only logged-in users
+    public function behaviors()
+    {
+        return [
+            'access' => [
+                'class' => AccessControl::class,
+                'only' => ['logout', 'dashboard'], // protect these actions
+                'rules' => [
+                    [
+                        'actions' => ['logout', 'dashboard'],
+                        'allow' => true,
+                        'roles' => ['@'], // only logged-in users
+                    ],
+                ],
+                'denyCallback' => function ($rule, $action) {
+                    // Redirect guests to the login page (site/index)
+                    return Yii::$app->response->redirect(['site/index']);
+                },
+            ],
+            'verbs' => [
+                'class' => VerbFilter::class,
+                'actions' => [
+                    'logout' => ['post'],
                 ],
             ],
-            'denyCallback' => function ($rule, $action) {
-                // Redirect guests to the login page (site/index)
-                return Yii::$app->response->redirect(['site/index']);
-            },
-        ],
-        'verbs' => [
-            'class' => VerbFilter::class,
-            'actions' => [
-                'logout' => ['post'],
-            ],
-        ],
-    ];
-}
+        ];
+    }
 
 
 
@@ -74,56 +74,40 @@ class SiteController extends Controller
      *
      * @return string
      */
-   public function actionIndex()
-    {
-        $this->layout = 'mainlog';
-        $model = new LoginForm();
+    public function actionIndex()
+{
+    $this->layout = 'mainlog';
+    $model = new LoginForm();
 
-        if ($model->load(Yii::$app->request->post())) {
-            \Yii::info('Login attempt for username: ' . $model->username, __METHOD__);
-            if ($model->login()) {
-                $user = $model->getUser();
-                \Yii::info('User found: ' . ($user ? 'id=' . $user->id . ', role_id=' . $user->role_id . ', company_id=' . ($user->company_id ?? 'null') : 'null'), __METHOD__);
-                
-                if ($user && $user->role_id == 1) {
-                    \Yii::info('Redirecting super admin to site/dashboard', __METHOD__);
-                    return $this->redirect(['site/dashboard']);
-                } else {
-                    // Prioritize user->company_id if available
-                    $companyId = $user->company_id ?? $model->company_id;
-                    if (!$companyId) {
-                        \Yii::error('No company_id available for regular user: ' . $model->username, __METHOD__);
-                        $model->addError('company_id', 'Company selection is required.');
-                        return $this->render('index', ['model' => $model]);
-                    }
-                    
-                    // Validate company exists
-                    $company = Company::findOne($companyId);
-                    if (!$company) {
-                        \Yii::error('Invalid company_id: ' . $companyId . ' for user: ' . $model->username, __METHOD__);
-                        $model->addError('company_id', 'Selected company does not exist.');
-                        return $this->render('index', ['model' => $model]);
-                    }
-                    
-                    // Ensure user is associated with the company
-                    if ($user->company_id && $user->company_id != $companyId) {
-                        \Yii::error('User company_id mismatch: user.company_id=' . $user->company_id . ', form.company_id=' . $model->company_id, __METHOD__);
-                        $model->addError('company_id', 'You are not associated with the selected company.');
-                        return $this->render('index', ['model' => $model]);
-                    }
-                    
-                    \Yii::info('Redirecting regular user to company/dashboard, company_id: ' . $companyId, __METHOD__);
-                    Yii::$app->session->set('company_id', $companyId);
-                    return $this->redirect(['company/dashboard', 'id' => $companyId]);
-                }
-            } else {
-                \Yii::info('Login failed: ' . json_encode($model->getErrors()), __METHOD__);
-            }
+    // If user is already logged in
+    if (!Yii::$app->user->isGuest) {
+        return $this->goHome();
+    }
+
+    if ($model->load(Yii::$app->request->post()) && $model->login()) {
+        $user = Yii::$app->user->identity;
+
+        // --- Set company in session ---
+        if ($user->company_id) {
+            Yii::$app->session->set('company_id', $user->company_id);
         }
 
-        $model->password = '';
-        return $this->render('index', ['model' => $model]);
+        // --- Redirect based on role ---
+        if (Yii::$app->user->can('superadmin')) {
+            Yii::info('Super Admin logged in, redirecting to site/dashboard', __METHOD__);
+            return $this->redirect(['site/dashboard']);
+        }
+
+        // Normal users → company dashboard
+        Yii::info("User logged in, redirecting to company/dashboard (company_id={$user->company_id})", __METHOD__);
+        return $this->redirect(['company/dashboard', 'id' => $user->company_id]);
     }
+
+    // Reset password for security
+    $model->password = '';
+    return $this->render('index', ['model' => $model]);
+}
+
 
     public function actionCheckSuperAdmin($username)
     {
@@ -132,43 +116,43 @@ class SiteController extends Controller
         \Yii::info('Check super admin for username: ' . $username . ', isSuperAdmin: ' . ($user && $user->role_id == 1 ? 'true' : 'false'), __METHOD__);
         return ['isSuperAdmin' => $user && $user->role_id == 1];
     }
-public function actionDashboard()
-{
-    $user = Yii::$app->user->identity;
-    $companyId = Yii::$app->session->get('company_id');
+    public function actionDashboard()
+    {
+        $user = Yii::$app->user->identity;
+        $companyId = Yii::$app->session->get('company_id');
 
-    // Default queries
-    $boards = $departments = $actionItems = [];
+        // Default queries
+        $boards = $departments = $actionItems = [];
 
-    if ($user->isGroupCeo()) {
-        if ($companyId) {
-            // GroupCEO viewing a specific company
+        if ($user->isGroupCeo()) {
+            if ($companyId) {
+                // GroupCEO viewing a specific company
+                $boards = Boards::find()->where(['company_id' => $companyId])->all();
+                $departments = Departments::find()->where(['company_id' => $companyId])->all();
+                $actionItems = ActionItems::find()->where(['company_id' => $companyId])->all();
+            } else {
+                // GroupCEO viewing group-wide dashboard (all companies)
+                $boards = Boards::find()->all();
+                $departments = Departments::find()->all();
+                $actionItems = ActionItems::find()->all();
+                $companyId = null; // indicate group view
+            }
+        } else {
+            // All other users: filter by their company_id
+            $companyId = $companyId ?? $user->company_id;
             $boards = Boards::find()->where(['company_id' => $companyId])->all();
             $departments = Departments::find()->where(['company_id' => $companyId])->all();
             $actionItems = ActionItems::find()->where(['company_id' => $companyId])->all();
-        } else {
-            // GroupCEO viewing group-wide dashboard (all companies)
-            $boards = Boards::find()->all();
-            $departments = Departments::find()->all();
-            $actionItems = ActionItems::find()->all();
-            $companyId = null; // indicate group view
         }
-    } else {
-        // All other users: filter by their company_id
-        $companyId = $companyId ?? $user->company_id;
-        $boards = Boards::find()->where(['company_id' => $companyId])->all();
-        $departments = Departments::find()->where(['company_id' => $companyId])->all();
-        $actionItems = ActionItems::find()->where(['company_id' => $companyId])->all();
-    }
 
-    return $this->render('dashboard', [
-        'boards' => $boards,
-        'departments' => $departments,
-        'actionItems' => $actionItems,
-        'companyId' => $companyId,
-        'userRole' => $user->role_name,
-    ]);
-}
+        return $this->render('dashboard', [
+            'boards' => $boards,
+            'departments' => $departments,
+            'actionItems' => $actionItems,
+            'companyId' => $companyId,
+            'userRole' => $user->role_name,
+        ]);
+    }
 
 
     /**
@@ -177,78 +161,56 @@ public function actionDashboard()
      * @return Response|string
      */
     public function actionLogin()
-{
-    $this->layout = 'mainlog';
-
-    if (!Yii::$app->user->isGuest) {
-        return $this->goHome();
+    {
+        $this->layout = 'mainlog';
+    
+        if (!Yii::$app->user->isGuest) {
+            return $this->goHome();
+        }
+    
+        $model = new LoginForm();
+    
+        if ($model->load(Yii::$app->request->post()) && $model->login()) {
+            $user = Yii::$app->user->identity;
+    
+            // --- Set company in session ---
+            if ($user->company_id) {
+                Yii::$app->session->set('company_id', $user->company_id);
+            }
+    
+            // --- Redirect based on role (no hardcoding) ---
+            if (Yii::$app->user->can('superadmin')) {
+                return $this->redirect(['site/dashboard']);
+            }
+    
+            // Normal users → company dashboard
+            return $this->redirect(['company/dashboard', 'id' => $user->company_id]);
+        }
+    
+        $model->password = '';
+        return $this->render('login', ['model' => $model]);
     }
+    
 
-    $model = new LoginForm();
-
-    if ($model->load(Yii::$app->request->post()) && $model->login()) {
-
+    public function actionSelectCompany()
+    {
+        if (Yii::$app->user->isGuest) {
+            return $this->redirect(['site/index']);
+        }
+    
         $user = Yii::$app->user->identity;
-
-        // If user has multiple companies
-        $companies = $user->getCompanies()->all(); // assumes you have a getCompanies() relation
-        if (count($companies) > 1) {
-            // redirect to company selection page
-            return $this->redirect(['site/select-company']);
+    
+        // If user already has a company, redirect straight to its dashboard
+        if ($user->company_id) {
+            Yii::$app->session->set('company_id', $user->company_id);
+            return $this->redirect(['company/dashboard', 'id' => $user->company_id]);
         }
-
-        // Single company: set company in session
-        $companyId = $user->company_id ?? ($companies[0]->id ?? null);
-        Yii::$app->session->set('company_id', $companyId);
-
-        // Redirect to dashboard
-        return $this->redirect(['site/dashboard']);
+    
+        // If no company assigned, show an error or message
+        Yii::$app->session->setFlash('error', 'No company assigned to your account.');
+        return $this->redirect(['site/index']);
     }
-
-    $model->password = '';
-
-    return $this->render('login', [
-        'model' => $model,
-    ]);
-}
-
-
-public function actionSelectCompany()
-{
-    if (Yii::$app->user->isGuest) {
-        return $this->redirect(['site/login']);
-    }
-
-    $user = Yii::$app->user->identity;
-
-    // Only GroupCEO can switch companies
-    if (!$user->isGroupCeo()) {
-        // Non-GroupCEO users are redirected to their company dashboard
-        $companyId = $user->company_id;
-        Yii::$app->session->set('company_id', $companyId);
-        return $this->redirect(['site/dashboard']);
-    }
-
-    // Get all companies for GroupCEO
-    $companies = \app\models\Company::find()->all();
-
-    // If form is submitted
-    if ($companyId = Yii::$app->request->post('company_id')) {
-        Yii::$app->session->set('company_id', $companyId);
-
-        // If companyId is null, redirect to group-level dashboard
-        if ($companyId == 0) {
-            return $this->redirect(['site/group-dashboard']);
-        }
-
-        return $this->redirect(['site/dashboard']);
-    }
-
-    return $this->render('select-company', [
-        'companies' => $companies,
-    ]);
-}
-
+    
 
     /**
      * Logout action.
@@ -297,13 +259,15 @@ public function actionSelectCompany()
         // Process form submission
         if ($model->load(Yii::$app->request->post()) && $model->validate()) {
             if ($model->sendEmail()) {
-                Yii::$app->session->setFlash('success',
+                Yii::$app->session->setFlash(
+                    'success',
                     'Check your email for further instructions. If you don\'t receive an email, please check your spam folder.'
                 );
                 // Redirect to reset password page after successful email send
                 return $this->redirect(['site/reset-password']);
             } else {
-                Yii::$app->session->setFlash('error',
+                Yii::$app->session->setFlash(
+                    'error',
                     'Sorry, we are unable to reset the password for that email address. Make sure it is registered.'
                 );
             }
@@ -313,7 +277,7 @@ public function actionSelectCompany()
             'model' => $model,
         ]);
     }
-          
+
     /**
      * Reset password (using token)
      */
@@ -332,10 +296,10 @@ public function actionSelectCompany()
         // If token is provided, validate it and proceed with password reset
         try {
             $model = new ResetPasswordForm($token);
-            
+
             Yii::info("Password reset initiated for token: " . $token);
             Yii::info("User found: " . ($model->user ? $model->user->username : 'NONE'));
-            
+
         } catch (\InvalidArgumentException $e) {
             Yii::$app->session->setFlash('error', $e->getMessage());
             return $this->redirect(['site/request-password-reset']);
@@ -343,30 +307,33 @@ public function actionSelectCompany()
 
         if ($model->load(Yii::$app->request->post()) && $model->validate()) {
             Yii::info("Form loaded and validated, proceeding with password reset");
-            
+
             if ($model->resetPassword()) {
                 Yii::info("Password reset completed successfully");
-                
+
                 // FINAL VERIFICATION: Test login with new password
                 $testUser = User::findOne($model->user->id);
                 $finalTest = $testUser->validatePassword($model->password);
-                
+
                 Yii::info("Final password verification: " . ($finalTest ? 'SUCCESS - Ready for login' : 'FAILED - Login will not work'));
-                
+
                 if ($finalTest) {
-                    Yii::$app->session->setFlash('success', 
+                    Yii::$app->session->setFlash(
+                        'success',
                         'Password successfully changed. You can now login with your new password.'
                     );
                 } else {
-                    Yii::$app->session->setFlash('error', 
+                    Yii::$app->session->setFlash(
+                        'error',
                         'Password was reset but there may be an issue. Please try logging in, or reset your password again if needed.'
                     );
                 }
-                
+
                 return $this->redirect(['site/login']);
             } else {
                 Yii::error("Password reset failed in controller");
-                Yii::$app->session->setFlash('error', 
+                Yii::$app->session->setFlash(
+                    'error',
                     'Sorry, we were unable to reset your password. Please try again.'
                 );
             }

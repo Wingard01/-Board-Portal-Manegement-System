@@ -7,147 +7,186 @@ use yii\grid\GridView;
 
 $this->title = 'All Users';
 $this->params['breadcrumbs'][] = $this->title;
+
+$css = <<<CSS
+.users-index h4 {
+    font-size: 0.95rem;
+    font-weight: 600;
+    color: rgb(10, 12, 14);
+    margin: 0;
+    padding-top: 5px;
+    display: flex;
+    align-items: center;
+    gap: 6px;
+}
+.users-index .fa-user {
+    color: rgb(10, 12, 14);
+    font-size: 0.8rem;
+}
+.users-index .float-right .btn {
+    margin-top: -2px;
+}
+
+/* Add button color */
+.users-index .btn.btn-primary {
+    background-color: #1a73e8 !important;
+    border-color: #1a73e8 !important;
+}
+.users-index .btn.btn-primary:hover {
+    background-color: #155ab6 !important;
+    border-color: #155ab6 !important;
+}
+
+/* Action icons */
+.users-index .action-icon {
+    color: #1a73e8;
+    font-size: 1.1rem;
+    padding: 0 6px;
+    text-decoration: none;
+    transition: color 0.2s ease;
+}
+.users-index .action-icon:hover {
+    color: #0c47a1;
+}
+
+/* Compact action icons */
+.action-icon {
+    color: #1a73e8 !important;
+    font-size: 12px !important;
+    margin: 0 2px !important;
+    padding: 0 !important;
+    line-height: 1 !important;
+    display: inline-block;
+}
+.action-icon:hover {
+    color: #155ab6 !important;
+}
+
+.th-flex {
+    display: flex;
+    align-items: center;
+    gap: 4px;
+}
+
+th .th-flex i {
+    margin: 0;
+    padding: 0;
+}
+
+td {
+    padding-left: 1.35rem !important;
+}
+
+/* Add User button style */
+.users-index .btn.btn-primary {
+    font-size: 0.90rem !important;
+    font-weight: 600 !important;
+    padding: 6px 14px !important;
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+}
+CSS;
+
+$this->registerCss($css);
 ?>
 
-<div class="container-fluid py-5 min-vh-100">
-    <div class="row justify-content-center">
-        <div class="col-12">
-            <h3 class="fw-bold text-primary mb-4"><?= Html::encode($this->title) ?></h3>
+<div class="users-index">
 
-            <div class="mb-3">
-                <?= Html::a('<i class="bi bi-person-plus-fill me-2 text-secondary"></i> Add New User', ['add-user'], [
-                    'class' => 'btn btn-primary',
-                    'encode' => false
-                ]) ?>
+    <div class="row mb-0">
+        <div class="col">
+            <h4><i class="fa fa-user"></i>&nbsp;<?= Html::encode($this->title) ?></h4>
+        </div>
+        <div class="col">
+            <div class="float-right">
+                <?= Html::a('<i class="fa fa-plus"></i>&nbsp;&nbsp;Add User', ['add-user'], ['class' => 'aclink btn btn-primary']) ?>
             </div>
-
-            <?= GridView::widget([
-                'dataProvider' => $dataProvider,
-                'tableOptions' => ['class' => 'table table-striped table-bordered align-middle'],
-                'columns' => [
-                    ['class' => 'yii\grid\SerialColumn'],
-
-                    'username',
-                    'email',
-                    
-                    // Company Column for Super Admin
-                    [
-                        'attribute' => 'company_id',
-                        'label' => 'Company',
-                        'value' => function($model) {
-                            return $model->company ? Html::encode($model->company->name) : '-';
-                        },
-                        'contentOptions' => ['class' => 'text-center'],
-                    ],
-
-                    // Role Column
-                    [
-                        'label' => 'Role',
-                        'value' => function ($model) {
-                            $roles = Yii::$app->authManager->getRolesByUser($model->id);
-                            if (!empty($roles)) {
-                                return implode(', ', array_keys($roles));
-                            }
-                            return 'Not assigned';
-                        },
-                        'contentOptions' => ['class' => 'text-center text-secondary fw-semibold'],
-                    ],
-                    
-                    // Created At Column
-                    [
-                        'attribute' => 'created_at',
-                        'label' => 'Created',
-                        'format' => ['datetime', 'php:Y-m-d H:i:s'],
-                        'contentOptions' => ['class' => 'text-center'],
-                    ],
-
-                    [
-                        'class' => 'yii\grid\ActionColumn',
-                        'template' => '{view} {update} {delete} {assign-role}',
-                        'header' => 'Actions',
-                        'headerOptions' => ['class' => 'text-center', 'style' => 'width: 180px;'],
-                        'contentOptions' => ['class' => 'text-center'],
-                        'buttons' => [
-                            'view' => function($url, $model) {
-                                return Html::a(
-                                    '<i class="mdi mdi-eye"></i>', 
-                                    $url, 
-                                    [
-                                        'class' => 'btn btn-sm btn-info',
-                                        'title' => 'View Details',
-                                        'data-toggle' => 'tooltip'
-                                    ]
-                                );
-                            },
-                            'update' => function ($url, $model) {
-                                return Html::a(
-                                    '<i class="mdi mdi-pencil"></i>',
-                                    $url,
-                                    [
-                                        'class' => 'btn btn-sm btn-warning',
-                                        'title' => 'Edit User',
-                                        'data-toggle' => 'tooltip'
-                                    ]
-                                );
-                            },
-                            'delete' => function($url, $model) {
-                                return Html::a(
-                                    '<i class="mdi mdi-delete"></i>', 
-                                    $url, 
-                                    [
-                                        'class' => 'btn btn-sm btn-danger',
-                                        'title' => 'Delete User',
-                                        'data-toggle' => 'tooltip',
-                                        'data' => [
-                                            'confirm' => 'Are you sure you want to delete this user?',
-                                            'method' => 'post',
-                                        ],
-                                    ]
-                                );
-                            },
-                            'assign-role' => function($url, $model) {
-                                return Html::a(
-                                    '<i class="mdi mdi-account-convert"></i>', 
-                                    ['assign-role', 'id' => $model->id], 
-                                    [
-                                        'class' => 'btn btn-sm btn-secondary',
-                                        'title' => 'Assign Role',
-                                        'data-toggle' => 'tooltip'
-                                    ]
-                                );
-                            },
-                        ],
-                    ],
-                ],
-            ]); ?>
         </div>
     </div>
+
+    <div class="table table-responsive mt-3">
+        <?= GridView::widget([
+            'dataProvider' => $dataProvider,
+            'layout' => "{items}\n{pager}",
+            'tableOptions' => ['class' => 'table table-striped'],
+            'columns' => [
+                ['class' => 'yii\grid\SerialColumn'],
+
+                [
+                    'attribute' => 'username',
+                    'header' => '<i class="fas fa-user"></i> Username',
+                    'headerOptions' => ['style' => 'text-align:left;'],
+                ],
+                [
+                    'attribute' => 'email',
+                    'header' => '<i class="fas fa-envelope"></i> Email',
+                    'format' => 'raw',
+                    'value' => function($model) {
+                        return $model->email ? Html::encode($model->email) : '<span class="text-muted">N/A</span>';
+                    },
+                    'headerOptions' => ['style' => 'text-align:left;'],
+                ],
+                [
+                    'attribute' => 'company_id',
+                    'header' => '<i class="fas fa-building"></i> Company',
+                    'value' => function($model) {
+                        return $model->company ? Html::encode($model->company->name) : '-';
+                    },
+                    'headerOptions' => ['style' => 'text-align:left;'],
+                ],
+                [
+                    'label' => '<i class="fas fa-user-shield"></i> Role',
+                    'format' => 'raw',
+                    'value' => function ($model) {
+                        $roles = Yii::$app->authManager->getRolesByUser($model->id);
+                        return !empty($roles) ? implode(', ', array_keys($roles)) : 'Not assigned';
+                    },
+                    'headerOptions' => ['style' => 'text-align:left;'],
+                ],
+                [
+                    'attribute' => 'created_at',
+                    'label' => '<i class="fas fa-calendar-alt"></i> Created',
+                    'format' => ['datetime', 'php:Y-m-d H:i:s'],
+                    'headerOptions' => ['style' => 'text-align:left;'],
+                ],
+                [
+                    'class' => 'yii\grid\ActionColumn',
+                    'template' => '{view} {update} {delete} {assign-role}',
+                    'header' => '<i class="fas fa-cog"></i> Actions',
+                    'headerOptions' => ['style' => 'text-align:left;'],
+                    'buttons' => [
+                        'view' => function($url, $model) {
+                            return Html::a('<i class="fas fa-eye"></i>', ['view', 'id' => $model->id], [
+                                'title' => 'View',
+                                'class' => 'action-icon',
+                            ]);
+                        },
+                        'update' => function($url, $model) {
+                            return Html::a('<i class="fas fa-edit"></i>', ['update', 'id' => $model->id], [
+                                'title' => 'Update',
+                                'class' => 'action-icon',
+                            ]);
+                        },
+                        'delete' => function($url, $model) {
+                            return Html::a('<i class="fas fa-trash"></i>', ['delete', 'id' => $model->id], [
+                                'title' => 'Delete',
+                                'class' => 'action-icon',
+                                'data' => [
+                                    'confirm' => 'Are you sure you want to delete this user?',
+                                    'method' => 'post',
+                                ],
+                            ]);
+                        },
+                        'assign-role' => function($url, $model) {
+                            return Html::a('<i class="fas fa-user-cog"></i>', ['assign-role', 'id' => $model->id], [
+                                'title' => 'Assign Role',
+                                'class' => 'action-icon',
+                            ]);
+                        },
+                    ],
+                ],
+            ],
+        ]); ?>
+    </div>
+
 </div>
-
-<!-- Add tooltip initialization script -->
-<script>
-document.addEventListener('DOMContentLoaded', function() {
-    var tooltipTriggerList = [].slice.call(document.querySelectorAll('[data-toggle="tooltip"]'));
-    var tooltipList = tooltipTriggerList.map(function (tooltipTriggerEl) {
-        return new bootstrap.Tooltip(tooltipTriggerEl);
-    });
-});
-</script>
-
-<style>
-.btn-sm {
-    margin: 2px;
-    padding: 0.25rem 0.5rem;
-    border-radius: 0.375rem;
-}
-
-.table .btn-group .btn {
-    margin: 0 2px;
-}
-
-/* Ensure consistent icon sizes */
-.mdi {
-    font-size: 1.1rem;
-    vertical-align: middle;
-}
-</style>

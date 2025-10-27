@@ -1,131 +1,164 @@
 <?php
-use app\models\Boards;
 use yii\helpers\Html;
+use yii\grid\GridView;
+use app\models\Boards;
+use Yii;
 use yii\helpers\Url;
 
-// Get the logged-in user's company ID
-$companyId = Yii::$app->user->identity->company_id;
-
-// Check if a board already exists for this company
-$boardExists = Boards::find()->where(['company_id' => $companyId])->exists();
-
 $this->title = 'Boards';
+$this->params['breadcrumbs'][] = $this->title;
+
+$css = <<<CSS
+.board-index h4 {
+    font-size: 0.95rem;
+    font-weight: 600;
+    color: rgb(10, 12, 14);
+    margin: 0;
+    padding-top: 5px;
+    display: flex;
+    align-items: center;
+    gap: 6px;
+}
+.board-index .fa-chess-board {
+    color: rgb(10, 12, 14);
+    font-size: 0.8rem;
+}
+.board-index .float-right .btn {
+    margin-top: -2px;
+}
+
+/* Add Board button styling */
+.board-index .btn.btn-primary {
+    background-color: #1a73e8 !important;
+    border-color: #1a73e8 !important;
+    font-size: 0.90rem !important;
+    font-weight: 600 !important;
+    padding: 6px 14px !important;
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+}
+.board-index .btn.btn-primary:hover {
+    background-color: #155ab6 !important;
+    border-color: #155ab6 !important;
+}
+
+/* Action icons */
+.board-index .action-icon {
+    color: #1a73e8 !important;
+    font-size: 12px !important;
+    margin: 0 2px !important;
+    padding: 0 !important;
+    line-height: 1 !important;
+    display: inline-block;
+    transition: color 0.2s ease;
+}
+.board-index .action-icon:hover {
+    color: #155ab6 !important;
+}
+
+/* Align header icons properly */
+.th-flex {
+    display: flex;
+    align-items: center;
+    gap: 4px;
+}
+th .th-flex i {
+    margin: 0;
+    padding: 0;
+}
+
+td {
+    padding-left: 1.35rem !important;
+}
+CSS;
+$this->registerCss($css);
 ?>
 
-<div class="container-fluid py-5">
-    <div class="row justify-content-center">
-        <div class="col-12">
-            <div class="card shadow-sm border-0">
-                <div class="card-body p-4">
-                    <h3 class="fw-bold text-primary mb-3"><i class="fas fa-chess-board"></i>
-                        <?= Html::encode($this->title) ?></h3>
+<div class="board-index">
 
-                    <div class="mb-4 d-flex justify-content-between align-items-center">
-                        <!-- Existing Add Board logic (unchanged) -->
-                        <div>
-                            <?php
-                            $companyId = Yii::$app->user->identity->company_id;
-                            $boardExists = Boards::find()->where(['company_id' => $companyId])->exists();
-                            ?>
+    <div class="row mb-0">
+        <div class="col">
+            <h4><i class="fa fa-chess-board"></i>&nbsp;<?= Html::encode($this->title) ?></h4>
+        </div>
+        <div class="col">
+            <div class="float-right">
+                <?php
+                $companyId = Yii::$app->user->identity->company_id;
+                $boardExists = Boards::find()->where(['company_id' => $companyId])->exists();
+                ?>
 
-                            <?php if (Yii::$app->user->identity->isSuperAdmin()): ?>
-                                <a href="<?= Url::to(['boards/add']) ?>" class="btn btn-primary">
-                                    <i class="fas fa-plus-circle"></i> Add Board
-                                </a>
-                            <?php else: ?>
-                                <?php if (!$boardExists): ?>
-                                    <a href="<?= Url::to(['boards/add']) ?>" class="btn btn-primary">
-                                        <i class="fas fa-plus-circle"></i> Add Board
-                                    </a>
-                                <?php else: ?>
-                                    <div class="alert alert-warning mt-2 mb-0">
-                                        You already have a board created. Please delete it before adding a new one.
-                                    </div>
-                                <?php endif; ?>
-                            <?php endif; ?>
+                <?php if (Yii::$app->user->identity->isSuperAdmin()): ?>
+                    <?= Html::a('<i class="fa fa-plus"></i>&nbsp;&nbsp;Add Board', ['add'], ['class' => 'btn btn-primary']) ?>
+                <?php else: ?>
+                    <?php if (!$boardExists): ?>
+                        <?= Html::a('<i class="fa fa-plus"></i>&nbsp;&nbsp;Add Board', ['add'], ['class' => 'btn btn-primary']) ?>
+                    <?php else: ?>
+                        <div class="alert alert-warning mb-0 py-1 px-2" style="font-size: 0.85rem;">
+                            You already have a board created.
                         </div>
+                    <?php endif; ?>
+                <?php endif; ?>
+            </div>
+        </div>
+    </div>
 
-                        <!-- New Add Board Member button -->
-                        <div>
-                            <?php if (Yii::$app->user->can('board-member.create')): ?>
-                                <a href="<?= Url::to(['board-members/add']) ?>" class="btn btn-success">
-                                    <i class="fas fa-plus-circle"></i> Add Board Member
-                                </a>
-                            <?php endif; ?>
-                        </div>
-                    </div>
+    <div class="table table-responsive mt-0">
+        <?= GridView::widget([
+            'dataProvider' => $dataProvider,
+            'layout' => "{items}\n{pager}",
+            'tableOptions' => ['class' => 'table table-striped'],
+            'columns' => [
+                ['class' => 'yii\grid\SerialColumn'],
+                [
+                    'attribute' => 'company.name',
+                    'header' => '<div class="th-flex"><i class="fas fa-building"></i> Company</div>',
+                    'headerOptions' => ['style' => 'text-align:left;'],
+                    'value' => function ($model) {
+                        return $model->company ? Html::encode($model->company->name) : 'N/A';
+                    },
+                ],
+                [
+                    'attribute' => 'name',
+                    'header' => '<div class="th-flex"><i class="fas fa-chess-board"></i> Board Name</div>',
+                    'headerOptions' => ['style' => 'text-align:left;'],
+                ],
+                [
+                    'attribute' => 'description',
+                    'header' => '<div class="th-flex"><i class="fas fa-align-left"></i> Description</div>',
+                    'headerOptions' => ['style' => 'text-align:left;'],
+                ],
+                [
+                    'attribute' => 'created_at',
+                    'header' => '<div class="th-flex"><i class="fas fa-calendar-alt"></i> Created At</div>',
+                    'headerOptions' => ['style' => 'text-align:left;'],
+                ],
+                [
+                    'class' => 'yii\grid\ActionColumn',
+                    'template' => '{update} {delete}',
+                    'buttons' => [
+                        'update' => function ($url, $model) {
+                            return Html::a('<i class="fas fa-edit"></i>', ['edit', 'id' => $model->id], [
+                                'title' => 'Edit',
+                                'class' => 'action-icon',
+                            ]);
+                        },
+                        'delete' => function ($url, $model) {
+                            return Html::a('<i class="fas fa-trash"></i>', ['delete', 'id' => $model->id], [
+                                'title' => 'Delete',
+                                'class' => 'action-icon',
+                                'data' => [
+                                    'confirm' => 'Are you sure you want to delete this board?',
+                                    'method' => 'post',
+                                ],
+                            ]);
+                        },
+                    ],
+                    'header' => '<div class="th-flex"><i class="fas fa-cog"></i> Actions</div>',
+                    'headerOptions' => ['style' => 'text-align:left;'],
+                ],
+            ],
+        ]); ?>
+    </div>
 
-
-
-                    <div class="table-responsive">
-                        <table class="table table-striped table-bordered table-hover">
-                            <thead>
-                                <tr>
-                                    <th>#</th>
-                                    <th><i class="fas fa-building"></i> Company</th>
-                                    <th><i class="fas fa-chess-board"></i> Board Name</th>
-                                    <th><i class="fas fa-align-left"></i> Description</th>
-                                    <th><i class="fas fa-calendar-alt"></i> Created At</th>
-                                    <th><i class="fas fa-cog"></i> Actions</th>
-                                </tr>
-                            </thead>
-                            <tbody>
-                                <?php foreach ($boards as $index => $board): ?>
-                                    <tr>
-                                        <td><?= $index + 1 ?></td>
-                                        <td><?= Html::encode($board->company ? $board->company->name : 'N/A') ?></td>
-                                        <td><?= Html::encode($board->name) ?></td>
-                                        <td><?= Html::encode($board->description) ?></td>
-                                        <td><?= Html::encode($board->created_at) ?></td>
-                                        <td class="action-buttons">
-                                            <a href="<?= Url::to(['boards/edit', 'id' => $board->id]) ?>"
-                                                class="btn btn-primary btn-sm me-1" title="Edit">
-                                                <i class="fas fa-edit"></i>
-                                            </a>
-                                            <a href="<?= Url::to(['boards/delete', 'id' => $board->id]) ?>"
-                                                class="btn btn-danger btn-sm"
-                                                onclick="return confirm('Are you sure you want to delete this board?')"
-                                                title="Delete">
-                                                <i class="fas fa-trash-alt"></i>
-                                            </a>
-                                        </td>
-                                    </tr>
-                                <?php endforeach; ?>
-                            </tbody>
-                        </table>
-                    </div> <!-- /.table-responsive -->
-                </div> <!-- /.card-body -->
-            </div> <!-- /.card -->
-        </div> <!-- /.col-12 -->
-    </div> <!-- /.row -->
-</div> <!-- /.container-fluid -->
-
-<style>
-    .table th,
-    .table td {
-        vertical-align: middle;
-    }
-
-    /* Same blue as Companies page */
-    .table thead {
-        background-color: #3b82f6;
-        /* Tailwind Blue-500 */
-        color: #ffffff;
-    }
-
-    .table-hover tbody tr:hover {
-        background-color: #eff6ff;
-    }
-
-    .action-buttons .btn {
-        display: inline-flex;
-        align-items: center;
-        gap: 0.3rem;
-    }
-
-    .btn-sm {
-        padding: 0.35rem 0.65rem;
-        font-size: 0.875rem;
-        border-radius: 6px;
-    }
-</style>
+</div>
