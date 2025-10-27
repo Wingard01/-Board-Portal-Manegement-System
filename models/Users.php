@@ -67,6 +67,10 @@ class Users extends \yii\db\ActiveRecord
         ];
 
     }
+    public function getFullName()
+{
+    return trim($this->first_name . ' ' . $this->last_name);
+}
 
     public function attributeLabels()
     {

@@ -147,11 +147,11 @@ $this->params['breadcrumbs'][] = $this->title;
                     ],
                 ]) ?>
                 <?= Html::a('<i class="fas fa-calendar-alt"></i> Sync Calendar', ['sync-to-calendar', 'id' => $model->id], ['class' => 'btn btn-info']) ?>
-                <button type="button" id="send-invitations-btn" class="btn btn-success">
+                <!-- <button type="button" id="send-invitations-btn" class="btn btn-success">
                     <i class="fas fa-envelope"></i> Send Invitations
                     <span id="invitation-spinner" class="spinner-border spinner-border-sm d-none" role="status"></span>
-                </button>
-                <?= Html::a('<i class="fas fa-bell"></i> Custom Notification', ['send-custom-notification', 'id' => $model->id], ['class' => 'btn btn-warning']) ?>
+                </button> -->
+                <!--?= Html::a('<i class="fas fa-bell"></i> Custom Notification', ['send-custom-notification', 'id' => $model->id], ['class' => 'btn btn-warning']) ?-->
             </div>
         </div>
 

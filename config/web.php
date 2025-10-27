@@ -39,6 +39,10 @@ $config = [
                 'meetings/send-notification/<id:\d+>' => 'meetings/send-notification',
                 'meetings/download-ics/<id:\d+>' => 'meetings/download-ics',
 
+                // Reports routes
+                'reports' => 'reports/index',
+                'reports/<action:\w+>' => 'reports/<action>',
+
                 // Google Calendar Routes
                 'google-calendar/auth' => 'google-calendar/auth',
                 'google-calendar/callback' => 'google-calendar/callback',
@@ -93,6 +97,11 @@ $config = [
             'class' => 'app\components\Mailer',
         ],
 
+        // 🟦 PDF Generator
+        'pdf' => [
+            'class' => 'app\components\PdfComponent',
+        ],
+
         // 🟦 Logging
         'log' => [
             'traceLevel' => YII_DEBUG ? 3 : 0,
@@ -114,7 +123,13 @@ $config = [
     ],
 
     /** ==================== PARAMS ==================== **/
-    'params' => $params,
+    'params' => array_merge($params, [
+        'reportSettings' => [
+            'defaultYear' => date('Y'),
+            'pageSize' => 50,
+            'exportFormats' => ['pdf', 'excel'],
+        ],
+    ]),
 ];
 
 /** ==================== DEVELOPMENT TOOLS ==================== **/
