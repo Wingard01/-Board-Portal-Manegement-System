@@ -97,9 +97,9 @@ $canManageCompanyData = $companyId; // Both super admin and regular users if the
 }
 
 .sidebar .nav .nav-item .nav-link:hover {
-    background-color: #0033cc !important;
+    background: rgba(255, 255, 255, 0.15) !important;
     border-radius: 6px;
-    transition: background-color 0.3s ease;
+    transition: background 0.3s ease;
 }
 
 .company-info {
@@ -126,9 +126,9 @@ $canManageCompanyData = $companyId; // Both super admin and regular users if the
 }
 </style>
 
-<nav class="sidebar sidebar-offcanvas" id="sidebar" style="background: #01177cff;">
+<nav class="sidebar sidebar-offcanvas" id="sidebar" style="background: #1a73e8;">    
     <ul class="nav">
-        <li class="nav-item nav-category">Board System Portal</li>
+        <!-- <li class="nav-item nav-category">Board System Portal</li> -->
         
         <!-- Company Information Display -->
         <?php if (!$user->isGuest && $companyName): ?>

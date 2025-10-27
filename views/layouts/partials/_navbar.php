@@ -1,13 +1,30 @@
 <?php
 use yii\helpers\Url;
 ?>
+
+<style>
+
+.navbar .brand-logo {
+  background: linear-gradient(135deg, rgb(26,115,232) 100%, rgb(13,71,161) 50%) !important;
+}
+
+.navbar-brand-wrapper {
+    background: linear-gradient(135deg, rgb(26,115,232) 100%, rgb(13,71,161) 50%) !important;
+}
+
+.navbar .brand-logo-mini {
+  background: linear-gradient(135deg, rgb(26,115,232) 100%, rgb(13,71,161) 50%) !important;
+}
+
+</style>
+
 <nav class="navbar default-layout-navbar col-lg-12 col-12 p-0 fixed-top d-flex flex-row">
-    <div class="text-center navbar-brand-wrapper d-flex align-items-center justify-content-center" style="background: #01177cff;">
+    <div class="text-center navbar-brand-wrapper d-flex align-items-center justify-content-center">
         <!-- Full-size logo for desktop -->
         <a class="navbar-brand brand-logo" href="<?= Url::to(['/site/dashboard']) ?>">
-            <img src="<?= Yii::getAlias('@web') ?>/images/logo.png"
+            <img src="<?= Yii::getAlias('@web/web') ?>/images/logo.png"
                  alt="Service Cops Logo"
-                 class="img-fluid"
+                 class=""
                  style="height: 45px; width: auto;" />
         </a>
 
@@ -15,7 +32,7 @@ use yii\helpers\Url;
         <a class="navbar-brand brand-logo-mini" href="<?= Url::to(['/site/index']) ?>">
             <img src="<?= Yii::getAlias('@web') ?>/images/logo-mini.png"
                  alt="Service Cops Mini Logo"
-                 class="img-fluid"
+                 class=""
                  style="height: 35px; width: auto;" />
         </a>
     </div>

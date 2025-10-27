@@ -1,60 +1,125 @@
 <?php
-
 use yii\helpers\Html;
-use yii\widgets\ActiveForm;
-use app\models\Company;
-use app\models\Departments;
-use app\models\BoardMembers;
 
 /* @var $this yii\web\View */
 /* @var $model app\models\PlanningTools */
-/* @var $form yii\widgets\ActiveForm */
 
-$this->title = 'Update Planning Tool: ' . $model->title;
-$this->params['breadcrumbs'][] = ['label' => 'Planning Tools', 'url' => ['index']];
-$this->params['breadcrumbs'][] = 'Update';
+$this->title = 'Update Planning Tool';
+$this->params['breadcrumbs'][] = ['label' => 'All Planning Tools', 'url' => ['all-tools']];
+$this->params['breadcrumbs'][] = $this->title;
 ?>
 
-<div class="planning-tools-update container-fluid py-4">
-    <h1><?= Html::encode($this->title) ?></h1>
+<!-- Inline CSS for double line and form header -->
+<style>
+    .double-line {
+        border: 0;
+        border-top: 2px solid #1a73e8;
+        height: 2px;
+        margin: 8px 0 20px;
+        position: relative;
+    }
 
-    <div class="card shadow-sm p-4">
-        <?php $form = ActiveForm::begin(); ?>
+    .double-line::after {
+        content: '';
+        display: block;
+        width: 100%;
+        border-top: 2px solid #1a73e8;
+        position: absolute;
+        top: 3px;
+        left: 0;
+    }
 
-        <?= $form->field($model, 'title')->textInput(['maxlength' => true]) ?>
+    .form-header {
+        font-size: 0.9rem;
+        font-weight: 600;
+        color: rgb(10, 12, 14);
+        margin: 0;
+        padding-top: 5px;
+        display: flex;
+        align-items: center;
+        gap: 6px;
+    }
 
-        <?= $form->field($model, 'description')->textarea(['rows' => 4]) ?>
+    .form-header i {
+        color: rgb(10, 12, 14);
+        font-size: 1.1rem;
+    }
 
-        <?= $form->field($model, 'company_id')->dropDownList(
-            Company::find()->select(['name', 'id'])->indexBy('id')->column(),
-            ['prompt' => 'Select Company']
-        ) ?>
+    /* Circle behind the icon */
+    .icon-circle {
+        background-color: #fff;
+        border: 2px solid #000;
+        border-radius: 50%;
+        display: inline-flex;
+        align-items: center;
+        justify-content: center;
+        width: 15px;
+        height: 15px;
+    }
 
-        <?= $form->field($model, 'department_id')->dropDownList(
-            Departments::find()->select(['name', 'id'])->indexBy('id')->column(),
-            ['prompt' => 'Select Department (Optional)']
-        ) ?>
+    /* Icon itself */
+    .icon-circle i {
+        color: #000;
+        font-size: 10px;
+    }
 
-        <?= $form->field($model, 'board_member_id')->dropDownList(
-            BoardMembers::find()->select(['id', 'id'])->indexBy('id')->column(),
-            ['prompt' => 'Select Board Member (Optional)']
-        ) ?>
+    /* Input and Select height adjustments */
+    .form-control:not(textarea),
+    .form-select {
+        height: 32px !important;
+        padding: 4px 8px !important;
+        font-size: 0.9rem;
+    }
 
-        <?= $form->field($model, 'start_date')->input('date') ?>
+    textarea.form-control {
+        height: auto !important;
+        min-height: 100px;
+    }
 
-        <?= $form->field($model, 'end_date')->input('date') ?>
+    .form-group.d-flex {
+        justify-content: flex-start;
+        gap: 8px;
+    }
 
-        <?= $form->field($model, 'status')->dropDownList([
-            'Pending' => 'Pending',
-            'In Progress' => 'In Progress',
-            'Completed' => 'Completed'
-        ]) ?>
+    .form-group.d-flex .btn {
+        width: 140px;
+        text-align: center;
+    }
 
-        <div class="form-group mt-3">
-            <?= Html::submitButton('Update', ['class' => 'btn btn-primary']) ?>
-            <?= Html::a('Cancel', ['index'], ['class' => 'btn btn-secondary']) ?>
+    ::placeholder {
+        color: #6c757d !important;
+        opacity: 1 !important;
+    }
+
+    ::-webkit-input-placeholder { color: rgb(110, 137, 160) !important; }
+    :-ms-input-placeholder { color: #6c757d !important; }
+    ::-ms-input-placeholder { color: #6c757d !important; }
+</style>
+
+<div class="planning-tools-update">
+
+    <div class="letter">
+        <div class="card shadow-sm border-0">
+            <div class="card-body p-4">
+
+                <!-- Title with edit icon -->
+                <h4 class="form-header">
+                    <span class="icon-circle">
+                        <i class="fas fa-pen-to-square"></i>
+                    </span>
+                    <?= Html::encode($this->title) ?>
+                </h4>
+
+                <!-- Decorative double line -->
+                <hr class="double-line">
+
+                <!-- Render shared _form -->
+                <?= $this->render('_form', [
+                    'model' => $model,
+                ]) ?>
+
+            </div>
         </div>
-
-        <?php ActiveForm::end(); ?>
     </div>
+
 </div>

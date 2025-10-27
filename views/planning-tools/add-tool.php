@@ -1,10 +1,5 @@
 <?php
 use yii\helpers\Html;
-use yii\widgets\ActiveForm;
-use yii\helpers\ArrayHelper;
-use app\models\Company;
-use app\models\Departments;
-use app\models\BoardMembers;
 
 /* @var $this yii\web\View */
 /* @var $model app\models\PlanningTools */
@@ -12,147 +7,101 @@ use app\models\BoardMembers;
 $this->title = 'Add Planning Tool (System)';
 $this->params['breadcrumbs'][] = ['label' => 'All Planning Tools', 'url' => ['all-tools']];
 $this->params['breadcrumbs'][] = $this->title;
-
-// Pre-load all data
-$allCompanies = Company::find()->all();
-$allDepartments = Departments::find()->all();
-
-// Load board members with user information
-$allBoardMembers = BoardMembers::find()
-    ->joinWith(['user'])
-    ->all();
-
-// Create options for board members dropdown
-$boardMemberOptions = [];
-foreach ($allBoardMembers as $member) {
-    if ($member->user) {
-        $boardMemberOptions[$member->id] = $member->user->username . 
-            ($member->board ? ' - ' . $member->board->name : '');
-    }
-}
 ?>
 
-<div class="container-fluid py-4">
-    <div class="row justify-content-center">
-        <div class="col-md-8">
-            <div class="card shadow-sm border-0 rounded-3">
-                <div class="card-header bg-primary text-white">
-                    <h4 class="mb-0"><i class="mdi mdi-tools me-2"></i>Add Planning Tool (System)</h4>
-                </div>
-                <div class="card-body">
-                    <?php $form = ActiveForm::begin([
-                        'fieldConfig' => [
-                            'labelOptions' => ['class' => 'form-label fw-bold text-dark mb-2'],
-                        ]
-                    ]); ?>
+<style>
+.double-line {
+    border: 0;
+    border-top: 2px solid #1a73e8;
+    height: 2px;
+    margin: 8px 0 20px;
+    position: relative;
+}
+.double-line::after {
+    content: '';
+    display: block;
+    width: 100%;
+    border-top: 2px solid #1a73e8;
+    position: absolute;
+    top: 3px;
+    left: 0;
+}
 
-                    <!-- Basic Information -->
-                    <div class="mb-4">
-                        <?= $form->field($model, 'title')->textInput([
-                            'maxlength' => true,
-                            'placeholder' => 'Enter planning tool title',
-                            'class' => 'form-control form-control-lg',
-                        ]) ?>
-                    </div>
+.form-header {
+    font-size: 0.9rem;
+    font-weight: 600;
+    color: rgb(10, 12, 14);
+    margin: 0;
+    padding-top: 5px;
+    display: flex;
+    align-items: center;
+    gap: 6px;
+}
+.form-header i {
+    color: rgb(10, 12, 14);
+    font-size: 1.1rem;
+}
 
-                    <div class="mb-4">
-                        <?= $form->field($model, 'description')->textarea([
-                            'rows' => 4,
-                            'placeholder' => 'Enter detailed description of the planning tool...',
-                            'class' => 'form-control form-control-lg',
-                        ]) ?>
-                    </div>
+/* Circle icon */
+.icon-circle {
+    background-color: #fff;
+    border: 2px solid #000;
+    border-radius: 50%;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    width: 15px;
+    height: 15px;
+}
+.icon-circle i {
+    color: #000;
+    font-size: 10px;
+}
 
-                    <!-- Date Range -->
-                    <div class="row mb-4">
-                        <div class="col-md-6">
-                            <?= $form->field($model, 'start_date')->input('date', [
-                                'class' => 'form-control form-control-lg',
-                            ]) ?>
-                        </div>
-                        <div class="col-md-6">
-                            <?= $form->field($model, 'end_date')->input('date', [
-                                'class' => 'form-control form-control-lg',
-                            ]) ?>
-                        </div>
-                    </div>
+/* Compact fields */
+.form-control:not(textarea),
+.form-select {
+    height: 32px !important;
+    padding: 4px 8px !important;
+    font-size: 0.9rem;
+}
+textarea.form-control {
+    min-height: 100px !important;
+}
 
-                    <!-- Company Selection -->
-                    <div class="mb-4">
-                        <?= $form->field($model, 'company_id')->dropDownList(
-                            ArrayHelper::map($allCompanies, 'id', 'name'),
-                            [
-                                'prompt' => 'Select Company',
-                                'class' => 'form-select form-select-lg',
-                            ]
-                        ) ?>
-                    </div>
+/* Buttons */
+.form-group.d-flex {
+    justify-content: flex-start;
+    gap: 8px;
+}
+.form-group.d-flex .btn {
+    width: 140px;
+    text-align: center;
+}
 
-                    <!-- Department Selection -->
-                    <div class="mb-4">
-                        <?= $form->field($model, 'department_id')->dropDownList(
-                            ArrayHelper::map($allDepartments, 'id', 'name'),
-                            [
-                                'prompt' => 'Select Department (optional)',
-                                'class' => 'form-select form-select-lg',
-                            ]
-                        ) ?>
-                    </div>
+/* Placeholder color */
+::placeholder { color: #6c757d !important; opacity: 1 !important; }
+::-webkit-input-placeholder { color: #6c757d !important; }
+:-ms-input-placeholder { color: #6c757d !important; }
+::-ms-input-placeholder { color: #6c757d !important; }
+</style>
 
-                    <!-- Board Member Selection -->
-                    <div class="mb-4">
-                        <?= $form->field($model, 'board_member_id')->dropDownList(
-                            $boardMemberOptions,
-                            [
-                                'prompt' => 'Select Board Member (optional)',
-                                'class' => 'form-select form-select-lg',
-                            ]
-                        ) ?>
-                        <div class="form-text">
-                            <small class="text-muted">Select a board member to assign this planning tool to.</small>
-                        </div>
-                    </div>
+<div class="planning-tool-create">
+    <div class="letter">
+        <div class="card shadow-sm border-0">
+            <div class="card-body p-4">
 
-                    <!-- Status -->
-                    <div class="mb-4">
-                        <?= $form->field($model, 'status')->dropDownList([
-                            'Pending' => 'Pending',
-                            'In Progress' => 'In Progress',
-                            'Completed' => 'Completed',
-                        ], [
-                            'prompt' => 'Select Status',
-                            'class' => 'form-select form-control-lg',
-                        ]) ?>
-                    </div>
+                <!-- Header -->
+                <h4 class="form-header">
+                    <span class="icon-circle"><i class="fa fa-plus"></i></span>
+                    <?= Html::encode($this->title) ?>
+                </h4>
+                <hr class="double-line">
 
-                    <!-- Submit Buttons -->
-                    <div class="d-flex justify-content-end mt-4 pt-3 border-top">
-                        <?= Html::a(
-                            '<i class="mdi mdi-arrow-left me-2"></i> Cancel',
-                            ['all-tools'],
-                            ['class' => 'btn btn-secondary btn-lg me-2']
-                        ) ?>
-                        <?= Html::submitButton(
-                            '<i class="mdi mdi-tools me-2"></i> Create Planning Tool', 
-                            ['class' => 'btn btn-primary btn-lg px-4']
-                        ) ?>
-                    </div>
+                <!-- Render the form -->
+                <?= $this->render('_form', ['model' => $model]) ?>
 
-                    <?php ActiveForm::end(); ?>
-                </div>
             </div>
         </div>
     </div>
 </div>
-
-<style>
-.form-control-lg, .form-select-lg {
-    border-radius: 0.5rem;
-    border: 1px solid #dee2e6;
-}
-
-.form-control-lg:focus, .form-select-lg:focus {
-    border-color: #86b7fe;
-    box-shadow: 0 0 0 0.25rem rgba(13, 110, 253, 0.25);
-}
-</style>

@@ -79,15 +79,21 @@ class MeetingsController extends CompanyBaseController  // ← Extend CompanyBas
     public function actionIndex()
     {
         // Use the company-filtered query from CompanyBaseController
-        $query = $this->getCompanyQuery(Meetings::class)
-                     ->orderBy(['start_time' => SORT_DESC]);
-
-        $meetings = $query->all();
-
+        $query = $this->getCompanyQuery(\app\models\Meetings::class)
+            ->orderBy(['start_time' => SORT_DESC]);
+    
+        $dataProvider = new \yii\data\ActiveDataProvider([
+            'query' => $query,
+            'pagination' => [
+                'pageSize' => 10,
+            ],
+        ]);
+    
         return $this->render('index', [
-            'meetings' => $meetings,
+            'dataProvider' => $dataProvider,
         ]);
     }
+    
 
     /**
      * Displays a single meeting.
