@@ -19,9 +19,7 @@ use app\models\ActionItems;
 use app\models\CustomNotificationForm;
 use app\models\Users;
 use app\components\EmailService;
-use app\models\notification;
-
-
+use app\components\NotificationService;  // ← ADDED FOR NOTIFICATION SYSTEM
 
 class MeetingsController extends CompanyBaseController
 {
@@ -96,7 +94,13 @@ class MeetingsController extends CompanyBaseController
             $model->updated_by = Yii::$app->user->id;
 
             if ($model->save()) {
+                // Send email notifications (your existing system)
                 $this->sendMeetingNotifications($model, 'created');
+                
+                // 🔔 SEND IN-APP NOTIFICATIONS
+                // Creator gets confirmation, others get notification
+                NotificationService::notifyMeetingCreated($model, Yii::$app->user->id);
+                
                 Yii::$app->session->setFlash('success', 'Meeting created successfully.');
                 return $this->redirect(['view', 'id' => $model->id]);
             }
@@ -115,7 +119,12 @@ class MeetingsController extends CompanyBaseController
             $model->updated_by = Yii::$app->user->id;
 
             if ($model->save()) {
+                // Send email notifications (your existing system)
                 $this->sendMeetingNotifications($model, 'updated');
+                
+                // 🔔 SEND IN-APP NOTIFICATIONS FOR UPDATE
+                NotificationService::notifyMeetingUpdated($model, Yii::$app->user->id);
+                
                 Yii::$app->session->setFlash('success', 'Meeting updated successfully.');
                 return $this->redirect(['view', 'id' => $model->id]);
             }
@@ -129,11 +138,16 @@ class MeetingsController extends CompanyBaseController
     public function actionDelete($id)
     {
         $model = $this->findModel($id);
+        
         if ($model->delete()) {
+            // 🔔 OPTIONAL: Notify users that meeting was cancelled/deleted
+            NotificationService::notifyMeetingCancelled($model, Yii::$app->user->id);
+            
             Yii::$app->session->setFlash('success', 'Meeting deleted successfully.');
         } else {
             Yii::$app->session->setFlash('error', 'Failed to delete meeting.');
         }
+        
         return $this->redirect(['index']);
     }
 
@@ -215,6 +229,9 @@ class MeetingsController extends CompanyBaseController
                     'invitations_sent' => true,
                     'invitations_sent_at' => date('Y-m-d H:i:s'),
                 ]);
+                
+                // 🔔 SEND IN-APP NOTIFICATION WHEN INVITATIONS ARE SENT
+                NotificationService::notifyMeetingInvitationsSent($meeting, Yii::$app->user->id);
 
                 return [
                     'success' => true,

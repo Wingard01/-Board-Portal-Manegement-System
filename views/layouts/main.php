@@ -5,17 +5,57 @@
 
 use yii\helpers\Html;
 use app\assets\AppAsset; // Adjust namespace if needed
-  
 use app\components\NotificationService;
-
 use yii\helpers\Url;
 
 // Get notifications for current user
 $unreadCount = NotificationService::getUnreadCount(Yii::$app->user->id);
 $notifications = NotificationService::getRecentNotifications(Yii::$app->user->id, 5);
-?>
 
 AppAsset::register($this);
+
+// Register CSS to REMOVE excessive spacing
+$this->registerCss(<<<CSS
+    /* REMOVE excessive top padding/margin */
+    .page-body-wrapper {
+        padding-top: 0 !important;
+        margin-top: 0 !important;
+    }
+    
+    /* Make navbar compact */
+    .navbar.fixed-top {
+        height: 56px !important;
+        min-height: 56px !important;
+    }
+    
+    /* Reduce content wrapper padding */
+    .content-wrapper {
+        padding: 1rem !important;
+        margin-top: 0 !important;
+    }
+    
+    /* Remove main-panel padding */
+    .main-panel {
+        padding-top: 0 !important;
+        margin-top: 56px !important; /* Only enough for fixed navbar */
+    }
+    
+    /* Adjust sidebar */
+    .sidebar {
+        margin-top: 56px !important;
+        padding-top: 0 !important;
+    }
+    
+    /* Remove container spacing */
+    .container-fluid.page-body-wrapper {
+        padding-top: 0 !important;
+    }
+    
+    .container-scroller {
+        padding-top: 0 !important;
+    }
+CSS
+);
 ?>
 <?php $this->beginPage() ?>
 <!DOCTYPE html>
