@@ -5,6 +5,8 @@ use yii\grid\GridView;
 $this->title = 'Meetings';
 $this->params['breadcrumbs'][] = $this->title;
 
+
+
 $css = <<<CSS
 .meeting-index h4 {
     font-size: 0.95rem;
