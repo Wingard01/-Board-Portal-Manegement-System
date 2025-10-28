@@ -113,7 +113,7 @@ textarea.form-control {
             <?= $form->field($model, 'role')->dropDownList($roles, ['prompt' => 'Select Role']) ?>
 
             <div class="form-group d-flex">
-                <?= Html::submitButton('Add Member', ['class' => 'btn btn-success']) ?>
+                <?= Html::submitButton('Add Member', ['class' => 'btn btn-primary']) ?>
             </div>
 
             <?php ActiveForm::end(); ?>

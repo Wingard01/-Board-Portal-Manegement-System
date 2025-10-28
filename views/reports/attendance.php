@@ -3,12 +3,13 @@ use yii\helpers\Html;
 use yii\widgets\ActiveForm;
 use yii\grid\GridView;
 use app\models\MeetingAttendance;
+use app\models\Company;
 
 $this->title = 'Attendance Report';
 $this->params['breadcrumbs'][] = $this->title;
 
 // Get employees and departments list for filters (for report mode)
-$employeesList = \app\models\AttendanceReport::getEmployeesList($model->company_id ?? null);
+$employeesList = \app\models\AttendanceReport::getEmployeesList($model->name ?? null);
 $departmentsList = \app\models\AttendanceReport::getDepartmentsList();
 ?>
 
@@ -17,13 +18,23 @@ $departmentsList = \app\models\AttendanceReport::getDepartmentsList();
         <div class="col-12">
             <div class="card">
 
-                <!-- Card Header -->
-                <div class="card-header d-flex justify-content-between align-items-center">
-                    <h4 class="card-title"><?= Html::encode($this->title) ?></h4>
-                    <?php if (!empty($model->company_id)): ?>
-                        <span class="badge badge-info">Company ID: <?= Html::encode($model->company_id) ?></span>
-                    <?php endif; ?>
-                </div>
+                <?php
+ // or Company depending on your model name
+$companyName = null;
+
+if (!empty($model->company_id)) {
+    $company = Company::findOne($model->company_id);
+    $companyName = $company ? $company->name : null;
+}
+?>
+
+<div class="card-header d-flex justify-content-between align-items-center">
+    <h4 class="card-title"><?= Html::encode($this->title) ?></h4>
+    <?php if ($companyName): ?>
+        <span class="badge badge-info">Company: <?= Html::encode($companyName) ?></span>
+    <?php endif; ?>
+</div>
+
 
                 <!-- Card Body -->
                 <div class="card-body">
