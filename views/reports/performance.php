@@ -2,23 +2,34 @@
 use yii\helpers\Html;
 use yii\widgets\ActiveForm;
 use yii\grid\GridView;
+use app\models\Company;
 
 $this->title = 'Performance Report';
 $this->params['breadcrumbs'][] = $this->title;
+
+// ✅ Fetch company name if company_id is provided
+$companyName = null;
+if (!empty($model->company_id)) {
+    $company = Company::findOne($model->company_id);
+    $companyName = $company ? $company->name : null;
+}
 ?>
 
 <div class="report-performance">
     <div class="row">
         <div class="col-12">
             <div class="card">
+
+                <!-- ✅ Card Header -->
                 <div class="card-header d-flex justify-content-between align-items-center">
                     <h4 class="card-title"><?= Html::encode($this->title) ?></h4>
-                    <?php if (!empty($model->company_id)): ?>
-                        <span class="badge badge-info">Company ID: <?= Html::encode($model->company_id) ?></span>
+                    <?php if ($companyName): ?>
+                        <span class="badge badge-info">Company: <?= Html::encode($companyName) ?></span>
                     <?php endif; ?>
                 </div>
+
                 <div class="card-body">
-                    <!-- Report Filters -->
+                    <!-- 🔹 Report Filters -->
                     <div class="row mb-4">
                         <div class="col-md-12">
                             <?php $form = ActiveForm::begin([
@@ -65,7 +76,7 @@ $this->params['breadcrumbs'][] = $this->title;
                         </div>
                     </div>
 
-                    <!-- Report Results -->
+                    <!-- 🔹 Report Results -->
                     <?php if ($dataProvider): ?>
                     <div class="row">
                         <div class="col-md-12">
