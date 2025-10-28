@@ -3,23 +3,24 @@
 namespace app\controllers;
 
 use Yii;
+use yii\web\Controller;
 use yii\web\Response;
 use yii\web\NotFoundHttpException;
 use yii\filters\VerbFilter;
-use yii\filters\AccessControl;
+use yii\filters\AccessControl;   
 use yii\data\ActiveDataProvider;
 use yii\helpers\Html;
-use app\models\{
-    Meetings,
-    MeetingParticipants,
-    AgendaItems,
-    Minutes,
-    Resolutions,
-    ActionItems,
-    CustomNotificationForm,
-    Users
-};
+use app\models\Meetings;
+use app\models\MeetingParticipants;
+use app\models\AgendaItems;
+use app\models\Minutes;
+use app\models\Resolutions;
+use app\models\ActionItems;
+use app\models\CustomNotificationForm;
+use app\models\Users;
 use app\components\EmailService;
+
+
 
 class MeetingsController extends CompanyBaseController
 {
@@ -65,6 +66,7 @@ class MeetingsController extends CompanyBaseController
 
         return $this->render('index', ['dataProvider' => $dataProvider]);
     }
+    
 
     public function actionView($id)
     {

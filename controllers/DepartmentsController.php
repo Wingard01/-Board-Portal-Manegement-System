@@ -101,45 +101,49 @@ class DepartmentsController extends CompanyBaseController  // ← Extend Company
      * Creates a new Department for the current company.
      * Automatically sets company_id for regular users.
      */
-    public function actionAddDepartment()
-    {
-        $model = new Departments();
+  public function actionAddDepartment()
+{
+    $model = new Departments();
 
-        // Set default audit values
-        $model->created_by = Yii::$app->user->id ?? null;
-        $model->updated_by = Yii::$app->user->id ?? null;
-        $model->created_at = date('Y-m-d H:i:s');
-        $model->updated_at = date('Y-m-d H:i:s');
+    // Set audit fields
+    $model->created_by = Yii::$app->user->id ?? null;
+    $model->updated_by = Yii::$app->user->id ?? null;
+    $model->created_at = date('Y-m-d H:i:s');
+    $model->updated_at = date('Y-m-d H:i:s');
 
-        // Auto-set company_id for regular users
-        if (!Yii::$app->user->identity->isSuperAdmin()) {
-            $companyId = Yii::$app->session->get('company_id');
-            if ($companyId) {
-                $model->company_id = $companyId;
-            }
-        }
-
-        if ($model->load(Yii::$app->request->post())) {
-            // Ensure company_id is set for regular users on form submission
-            if (!Yii::$app->user->identity->isSuperAdmin() && empty($model->company_id)) {
-                $companyId = Yii::$app->session->get('company_id');
-                if ($companyId) {
-                    $model->company_id = $companyId;
-                }
-            }
-
-            if ($model->save()) {
-                Yii::$app->session->setFlash('success', 'Department created successfully.');
-                return $this->redirect(['all-departments']);
-            } else {
-                Yii::$app->session->setFlash('error', 'Failed to create department. Please check your input.');
-            }
-        }
-
-        return $this->render('add-department', [
-            'model' => $model,
-        ]);
+    // Fetch companies for dropdown
+    if (Yii::$app->user->identity->isSuperAdmin()) {
+        $companies = \yii\helpers\ArrayHelper::map(\app\models\Company::find()->all(), 'id', 'name');
+    } else {
+        // Regular user: only their company
+        $companyId = Yii::$app->session->get('company_id');
+        $companies = $companyId ? \yii\helpers\ArrayHelper::map(
+            \app\models\Company::find()->where(['id' => $companyId])->all(),
+            'id',
+            'name'
+        ) : [];
+        $model->company_id = $companyId; // Auto-set for regular user
     }
+
+    // Fetch users for department head dropdown
+    $usersQuery = \app\models\Users::find();
+    if (!Yii::$app->user->identity->isSuperAdmin() && $model->company_id) {
+        $usersQuery->where(['company_id' => $model->company_id]);
+    }
+    $users = \yii\helpers\ArrayHelper::map($usersQuery->all(), 'id', 'username');
+
+    if ($model->load(Yii::$app->request->post()) && $model->save()) {
+        Yii::$app->session->setFlash('success', 'Department created successfully.');
+        return $this->redirect(['all-departments']);
+    }
+
+    return $this->render('add-department', [
+        'model' => $model,
+        'companies' => $companies,
+        'users' => $users,
+    ]);
+}
+
 
     /**
      * Alternative action name for RESTful conventions
@@ -184,17 +188,16 @@ class DepartmentsController extends CompanyBaseController  // ← Extend Company
     /**
      * View a single department
      */
-    public function actionView($id)
-    {
-        $model = $this->findModel($id);
-        
-        // Check if user has access to view this department
-        $this->checkCompanyAccess($model->company_id);
+    public function actionView($company_id)
+{
+    $departments = Departments::find()->where(['company_id' => $company_id])->all();
 
-        return $this->render('view', [
-            'model' => $model,
-        ]);
-    }
+    return $this->render('view', [
+        'departments' => $departments,
+        'company_id' => $company_id,
+    ]);
+}
+
 
     /**
      * Deletes an existing Department.

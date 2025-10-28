@@ -6,7 +6,7 @@ use app\models\Boards;
 use Yii;
 use yii\web\NotFoundHttpException;
 
-class BoardsController extends \yii\web\Controller
+class BoardsController extends CompanyBaseController
 {
     public function actionCreate()
     {
@@ -14,16 +14,30 @@ class BoardsController extends \yii\web\Controller
     }
 
     public function actionAdd()
-{
-    $model = new Boards();
-
-    if ($model->load(Yii::$app->request->post()) && $model->save()) {
-        Yii::$app->session->setFlash('success', 'Board created successfully.');
-        return $this->redirect(['index']);
+    {
+        $model = new Boards();
+    
+        // Automatically set the company_id for regular (non-superadmin) users
+        if (!Yii::$app->user->identity->isSuperAdmin()) {
+            $companyId = Yii::$app->session->get('company_id');
+            $model->company_id = $companyId; // assign their company directly
+        }
+    
+        if ($model->load(Yii::$app->request->post())) {
+            if (!Yii::$app->user->identity->isSuperAdmin()) {
+                // Enforce correct company_id (to prevent tampering)
+                $model->company_id = Yii::$app->session->get('company_id');
+            }
+    
+            if ($model->save()) {
+                Yii::$app->session->setFlash('success', 'Board created successfully.');
+                return $this->redirect(['index']);
+            }
+        }
+    
+        return $this->render('add', ['model' => $model]);
     }
-
-    return $this->render('add', ['model' => $model]);
-}
+    
 
 
     public function actionEdit($id)
@@ -45,9 +59,39 @@ class BoardsController extends \yii\web\Controller
 
     public function actionIndex()
     {
-        $boards = Boards::find()->all();
-        return $this->render('index', ['boards' => $boards]);
+        $query = null;
+    
+        if (Yii::$app->user->identity->isSuperAdmin()) {
+            // Superadmin sees all boards
+            $query = \app\models\Boards::find();
+        } else {
+            // Regular user → only their company boards
+            $companyId = Yii::$app->session->get('company_id');
+    
+            if (!$companyId) {
+                Yii::$app->session->setFlash('error', 'No company associated with your account.');
+                return $this->redirect(['site/index']);
+            }
+    
+            $query = \app\models\Boards::find()->where(['company_id' => $companyId]);
+        }
+    
+        // ✅ Convert query into data provider for GridView
+        $dataProvider = new \yii\data\ActiveDataProvider([
+            'query' => $query,
+            'pagination' => [
+                'pageSize' => 10,
+            ],
+            'sort' => [
+                'defaultOrder' => ['id' => SORT_DESC],
+            ],
+        ]);
+    
+        return $this->render('index', [
+            'dataProvider' => $dataProvider,
+        ]);
     }
+    
    
    
     public function actionDelete($id)

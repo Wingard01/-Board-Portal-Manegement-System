@@ -97,9 +97,9 @@ $canManageCompanyData = $companyId; // Both super admin and regular users if the
 }
 
 .sidebar .nav .nav-item .nav-link:hover {
-    background-color: #0033cc !important;
+    background: rgba(255, 255, 255, 0.15) !important;
     border-radius: 6px;
-    transition: background-color 0.3s ease;
+    transition: background 0.3s ease;
 }
 
 .company-info {
@@ -126,9 +126,9 @@ $canManageCompanyData = $companyId; // Both super admin and regular users if the
 }
 </style>
 
-<nav class="sidebar sidebar-offcanvas" id="sidebar" style="background: #01177cff;">
+<nav class="sidebar sidebar-offcanvas" id="sidebar" style="background: #0953b4ff;">    
     <ul class="nav">
-        <li class="nav-item nav-category">Board System Portal</li>
+        <!-- <li class="nav-item nav-category">Board System Portal</li> -->
         
         <!-- Company Information Display -->
         <?php if (!$user->isGuest && $companyName): ?>
@@ -180,7 +180,7 @@ $canManageCompanyData = $companyId; // Both super admin and regular users if the
         <!-- Departments (Company Specific) -->
         <?php if (canAccessAny(['department.view', 'department.create'], $isSuperAdmin)): ?>
         <li class="nav-item">
-            <a class="nav-link <?= strpos($currentRoute, 'departments/') === 0 ? 'active' : '' ?>" href="<?= Url::to(['/departments/index', 'company_id' => $companyId]) ?>">
+            <a class="nav-link <?= strpos($currentRoute, 'departments/') === 0 ? 'active' : '' ?>" href="<?= Url::to(['/departments/all-departments', 'company_id' => $companyId]) ?>">
                 <span class="icon-bg"><i class="mdi mdi-domain menu-icon"></i></span>
                 <span class="menu-title">Our Departments</span>
             </a>
@@ -357,6 +357,90 @@ $canManageCompanyData = $companyId; // Both super admin and regular users if the
         </li>
         <?php endif; ?>
 
+        <!-- User Management (Company Specific) -->
+<?php if (canAccessAny(['user.view', 'user.create', 'role.view', 'role.assign','permission.manage','rbac.manage'], $isSuperAdmin)): ?>
+<li class="nav-item">
+    <a class="nav-link <?= $userMgmtOpen ? '' : 'collapsed' ?>" 
+       data-toggle="collapse" 
+       href="#user-mgmt-collapse" 
+       aria-expanded="<?= $userMgmtOpen ? 'true' : 'false' ?>" 
+       aria-controls="user-mgmt-collapse">
+        <span class="icon-bg"><i class="mdi mdi-account-cog menu-icon"></i></span>
+        <span class="menu-title">User Management</span>
+        <i class="menu-arrow"></i>
+    </a>
+    <div class="collapse <?= $userMgmtOpen ?>" id="user-mgmt-collapse">
+        <ul class="nav flex-column sub-menu">
+
+            <?php if (canAccess('user.create', $isSuperAdmin)): ?>
+            <li class="nav-item">
+                <a class="nav-link <?= $currentRoute == 'users/create' ? 'active' : '' ?>" 
+                   href="<?= Url::to(['/users/create', 'company_id' => $companyId]) ?>">
+                    Add User
+                </a>
+            </li>
+            <?php endif; ?>
+
+            <li class="nav-item">
+                <a class="nav-link <?= $currentRoute == 'users/index' ? 'active' : '' ?>" 
+                   href="<?= Url::to(['/users/index', 'company_id' => $companyId]) ?>">
+                    View Users
+                </a>
+            </li>
+
+            <?php if (canAccess('role.view', $isSuperAdmin)): ?>
+            <li class="nav-item">
+                <a class="nav-link <?= $currentRoute == 'roles/index' ? 'active' : '' ?>" 
+                   href="<?= Url::to(['/roles/index', 'company_id' => $companyId]) ?>">
+                    Manage Roles
+                </a>
+            </li>
+
+            
+            <?php endif; ?>
+             <?php if (canAccess('role.view', $isSuperAdmin)): ?>
+            <li class="nav-item">
+                <a class="nav-link <?= $currentRoute == 'rbac-web/index' ? 'active' : '' ?>" 
+                   href="<?= Url::to(['/rbac-web/index', 'company_id' => $companyId]) ?>">
+                    Roles $ Permission
+                </a>
+            </li>
+
+            
+            <?php endif; ?>
+
+        </ul>
+    </div>
+</li>
+<?php endif; ?>
+<?php if (!$isSuperAdmin && $canManageCompanyData && canAccessAny(['planning-tool.view','planning-tool.create'], $isSuperAdmin)): ?>
+<li class="nav-item">
+    <a class="nav-link <?= strpos($currentRoute, 'planning-tools/') === 0 ? 'active' : 'collapsed' ?>" 
+       data-toggle="collapse" 
+       href="#planning-tools-collapse" 
+       aria-expanded="<?= strpos($currentRoute, 'planning-tools/') === 0 ? 'true' : 'false' ?>" 
+       aria-controls="planning-tools-collapse">
+        <span class="icon-bg"><i class="mdi mdi-calendar-check menu-icon"></i></span>
+        <span class="menu-title">Planning Tools</span>
+        <i class="menu-arrow"></i>
+    </a>
+    <div class="collapse <?= strpos($currentRoute, 'planning-tools/') === 0 ? 'show' : '' ?>" id="planning-tools-collapse">
+        <ul class="nav flex-column sub-menu">
+            <?php if (canAccess('planning-tool.create', $isSuperAdmin)): ?>
+            <li class="nav-item">
+                <a class="nav-link <?= $currentRoute == 'planning-tools/add' ? 'active' : '' ?>" href="<?= Url::to(['/planning-tools/create','company_id'=>$companyId]) ?>">Add Planning Tool</a>
+            </li>
+            <?php endif; ?>
+            <li class="nav-item">
+                <a class="nav-link <?= $currentRoute == 'planning-tools/all' ? 'active' : '' ?>" href="<?= Url::to(['/planning-tools/index','company_id'=>$companyId]) ?>">View Planning Tools</a>
+            </li>
+        </ul>
+    </div>
+</li>
+<?php endif; ?>
+
+
+
         <?php endif; ?> <!-- End Regular User Section -->
 
         <!-- FOR SUPER ADMIN: Global Management Views -->
@@ -530,6 +614,30 @@ $canManageCompanyData = $companyId; // Both super admin and regular users if the
             </div>
         </li>
         <?php endif; ?>
+        <?php if ($isSuperAdmin && canAccessAny(['planning-tool.view','planning-tool.create'], $isSuperAdmin)): ?>
+<li class="nav-item">
+    <a class="nav-link <?= strpos($currentRoute, 'planning-tools/') === 0 ? 'active' : 'collapsed' ?>" 
+       data-toggle="collapse" 
+       href="#planning-tools-collapse" 
+       aria-expanded="<?= strpos($currentRoute, 'planning-tools/') === 0 ? 'true' : 'false' ?>" 
+       aria-controls="planning-tools-collapse">
+        <span class="icon-bg"><i class="mdi mdi-calendar-check menu-icon"></i></span>
+        <span class="menu-title">Planning Tools</span>
+        <i class="menu-arrow"></i>
+    </a>
+    <div class="collapse <?= strpos($currentRoute, 'planning-tools/') === 0 ? 'show' : '' ?>" id="planning-tools-collapse">
+        <ul class="nav flex-column sub-menu">
+            <li class="nav-item">
+                <a class="nav-link <?= $currentRoute == 'planning-tools/add-tool.php' ? 'active' : '' ?>" href="<?= Url::to(['/planning-tools/add-tool']) ?>">Add Planning Tool</a>
+            </li>
+            <li class="nav-item">
+                <a class="nav-link <?= $currentRoute == 'planning-tools/all-tools' ? 'active' : '' ?>" href="<?= Url::to(['/planning-tools/all-tools']) ?>">All Planning Tools</a>
+            </li>
+        </ul>
+    </div>
+</li>
+<?php endif; ?>
+
 
        <!-- Global Calendar (Super Admin - All Events) -->
 <?php if (canAccess('calendar.view', $isSuperAdmin)): ?>
@@ -575,7 +683,7 @@ $canManageCompanyData = $companyId; // Both super admin and regular users if the
                         <a class="nav-link <?= $currentRoute == 'users/add-user' ? 'active' : '' ?>" href="<?= Url::to(['/users/add-user']) ?>">Add User</a>
                     </li>
                     <li class="nav-item">
-                        <a class="nav-link <?= $currentRoute == 'users/view' ? 'active' : '' ?>" href="<?= Url::to(['/users/view']) ?>">All Users</a>
+                        <a class="nav-link <?= $currentRoute == 'users/all-users' ? 'active' : '' ?>" href="<?= Url::to(['/users/all-users']) ?>">All Users</a>
                     </li>
                 </ul>
             </div>

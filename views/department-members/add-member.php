@@ -1,78 +1,98 @@
 <?php
 use yii\helpers\Html;
-use yii\widgets\ActiveForm;
-use yii\helpers\ArrayHelper;
-use app\models\Departments;
-use app\models\Users;
-
-/* @var $this yii\web\View */
-/* @var $model app\models\DepartmentMembers */
 
 $this->title = 'Add Department Member';
-
-// Prepare dropdown data
-$departments = ArrayHelper::map(Departments::find()->all(), 'id', 'name');
-$users = ArrayHelper::map(Users::find()->all(), 'id', 'username');
+$this->params['breadcrumbs'][] = ['label' => 'Department Members', 'url' => ['index']];
+$this->params['breadcrumbs'][] = $this->title;
 ?>
 
-<div class="container-fluid py-5 align-items-center min-vh-100">
-    <div class="row justify-content-center">
-        <div class="col-12">
-            <div class="card shadow-sm border-0">
-                <div class="card-body p-4">
-                    <div class="mb-4">
-                        <h3 class="fw-bold text-primary mb-2"><?= Html::encode($this->title) ?></h3>
-                        <p class="text-muted mb-0">Fill in the details below to add a new member to a department</p>
-                    </div>
+<style>
+.double-line {
+    border: 0;
+    border-top: 2px solid #1a73e8;
+    height: 2px;
+    margin: 8px 0 20px;
+    position: relative;
+}
+.double-line::after {
+    content: '';
+    display: block;
+    width: 100%;
+    border-top: 2px solid #1a73e8;
+    position: absolute;
+    top: 3px;
+    left: 0;
+}
+.form-header {
+    font-size: 0.9rem;
+    font-weight: 600;
+    color: rgb(10, 12, 14);
+    margin: 0;
+    padding-top: 5px;
+    display: flex;
+    align-items: center;
+    gap: 6px;
+}
+.form-header i {
+    color: rgb(10, 12, 14);
+    font-size: 1.1rem;
+}
+.icon-circle {
+    background-color: #fff;
+    border: 2px solid #000;
+    border-radius: 50%;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    width: 15px;
+    height: 15px;
+}
+.icon-circle i {
+    color: #000;
+    font-size: 10px;
+}
+label {
+    font-weight: 700;
+    color: #4b4a4aff;
+}
+.form-control:not(textarea),
+.form-select {
+    height: 32px !important;
+    padding: 4px 8px !important;
+    font-size: 0.9rem;
+}
+textarea.form-control {
+    min-height: 100px !important;
+}
+.form-group.d-flex {
+    justify-content: flex-start;
+    gap: 8px;
+}
+.form-group.d-flex .btn {
+    width: 140px;
+    text-align: center;
+}
+::placeholder {
+    color: #6c757d !important;
+    opacity: 1 !important;
+}
+</style>
 
-                    <?php $form = ActiveForm::begin([
-                        'fieldConfig' => [
-                            'labelOptions' => ['class' => 'form-label fw-bold text-dark mb-2'],
-                        ]
-                    ]); ?>
+<div class="department-member-create">
+    <div class="card shadow-sm border-0">
+        <div class="card-body p-4">
+            <h4 class="form-header">
+                <span class="icon-circle"><i class="fa fa-plus"></i></span>
+                <?= Html::encode($this->title) ?>
+            </h4>
+            <hr class="double-line">
 
-                    <div class="mb-4">
-                        <?= $form->field($model, 'department_id')->dropDownList(
-                            $departments,
-                            ['prompt' => 'Select a Department', 'class' => 'form-select form-select-lg']
-                        )->label('Department') ?>
-                        <div class="form-text">
-                            Choose the department this member will belong to
-                        </div>
-                    </div>
-
-                    <div class="mb-4">
-                        <?= $form->field($model, 'user_id')->dropDownList(
-                            $users,
-                            ['prompt' => 'Select a User', 'class' => 'form-select form-select-lg']
-                        )->label('User') ?>
-                        <div class="form-text">
-                            Select the user you want to add to the department
-                        </div>
-                    </div>
-
-                    <div class="mb-4">
-                        <?= $form->field($model, 'role')->dropDownList(
-                            $roles,
-                            ['prompt' => 'Select a Role (optional)', 'class' => 'form-select form-select-lg']
-                        )->label('Role') ?>
-                        <div class="form-text">
-                            Assign a role to this member (optional)
-                        </div>
-                    </div>
-
-                    <div class="d-flex justify-content-end mt-4 pt-3 border-top">
-                        <?= Html::a('Cancel', Yii::$app->request->referrer ?: ['index'], [
-                            'class' => 'btn btn-secondary btn-lg me-2'
-                        ]) ?>
-                        <?= Html::submitButton('Add Member', [
-                            'class' => 'btn btn-primary btn-lg px-4'
-                        ]) ?>
-                    </div>
-
-                    <?php ActiveForm::end(); ?>
-                </div>
-            </div>
+            <?= $this->render('_form', [
+                'model' => $model,
+                'departments' => $departments,
+                'users' => $users,
+                'roles' => $roles,
+            ]) ?>
         </div>
     </div>
 </div>

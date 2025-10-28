@@ -9,21 +9,32 @@ use app\models\Users;
 use yii\web\Controller;
 use yii\web\NotFoundHttpException;
 use app\models\AuthItem;
+use yii\data\ActiveDataProvider;
 
 class CommitteeMembersController extends Controller
+{public function actionIndex($committee_id = null)
 {
-    public function actionIndex($committee_id = null)
-    {
-        $query = CommitteeMembers::find();
-        if ($committee_id) {
-            $query->where(['committee_id' => $committee_id]);
-        }
-        $members = $query->all();
+    $query = CommitteeMembers::find();
 
-        return $this->render('index', [
-            'members' => $members,
-        ]);
+    if ($committee_id) {
+        $query->where(['committee_id' => $committee_id]);
     }
+
+    // Use data provider for pagination and sorting
+    $dataProvider = new ActiveDataProvider([
+        'query' => $query,
+        'pagination' => [
+            'pageSize' => 10, // you can adjust
+        ],
+        'sort' => [
+            'defaultOrder' => ['id' => SORT_DESC],
+        ],
+    ]);
+
+    return $this->render('index', [
+        'dataProvider' => $dataProvider,
+    ]);
+}
 
     public function actionAdd($committee_id = null)
 {

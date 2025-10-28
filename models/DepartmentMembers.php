@@ -39,7 +39,8 @@ class DepartmentMembers extends \yii\db\ActiveRecord
     public function rules()
     {
         return [
-             [['company_id', 'meeting_id'], 'required'],
+            //  [['company_id', 'meeting_id'], 'required'],
+                 [['company_id'], 'safe'],
             [['created_by', 'updated_by'], 'default', 'value' => null],
             [['department_id', 'user_id'], 'required'],
             [['department_id', 'user_id', 'created_by', 'updated_by'], 'default', 'value' => null],
@@ -116,5 +117,10 @@ class DepartmentMembers extends \yii\db\ActiveRecord
     $roles = Yii::$app->authManager->getRolesByUser($this->user_id);
     $this->roleName = !empty($roles) ? array_keys($roles)[0] : 'N/A';
 }
+public function getCompany()
+{
+    return $this->hasOne(Company::class, ['id' => 'company_id']);
+}
+
 
 }

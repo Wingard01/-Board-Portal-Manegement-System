@@ -17,7 +17,48 @@ $config = [
     /** ==================== COMPONENTS ==================== **/
     'components' => [
 
-        /** 🟦 Request Configuration **/
+        // 🟦 Google Calendar Integration
+        'googleCalendar' => [
+            'class' => 'app\components\GoogleCalendarService',
+            'clientId' => '93161796359-jjrad6mke8clpb948p4m7lufrijrmd04.apps.googleusercontent.com',
+            'clientSecret' => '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',
+            'redirectUri' => 'http://localhost:8080/google-calendar/callback',
+        ],
+
+        // 🟦 URL Manager
+        'urlManager' => [
+            'enablePrettyUrl' => true,
+            'showScriptName' => false,
+            'rules' => [
+                // Meetings CRUD
+                'meetings' => 'meetings/index',
+                'meetings/create' => 'meetings/create',
+                'meetings/view/<id:\d+>' => 'meetings/view',
+                'meetings/update/<id:\d+>' => 'meetings/update',
+                'meetings/delete/<id:\d+>' => 'meetings/delete',
+                'meetings/sync-to-calendar/<id:\d+>' => 'meetings/sync-to-calendar',
+                'meetings/send-notification/<id:\d+>' => 'meetings/send-notification',
+                'meetings/download-ics/<id:\d+>' => 'meetings/download-ics',
+
+                // Reports routes
+                'reports' => 'reports/index',
+                'reports/<action:\w+>' => 'reports/<action>',
+
+                // Google Calendar routes
+                'google-calendar/auth' => 'google-calendar/auth',
+                'google-calendar/callback' => 'google-calendar/callback',
+                'google-calendar/connect' => 'google-calendar/connect',
+                'google-calendar/events' => 'google-calendar/events',
+                'google-calendar/status' => 'google-calendar/status',
+                'google-calendar/disconnect' => 'google-calendar/disconnect',
+                'google-calendar/test' => 'google-calendar/test',
+
+                // Default route
+                '' => 'site/index',
+            ],
+        ],
+
+        // 🟦 Request
         'request' => [
             'cookieValidationKey' => 'Hlk24G221wWJvbJsrwu0X_4L2zGqwkq3', // change in production
             'enableCsrfValidation' => true,
@@ -31,9 +72,10 @@ $config = [
 
         /** 🟦 User Authentication **/
         'user' => [
-            'identityClass' => 'app\models\User',
+            'identityClass' => 'app\models\User', // ✅ Fixed class name
             'enableAutoLogin' => true,
-            'loginUrl' => ['site/login'],
+            'loginUrl' => ['site/login'], // ✅ Avoid redirect loops
+            
         ],
 
         /** 🟦 Error Handling **/
@@ -157,7 +199,7 @@ $config = [
     ]),
 ];
 
-/** ==================== DEVELOPMENT TOOLS ==================== **/
+/** ==================== DEVELOPMENT MODULES ==================== **/
 if (YII_ENV_DEV) {
     // Debug Module
     $config['bootstrap'][] = 'debug';
