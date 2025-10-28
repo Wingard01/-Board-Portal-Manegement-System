@@ -21,9 +21,9 @@ $this->title = 'Add Planning Tool';
                     <?php $form = ActiveForm::begin(); ?>
 
                     <?= $form->field($model, 'title')->textInput(['maxlength' => true, 'placeholder' => 'Enter tool title']) ?>
-                    
+
                     <?= $form->field($model, 'description')->textarea(['rows' => 4, 'placeholder' => 'Enter tool description']) ?>
-                    
+
                     <div class="row">
                         <div class="col-md-6">
                             <?= $form->field($model, 'start_date')->input('date') ?>
@@ -36,7 +36,8 @@ $this->title = 'Add Planning Tool';
                     <!-- Company Display (Readonly for Company Admin) -->
                     <div class="mb-3">
                         <label class="form-label fw-bold">Company</label>
-                        <input type="text" class="form-control" value="<?= Html::encode($currentUser->company->name) ?>" readonly>
+                        <input type="text" class="form-control" value="<?= Html::encode($currentUser->company->name) ?>"
+                            readonly>
                         <div class="form-text">
                             <small class="text-muted">Planning tool will be automatically added to your company.</small>
                         </div>
@@ -46,18 +47,18 @@ $this->title = 'Add Planning Tool';
                     <!-- Department Selection (Filtered by company) -->
                     <?= $form->field($model, 'department_id')->dropDownList(
                         ArrayHelper::map(
-                            Departments::find()->where(['company_id' => $currentUser->company_id])->all(), 
-                            'id', 
+                            Departments::find()->where(['company_id' => $currentUser->company_id])->all(),
+                            'id',
                             'name'
                         ),
                         ['prompt' => 'Select Department (optional)']
                     ) ?>
 
-                    <?= $form->field($model, 'status')->dropDownList([
+                    <!-- < ?= $form->field($model, 'status')->dropDownList([
                         'Pending' => 'Pending',
                         'In Progress' => 'In Progress',
                         'Completed' => 'Completed',
-                    ], ['prompt' => 'Select Status']) ?>
+                    ], ['prompt' => 'Select Status']) ?> -->
 
                     <div class="text-end mt-4">
                         <?= Html::a('Cancel', ['index'], ['class' => 'btn btn-secondary me-2']) ?>

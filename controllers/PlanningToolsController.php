@@ -24,7 +24,7 @@ class PlanningToolsController extends Controller
                     ],
                     // Super Admin routes (all tools)
                     [
-                        'actions' => ['all-tools', 'add-tool'],
+                        'actions' => ['all-tools', 'add-tool' , 'index', 'create', 'view', 'update', 'delete'],
                         'allow' => true,
                         'roles' => ['superadmin'],
                     ],

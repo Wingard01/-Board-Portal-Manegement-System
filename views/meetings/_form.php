@@ -56,14 +56,14 @@ use yii\widgets\ActiveForm;
         </div>
     </div>
 
-    <?= $form->field($model, 'status')->dropDownList([
+    <!-- < ?= $form->field($model, 'status')->dropDownList([
         'scheduled' => 'Scheduled',
         'cancelled' => 'Cancelled',
         'completed' => 'Completed'
     ], [
         'class' => 'form-select',
         'prompt' => 'Select status'
-    ])->label('Status') ?>
+    ])->label('Status') ?> -->
 
     <div class="form-group mt-4 d-flex gap-2">
         <?= Html::submitButton('Create Meeting', ['class' => 'btn btn-primary px-4']) ?>

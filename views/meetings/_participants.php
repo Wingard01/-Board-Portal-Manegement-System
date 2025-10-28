@@ -1,172 +1,162 @@
 <?php
 use yii\helpers\Html;
-?>
+use yii\grid\GridView;
 
-<!-- Card-based container for the participants -->
-<div class="card shadow-sm border-0">
-    <div class="card-header bg-primary text-white d-flex justify-content-between align-items-center">
-        <h5 class="mb-0">Participants</h5>
-        <?= Html::a('Add Participant', ['meeting-participants/create', 'meeting_id' => $meeting->id], [
-            'class' => 'btn btn-light btn-sm',
-            'data-toggle' => 'tooltip',
-            'title' => 'Add a new participant to this meeting',
-            'aria-label' => 'Add a new participant'
-        ]) ?>
-    </div>
-    <div class="card-body p-4">
-        <?php if (empty($participants)): ?>
-            <div class="alert alert-info" role="alert">
-                No participants yet. Click "Add Participant" to add one.
-            </div>
-        <?php else: ?>
-            <div class="table-responsive">
-                <table class="table table-hover table-bordered">
-                    <thead class="table-light">
-                        <tr>
-                            <th scope="col">User</th>
-                            <th scope="col">Role (RBAC)</th>
-                            <th scope="col">Actions</th>
-                        </tr>
-                    </thead>
-                    <tbody>
-                        <?php foreach ($participants as $participant): ?>
-                            <tr>
-                                <td><?= Html::encode($participant->user->username ?? '-') ?></td>
-                                <td>
-                                    <?php
-                                    // Fetch RBAC role description if available
-                                    $roleName = $participant->role_name ?? '-';
-                                    $role = Yii::$app->authManager->getRole($roleName);
-                                    ?>
-                                    <span class="badge bg-primary">
-                                        <?= Html::encode($role ? $role->description : $roleName) ?>
-                                    </span>
-                                </td>
-                                <td>
-                                    <div class="d-flex gap-2">
-                                        <?= Html::a('Edit', ['meeting-participants/update', 'id' => $participant->id], [
-                                            'class' => 'btn btn-warning btn-sm',
-                                            'data-toggle' => 'tooltip',
-                                            'title' => 'Edit this participant',
-                                            'aria-label' => 'Edit participant'
-                                        ]) ?>
-                                        <?= Html::a('Delete', ['meeting-participants/delete', 'id' => $participant->id], [
-                                            'class' => 'btn btn-danger btn-sm',
-                                            'data' => [
-                                                'confirm' => 'Are you sure you want to delete this participant?',
-                                                'method' => 'post',
-                                            ],
-                                            'data-toggle' => 'tooltip',
-                                            'title' => 'Delete this participant',
-                                            'aria-label' => 'Delete participant'
-                                        ]) ?>
-                                    </div>
-                                </td>
-                            </tr>
-                        <?php endforeach; ?>
-                    </tbody>
-                </table>
-            </div>
-        <?php endif; ?>
-    </div>
-</div>
+/* @var $this yii\web\View */
+/* @var $meeting app\models\Meetings */
+/* @var $participants app\models\MeetingParticipant[] */
+
+if (!isset($meeting)) {
+    throw new \yii\base\InvalidArgumentException('The $meeting variable is not set in _participants.php');
+}
+if (!isset($participants)) {
+    throw new \yii\base\InvalidArgumentException('The $participants variable is not set in _participants.php');
+}
+
+$this->title = 'Participants';
+?>
 
 <?php
-// Register custom CSS for the blue color scheme and professional styling
-$this->registerCss(<<<CSS
-/* Card styling */
-.card {
+$css = <<<CSS
+.participants-card h4 {
+    font-size: 0.95rem;
+    font-weight: 600;
+    color: rgb(10,12,14);
+    margin: 0;
+    padding-top: 5px;
+    display: flex;
+    align-items: center;
+    gap: 6px;
+}
+.participants-card .fa-users {
+    color: rgb(10,12,14);
+    font-size: 0.8rem;
+}
+.participants-card .float-right .btn {
+    margin-top: -2px;
+}
+.participants-card .btn.btn-primary {
+    background-color: #1a73e8 !important;
+    border-color: #1a73e8 !important;
+}
+.participants-card .btn.btn-primary:hover {
+    background-color: #155ab6 !important;
+    border-color: #155ab6 !important;
+}
+.participants-card .action-icon {
+    color: #1a73e8;
+    font-size: 1.1rem;
+    padding: 0 6px;
+    text-decoration: none;
+    transition: color 0.2s ease;
+}
+.participants-card .action-icon:hover {
+    color: #0c47a1;
+}
+.action-icon {
+    color: #1a73e8 !important;
+    font-size: 12px !important;
+    margin: 0 2px !important;
+    padding: 0 !important;
+    line-height: 1 !important;
+    display: inline-block;
+}
+.action-icon:hover {
+    color: #155ab6 !important;
+}
+.participants-card .card {
     border-radius: 8px;
     overflow: hidden;
+    box-shadow: 0 4px 8px rgba(0,0,0,0.05);
+    margin-bottom: 1rem;
 }
-
-/* Blue color scheme for card header */
-.card-header.bg-primary {
-    background-color: #007bff !important;
-    border-bottom: none;
+.participants-card .card-header {
+    background-color: #1a73e8 !important;
+    color: #fff;
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
 }
-
-/* Table styling */
-.table {
-    border-radius: 6px;
-    overflow: hidden;
+.participants-card .table {
+    margin-bottom: 0;
 }
-.table thead th {
+.participants-card .table thead th {
     background-color: #f8f9fa;
     font-weight: 600;
-    color: #333;
 }
-.table tbody tr:hover {
-    background-color: #e9f1ff;
-    transition: background-color 0.3s ease;
-}
-.table tbody td {
-    vertical-align: middle;
-}
-
-/* Badge styling for roles */
 .badge.bg-primary {
-    background-color: #007bff !important;
+    background-color: #1a73e8 !important;
     font-size: 0.875rem;
 }
-
-/* Button styling */
-.btn-light {
-    background-color: #fff;
-    border-color: #fff;
-    color: #007bff;
-}
-.btn-light:hover {
-    background-color: #f8f9fa;
-    border-color: #f8f9fa;
-    color: #0056b3;
-}
-.btn-warning {
-    background-color: #ffc107;
-    border-color: #ffc107;
-}
-.btn-warning:hover {
-    background-color: #e0a800;
-    border-color: #e0a800;
-}
-.btn-danger {
-    background-color: #dc3545;
-    border-color: #dc3545;
-}
-.btn-danger:hover {
-    background-color: #c82333;
-    border-color: #c82333;
-}
-
-/* Button group spacing */
-.d-flex.gap-2 {
-    gap: 0.5rem;
-}
-
-/* Responsive adjustments */
-@media (max-width: 768px) {
-    .card-body {
-        padding: 1.5rem;
-    }
-    .table-responsive {
-        font-size: 0.875rem;
-    }
-    .btn-sm {
-        padding: 0.25rem 0.5rem;
-        font-size: 0.75rem;
-    }
-    .d-flex.gap-2 {
-        flex-wrap: wrap;
-    }
-}
-CSS
-);
-
-// Register JavaScript for tooltips
-$this->registerJs(<<<JS
-$(document).ready(function() {
-    $('[data-toggle="tooltip"]').tooltip();
-});
-JS
-);
+CSS;
+$this->registerCss($css);
 ?>
+
+<div class="participants-card">
+
+    <div class="row mb-2">
+        <div class="col">
+            <h4><i class="fa fa-users"></i>&nbsp;<?= Html::encode($this->title) ?></h4>
+        </div>
+        <div class="col">
+            <div class="float-right">
+                <?= Html::a('<i class="fa fa-plus"></i>&nbsp;&nbsp;Add Participant', ['meeting-participants/create', 'meeting_id' => $meeting->id], ['class' => 'btn btn-primary']) ?>
+            </div>
+        </div>
+    </div>
+
+    <?php if (empty($participants)): ?>
+        <div class="alert alert-info">
+            No participants yet. Click "Add Participant" to add one.
+        </div>
+    <?php else: ?>
+        <div class="table-responsive card">
+            <?= GridView::widget([
+                'dataProvider' => new \yii\data\ArrayDataProvider([
+                    'allModels' => $participants,
+                    'pagination' => false,
+                ]),
+                'layout' => "{items}",
+                'tableOptions' => ['class' => 'table table-striped table-hover'],
+                'columns' => [
+                    ['class' => 'yii\grid\SerialColumn'],
+                    [
+                        'attribute' => 'user.username',
+                        'header' => '<i class="fas fa-user"></i> User',
+                        'value' => function($model) { return $model->user->username ?? '-'; },
+                        'headerOptions' => ['style' => 'text-align:left;'],
+                    ],
+                    [
+                        'attribute' => 'role_name',
+                        'header' => '<i class="fas fa-user-tag"></i> Role (RBAC)',
+                        'format' => 'raw',
+                        'value' => function($model) {
+                            $roleName = $model->role_name ?? '-';
+                            $role = Yii::$app->authManager->getRole($roleName);
+                            return '<span class="badge bg-primary">' . Html::encode($role ? $role->description : $roleName) . '</span>';
+                        },
+                        'headerOptions' => ['style' => 'text-align:left;'],
+                    ],
+                    [
+                        'class' => 'yii\grid\ActionColumn',
+                        'template' => '{update} {delete}',
+                        'buttons' => [
+                            'update' => function($url,$model){
+                                return Html::a('<i class="fas fa-edit"></i>', ['meeting-participants/update','id'=>$model->id], ['class'=>'action-icon','title'=>'Edit']);
+                            },
+                            'delete' => function($url,$model){
+                                return Html::a('<i class="fas fa-trash"></i>', ['meeting-participants/delete','id'=>$model->id], [
+                                    'class'=>'action-icon',
+                                    'data'=>['confirm'=>'Are you sure you want to delete this participant?','method'=>'post']
+                                ]);
+                            }
+                        ],
+                        'header' => '<i class="fas fa-cog"></i> Actions',
+                        'headerOptions' => ['style'=>'text-align:left;'],
+                    ]
+                ],
+            ]); ?>
+        </div>
+    <?php endif; ?>
+
+</div>

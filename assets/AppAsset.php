@@ -18,7 +18,7 @@ use yii\web\AssetBundle;
 class AppAsset extends AssetBundle
 {
     public $basePath = '@webroot';
-    public $baseUrl = '@web';
+    public $baseUrl = '@web/web';
     public $css = [
          'vendors/mdi/css/materialdesignicons.min.css',
         'vendors/flag-icon-css/css/flag-icon.min.css',

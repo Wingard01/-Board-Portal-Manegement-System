@@ -115,7 +115,6 @@ class RolesController extends Controller
     
 
 
-
     public function actionDelete($id)
     {
         $auth = Yii::$app->authManager;

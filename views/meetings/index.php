@@ -136,7 +136,7 @@ $this->registerCss($css);
 
 <div class="meeting-index">
 
-    <div class="row mb-0">
+    <div class="row mb-2">
         <div class="col">
             <h4><i class="fa fa-calendar-alt"></i>&nbsp;<?= Html::encode($this->title) ?></h4>
         </div>

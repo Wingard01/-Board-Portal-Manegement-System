@@ -76,20 +76,18 @@ td {
 }
 .search-wrapper input {
     width: 100%;
-    padding: 4px 32px 4px 28px; /* left padding for text, right padding for clear icon */
+    padding: 4px 32px 4px 28px;
     border-radius: 6px;
     border: 1px solid #ccc;
     height: 32px;
 }
-
-/* Search and clear icons */
 .search-wrapper .fa-search {
     position: absolute;
     top: 50%;
     left: 8px;
     transform: translateY(-50%);
     color: #6c757d;
-    pointer-events: none; /* so it doesn’t block typing */
+    pointer-events: none;
 }
 .search-wrapper .fa-times {
     position: absolute;
@@ -101,34 +99,26 @@ td {
     display: none;
 }
 .search-wrapper .fa-times.show { display: block; }
-
-/* Fully grey placeholder */
 .search-wrapper input::placeholder {
     color: #6c757d !important;
     opacity: 1 !important;
 }
-.search-wrapper input::-webkit-input-placeholder { color:#6c757d !important; opacity:1; }
-.search-wrapper input:-ms-input-placeholder { color:#6c757d !important; opacity:1; }
-.search-wrapper input::-ms-input-placeholder { color:#6c757d !important; opacity:1; }
-
 CSS;
 $this->registerCss($css);
 ?>
 
 <div class="documents-index">
 
+    <!-- Title row -->
     <div class="row mb-2">
         <div class="col">
             <h4><i class="fa fa-file-alt"></i>&nbsp;<?= Html::encode($this->title) ?></h4>
         </div>
-        <div class="col">
-            <div class="float-right">
-                <?= Html::a('<i class="fa fa-plus"></i>&nbsp;&nbsp;Upload Document', ['create'], ['class' => 'btn btn-primary']) ?>
-            </div>
-        </div>
     </div>
 
-    <div class="row mb-3">
+    <!-- Search + Upload row -->
+    <div class="row mb-2 align-items-center">
+        <!-- Search input -->
         <div class="col-md-4">
             <div class="search-wrapper">
                 <?php \yii\widgets\ActiveForm::begin([
@@ -136,69 +126,80 @@ $this->registerCss($css);
                     'action' => ['index'],
                     'options' => ['data-pjax' => 1, 'id' => 'search-form'],
                 ]); ?>
-                    <i class="fas fa-search"></i>
-                    <?= Html::activeTextInput($searchModel, 'globalSearch', [
-                        'class' => 'form-control',
-                        'placeholder' => 'Search documents...',
-                        'autocomplete' => 'off',
-                        'id' => 'search-input'
-                    ]) ?>
-                    <i class="fas fa-times" id="clear-search"></i>
+                <i class="fas fa-search"></i>
+                <?= Html::activeTextInput($searchModel, 'globalSearch', [
+                    'class' => 'form-control',
+                    'placeholder' => 'Search documents...',
+                    'autocomplete' => 'off',
+                    'id' => 'search-input'
+                ]) ?>
+                <i class="fas fa-times" id="clear-search"></i>
                 <?php \yii\widgets\ActiveForm::end(); ?>
             </div>
+        </div>
+
+        <!-- Upload button -->
+        <div class="col-md-4 offset-md-4 text-right">
+            <?= Html::a('<i class="fa fa-plus"></i>&nbsp;&nbsp;Upload Document', ['create'], ['class' => 'btn btn-primary']) ?>
         </div>
     </div>
 
     <?php Pjax::begin(['id' => 'documents-grid']); ?>
 
-    <?= GridView::widget([
-        'dataProvider' => $dataProvider,
-        'filterModel' => null,
-        'tableOptions' => ['class' => 'table table-striped'],
-        'columns' => [
-            ['class' => 'yii\grid\SerialColumn'],
-            [
-                'attribute' => 'file_name',
-                'header' => '<div class="th-flex"><i class="fas fa-file"></i> File Name</div>',
-                'encodeLabel' => false,
-            ],
-            [
-                'attribute' => 'document_type',
-                'header' => '<div class="th-flex"><i class="fas fa-tag"></i> Document Type</div>',
-                'encodeLabel' => false,
-            ],
-            [
-                'label' => '<div class="th-flex"><i class="fas fa-calendar-alt"></i> Meeting</div>',
-                'value' => fn($doc) => $doc->meeting ? $doc->meeting->title : '-',
-                'encodeLabel' => false,
-            ],
-            [
-                'label' => '<div class="th-flex"><i class="fas fa-list"></i> Agenda</div>',
-                'value' => fn($doc) => $doc->agendaItem ? $doc->agendaItem->title : '-',
-                'encodeLabel' => false,
-            ],
-            [
-                'attribute' => 'created_at',
-                'header' => '<div class="th-flex"><i class="fas fa-clock"></i> Created At</div>',
-                'format' => ['datetime', 'php:Y-m-d H:i'],
-                'encodeLabel' => false,
-            ],
-            [
-                'class' => 'yii\grid\ActionColumn',
-                'template' => '{view} {download} {update} {delete}',
-                'buttons' => [
-                    'view' => fn($url,$model)=> Html::a('<i class="fas fa-eye"></i>',['view','id'=>$model->id],['class'=>'action-icon','title'=>'View']),
-                    'download' => fn($url,$model)=> Html::a('<i class="fas fa-download"></i>',['download-file','id'=>$model->id],['class'=>'action-icon','title'=>'Download']),
-                    'update' => fn($url,$model)=> Html::a('<i class="fas fa-edit"></i>',['update','id'=>$model->id],['class'=>'action-icon','title'=>'Edit']),
-                    'delete' => fn($url,$model)=> Html::a('<i class="fas fa-trash"></i>',['delete','id'=>$model->id],[
-                        'class'=>'action-icon','data'=>['confirm'=>'Are you sure?','method'=>'post'],'title'=>'Delete'
-                    ]),
+    <div class="table table-responsive">
+        <?= GridView::widget([
+            'dataProvider' => $dataProvider,
+            'filterModel' => null,
+            'tableOptions' => ['class' => 'table table-striped'],
+            'summary' => false,
+            'layout' => "{items}\n{pager}", // include pager for natural height
+            'columns' => [
+                ['class' => 'yii\grid\SerialColumn'],
+                [
+                    'attribute' => 'file_name',
+                    'header' => '<div class="th-flex"><i class="fas fa-file"></i> File Name</div>',
+                    'encodeLabel' => false,
                 ],
-                'header' => '<div class="th-flex"><i class="fas fa-cog"></i> Actions</div>',
-                'headerOptions' => ['style' => 'text-align:left;'],
+                [
+                    'attribute' => 'document_type',
+                    'header' => '<div class="th-flex"><i class="fas fa-tag"></i> Document Type</div>',
+                    'encodeLabel' => false,
+                ],
+                [
+                    'label' => '<div class="th-flex"><i class="fas fa-calendar-alt"></i> Meeting</div>',
+                    'value' => fn($doc) => $doc->meeting ? $doc->meeting->title : '-',
+                    'encodeLabel' => false,
+                ],
+                [
+                    'label' => '<div class="th-flex"><i class="fas fa-list"></i> Agenda</div>',
+                    'value' => fn($doc) => $doc->agendaItem ? $doc->agendaItem->title : '-',
+                    'encodeLabel' => false,
+                ],
+                [
+                    'attribute' => 'created_at',
+                    'header' => '<div class="th-flex"><i class="fas fa-clock"></i> Created At</div>',
+                    'format' => ['datetime', 'php:Y-m-d H:i'],
+                    'encodeLabel' => false,
+                ],
+                [
+                    'class' => 'yii\grid\ActionColumn',
+                    'template' => '{view} {download} {update} {delete}',
+                    'buttons' => [
+                        'view' => fn($url, $model) => Html::a('<i class="fas fa-eye"></i>', ['view', 'id' => $model->id], ['class' => 'action-icon', 'title' => 'View']),
+                        'download' => fn($url, $model) => Html::a('<i class="fas fa-download"></i>', ['download-file', 'id' => $model->id], ['class' => 'action-icon', 'title' => 'Download']),
+                        'update' => fn($url, $model) => Html::a('<i class="fas fa-edit"></i>', ['update', 'id' => $model->id], ['class' => 'action-icon', 'title' => 'Edit']),
+                        'delete' => fn($url, $model) => Html::a('<i class="fas fa-trash"></i>', ['delete', 'id' => $model->id], [
+                            'class' => 'action-icon',
+                            'data' => ['confirm' => 'Are you sure?', 'method' => 'post'],
+                            'title' => 'Delete'
+                        ]),
+                    ],
+                    'header' => '<div class="th-flex"><i class="fas fa-cog"></i> Actions</div>',
+                    'headerOptions' => ['style' => 'text-align:left;'],
+                ],
             ],
-        ],
-    ]); ?>
+        ]); ?>
+    </div>
 
     <?php Pjax::end(); ?>
 
@@ -215,12 +216,12 @@ function toggleClearIcon() {
 toggleClearIcon();
 
 searchInput.addEventListener('input', toggleClearIcon);
-clearIcon.addEventListener('click', function() {
+clearIcon.addEventListener('click', function () {
     searchInput.value = '';
     toggleClearIcon();
     document.getElementById('search-form').submit();
 });
-searchInput.addEventListener('keypress', function(e){
-    if(e.key==='Enter'){ e.preventDefault(); document.getElementById('search-form').submit(); }
+searchInput.addEventListener('keypress', function (e) {
+    if (e.key === 'Enter') { e.preventDefault(); document.getElementById('search-form').submit(); }
 });
 </script>

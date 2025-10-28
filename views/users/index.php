@@ -9,6 +9,45 @@ use yii\grid\GridView;
 $this->title = 'Company Users';
 ?>
 
+<style>
+    
+.search-wrapper {
+    position: relative;
+    max-width: 300px;
+}
+
+.search-wrapper input {
+    width: 100%;
+    padding: 4px 12px 4px 28px;
+    border-radius: 6px;
+    border: 1px solid #ccc;
+    height: 32px;
+}
+
+.search-wrapper .fa-search {
+    position: absolute;
+    top: 50%;
+    left: 8px;
+    transform: translateY(-50%);
+    color: #6c757d;
+    pointer-events: none;
+}
+
+.search-wrapper button {
+    position: absolute;
+    top: 50%;
+    right: 0;
+    transform: translateY(-50%);
+    height: 32px;
+    border: none;
+    background: transparent;
+    padding: 0 8px;
+    cursor: pointer;
+    color: #1a73e8;
+}
+
+    </style>
+
 <div class="container-fluid py-4">
     <div class="d-flex justify-content-between align-items-center mb-4">
         <div>

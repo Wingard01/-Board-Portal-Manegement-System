@@ -401,7 +401,7 @@ $canManageCompanyData = $companyId; // Both super admin and regular users if the
              <?php if (canAccess('role.view', $isSuperAdmin)): ?>
             <li class="nav-item">
                 <a class="nav-link <?= $currentRoute == 'rbac-web/index' ? 'active' : '' ?>" 
-                   href="<?= Url::to(['/rbac-web/index', 'company_id' => $companyId]) ?>">
+                   href="<?= Url::to(['/roles/index', 'company_id' => $companyId]) ?>">
                     Roles $ Permission
                 </a>
             </li>
@@ -693,7 +693,7 @@ $canManageCompanyData = $companyId; // Both super admin and regular users if the
         <!-- System Settings -->
         <?php if (canAccess('settings.view', $isSuperAdmin)): ?>
         <li class="nav-item">
-            <a class="nav-link <?= $currentRoute == 'settings/index' ? 'active' : '' ?>" href="<?= Url::to(['/settings/index']) ?>">
+            <a class="nav-link <?= $currentRoute == 'settings/index' ? 'active' : '' ?>" href="<?= Url::to(['#']) ?>">
                 <span class="icon-bg"><i class="mdi mdi-cog-outline"></i></span>
                 <span class="menu-title">System Settings</span>
             </a>
@@ -703,7 +703,7 @@ $canManageCompanyData = $companyId; // Both super admin and regular users if the
         <!-- Audit Logs -->
         <?php if (canAccess('audit.view', $isSuperAdmin)): ?>
         <li class="nav-item">
-            <a class="nav-link <?= $currentRoute == 'audit/index' ? 'active' : '' ?>" href="<?= Url::to(['/audit/index']) ?>">
+            <a class="nav-link <?= $currentRoute == 'audit/index' ? 'active' : '' ?>" href="<?= Url::to(['#']) ?>">
                 <span class="icon-bg"><i class="mdi mdi-history menu-icon"></i></span>
                 <span class="menu-title">Audit Logs</span>
             </a>

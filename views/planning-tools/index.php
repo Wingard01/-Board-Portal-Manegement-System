@@ -85,12 +85,12 @@ $this->registerCss($css);
         </div>
         <div class="col">
             <div class="float-right">
-                <?= Html::a('<i class="mdi mdi-plus"></i>&nbsp;&nbsp;Add Tool', ['create'], ['class' => 'btn btn-primary']) ?>
+                <?= Html::a('<i class="mdi mdi-plus"></i>&nbsp;&nbsp;Add Tool', ['add-tool'], ['class' => 'btn btn-primary']) ?>
             </div>
         </div>
     </div>
 
-    <div class="table table-responsive mt-2">
+    <div class="table table-responsive mt-0">
         <?= GridView::widget([
             'dataProvider' => $dataProvider,
             'layout' => "{items}\n{pager}",

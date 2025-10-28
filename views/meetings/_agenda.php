@@ -1,185 +1,195 @@
 <?php
 use yii\helpers\Html;
+use yii\grid\GridView;
 
-// Debug to check passed variables (remove after testing)
+/* @var $this yii\web\View */
+/* @var $meeting app\models\Meetings */
+/* @var $agendaItems app\models\AgendaItem[] */
+
 if (!isset($meeting)) {
     throw new \yii\base\InvalidArgumentException('The $meeting variable is not set in _agenda.php');
 }
 if (!isset($agendaItems)) {
     throw new \yii\base\InvalidArgumentException('The $agendaItems variable is not set in _agenda.php');
 }
-?>
 
-<!-- Card-based container for the agenda items -->
-<div class="card shadow-sm border-0">
-    <div class="card-header bg-primary text-white d-flex justify-content-between align-items-center">
-        <h5 class="mb-0">Agenda Items</h5>
-        <?= Html::a('Add Agenda Item', ['agenda-items/create', 'meeting_id' => $meeting->id], [
-            'class' => 'btn btn-light btn-sm',
-            'data-toggle' => 'tooltip',
-            'title' => 'Add a new agenda item to this meeting',
-            'aria-label' => 'Add a new agenda item'
-        ]) ?>
-    </div>
-    <div class="card-body p-4">
-        <?php if (empty($agendaItems)): ?>
-            <div class="alert alert-info" role="alert">
-                No agenda items yet. Click "Add Agenda Item" to add one.
-            </div>
-        <?php else: ?>
-            <div class="table-responsive">
-                <table class="table table-hover table-bordered">
-                    <thead class="table-light">
-                        <tr>
-                            <th scope="col">Title</th>
-                            <th scope="col">Description</th>
-                            <th scope="col">Actions</th>
-                        </tr>
-                    </thead>
-                    <tbody>
-                        <?php foreach ($agendaItems as $item): ?>
-                            <tr>
-                                <td><?= Html::encode($item->title) ?></td>
-                                <td class="text-truncate" style="max-width: 300px;" title="<?= Html::encode($item->description) ?>">
-                                    <?= Html::encode($item->description) ?>
-                                </td>
-                                <td>
-                                    <div class="d-flex gap-2">
-                                        <?= Html::a('Edit', ['agenda-items/update', 'id' => $item->id], [
-                                            'class' => 'btn btn-warning btn-sm',
-                                            'data-toggle' => 'tooltip',
-                                            'title' => 'Edit this agenda item',
-                                            'aria-label' => 'Edit agenda item'
-                                        ]) ?>
-                                        <?= Html::a('Delete', ['agenda-items/delete', 'id' => $item->id], [
-                                            'class' => 'btn btn-danger btn-sm',
-                                            'data' => [
-                                                'confirm' => 'Are you sure you want to delete this agenda item?',
-                                                'method' => 'post'
-                                            ],
-                                            'data-toggle' => 'tooltip',
-                                            'title' => 'Delete this agenda item',
-                                            'aria-label' => 'Delete agenda item'
-                                        ]) ?>
-                                    </div>
-                                </td>
-                            </tr>
-                        <?php endforeach; ?>
-                    </tbody>
-                </table>
-            </div>
-        <?php endif; ?>
-    </div>
-</div>
+$this->title = 'Agenda Items';
+?>
 
 <?php
-// Register custom CSS for the blue color scheme and professional styling
-$this->registerCss(<<<CSS
-/* Card styling */
-.card {
+$css = <<<CSS
+.agenda-card h4 {
+    font-size: 0.95rem;
+    font-weight: 600;
+    color: rgb(10, 12, 14);
+    margin: 0;
+    padding-top: 5px;
+    display: flex;
+    align-items: center;
+    gap: 6px;
+}
+
+.agenda-card .fa-list {
+    color: rgb(10, 12, 14);
+    font-size: 0.8rem;
+}
+
+.agenda-card .float-right .btn {
+    margin-top: -2px;
+}
+
+/* Add button color */
+.agenda-card .btn.btn-primary {
+    background-color: #1a73e8 !important;
+    border-color: #1a73e8 !important;
+}
+.agenda-card .btn.btn-primary:hover {
+    background-color: #155ab6 !important;
+    border-color: #155ab6 !important;
+}
+
+/* Action icons */
+.agenda-card .action-icon {
+    color: #1a73e8;
+    font-size: 1.1rem;
+    padding: 0 6px;
+    text-decoration: none;
+    transition: color 0.2s ease;
+}
+.agenda-card .action-icon:hover {
+    color: #0c47a1;
+}
+
+/* Compact action icons */
+.action-icon {
+    color: #1a73e8 !important;
+    font-size: 12px !important;
+    margin: 0 2px !important;
+    padding: 0 !important;
+    line-height: 1 !important;
+    display: inline-block;
+}
+.action-icon:hover {
+    color: #155ab6 !important;
+}
+
+.th-flex {
+    display: flex;
+    align-items: center;
+    gap: 4px;
+}
+
+th .th-flex i {
+    margin: 0;
+    padding: 0;
+}
+
+.agenda-card .card {
     border-radius: 8px;
     overflow: hidden;
-    box-shadow: 0 4px 8px rgba(0, 0, 0, 0.1);
+    box-shadow: 0 4px 8px rgba(0,0,0,0.05);
+    margin-bottom: 1rem;
 }
 
-/* Blue color scheme for card header */
-.card-header.bg-primary {
-    background-color: #007bff !important;
-    border-bottom: none;
+.agenda-card .card-header {
+    background-color: #1a73e8 !important;
+    color: #fff;
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
 }
 
-/* Table styling */
-.table {
-    border-radius: 6px;
-    overflow: hidden;
+.agenda-card .table {
+    margin-bottom: 0;
 }
-.table thead th {
+
+.agenda-card .table thead th {
     background-color: #f8f9fa;
     font-weight: 600;
-    color: #333;
-}
-.table tbody tr:hover {
-    background-color: #e9f1ff;
-    transition: background-color 0.3s ease;
-}
-.table tbody td {
-    vertical-align: middle;
 }
 
-/* Truncate long descriptions */
-.text-truncate {
-    overflow: hidden;
-    text-overflow: ellipsis;
-    white-space: nowrap;
-}
-
-/* Button styling */
-.btn-light {
+.agenda-card .btn-light {
     background-color: #fff;
     border-color: #fff;
-    color: #007bff;
+    color: #1a73e8;
     transition: background-color 0.3s ease, transform 0.2s ease;
 }
-.btn-light:hover {
+.agenda-card .btn-light:hover {
     background-color: #f8f9fa;
-    border-color: #f8f9fa;
-    color: #0056b3;
+    color: #155ab6;
     transform: translateY(-1px);
 }
-.btn-warning {
-    background-color: #ffc107;
-    border-color: #ffc107;
-    transition: background-color 0.3s ease, transform 0.2s ease;
-}
-.btn-warning:hover {
-    background-color: #e0a800;
-    border-color: #e0a800;
-    transform: translateY(-1px);
-}
-.btn-danger {
-    background-color: #dc3545;
-    border-color: #dc3545;
-    transition: background-color 0.3s ease, transform 0.2s ease;
-}
-.btn-danger:hover {
-    background-color: #c82333;
-    border-color: #c82333;
-    transform: translateY(-1px);
-}
+CSS;
 
-/* Button group spacing */
-.d-flex.gap-2 {
-    gap: 0.5rem;
-}
-
-/* Responsive adjustments */
-@media (max-width: 768px) {
-    .card-body {
-        padding: 1.5rem;
-    }
-    .table-responsive {
-        font-size: 0.875rem;
-    }
-    .btn-sm {
-        padding: 0.25rem 0.5rem;
-        font-size: 0.75rem;
-    }
-    .d-flex.gap-2 {
-        flex-wrap: wrap;
-    }
-    .text-truncate {
-        max-width: 150px;
-    }
-}
-CSS
-);
-
-// Register JavaScript for tooltips
-$this->registerJs(<<<JS
-$(document).ready(function() {
-    // Initialize Bootstrap tooltips
-    $('[data-toggle="tooltip"]').tooltip();
-});
-JS
-);
+$this->registerCss($css);
 ?>
+
+<div class="agenda-card">
+
+    <div class="row mb-2">
+        <div class="col">
+            <h4><i class="fa fa-list"></i>&nbsp;<?= Html::encode($this->title) ?></h4>
+        </div>
+        <div class="col">
+            <div class="float-right">
+                <?= Html::a('<i class="fa fa-plus"></i>&nbsp;&nbsp;Add Agenda Item', ['agenda-items/create', 'meeting_id' => $meeting->id], ['class' => 'btn btn-primary']) ?>
+            </div>
+        </div>
+    </div>
+
+    <?php if (empty($agendaItems)): ?>
+        <div class="alert alert-info">
+            No agenda items yet. Click "Add Agenda Item" to add one.
+        </div>
+    <?php else: ?>
+        <div class="table-responsive card">
+            <?= GridView::widget([
+                'dataProvider' => new \yii\data\ArrayDataProvider([
+                    'allModels' => $agendaItems,
+                    'pagination' => false,
+                ]),
+                'layout' => "{items}",
+                'tableOptions' => ['class' => 'table table-striped table-hover'],
+                'columns' => [
+                    ['class' => 'yii\grid\SerialColumn'],
+                    [
+                        'attribute' => 'title',
+                        'header' => '<i class="fas fa-heading"></i> Title',
+                        'format' => 'raw',
+                        'headerOptions' => ['style' => 'text-align:left;'],
+                    ],
+                    [
+                        'attribute' => 'description',
+                        'header' => '<i class="fas fa-align-left"></i> Description',
+                        'format' => 'raw',
+                        'value' => function($model) {
+                            return Html::encode($model->description);
+                        },
+                        'headerOptions' => ['style' => 'text-align:left;'],
+                    ],
+                    [
+                        'class' => 'yii\grid\ActionColumn',
+                        'template' => '{update} {delete}',
+                        'buttons' => [
+                            'update' => function ($url, $model) {
+                                return Html::a('<i class="fas fa-edit"></i>', ['agenda-items/update', 'id' => $model->id], ['class' => 'action-icon', 'title' => 'Edit']);
+                            },
+                            'delete' => function ($url, $model) {
+                                return Html::a('<i class="fas fa-trash"></i>', ['agenda-items/delete', 'id' => $model->id], [
+                                    'class' => 'action-icon',
+                                    'data' => [
+                                        'confirm' => 'Are you sure you want to delete this agenda item?',
+                                        'method' => 'post'
+                                    ],
+                                ]);
+                            }
+                        ],
+                        'header' => '<i class="fas fa-cog"></i> Actions',
+                        'headerOptions' => ['style' => 'text-align:left;'],
+                    ],
+                ],
+            ]) ?>
+        </div>
+    <?php endif; ?>
+
+</div>
