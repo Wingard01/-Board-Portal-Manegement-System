@@ -180,3 +180,45 @@ class Meetings extends \yii\db\ActiveRecord
 }
 
 }
+<?php
+namespace app\models;
+
+use Yii;
+use yii\db\ActiveRecord;
+
+class MeetingAttendance extends ActiveRecord
+{
+    public static function tableName()
+    {
+        return '{{%meeting_attendance}}';
+    }
+
+    public function rules()
+    {
+        return [
+            [['meeting_id', 'user_id'], 'required'],
+            [['meeting_id', 'user_id'], 'integer'],
+            [['attended_at'], 'safe'],
+        ];
+    }
+
+    public function attributeLabels()
+    {
+        return [
+            'id' => 'ID',
+            'meeting_id' => 'Meeting ID',
+            'user_id' => 'User ID',
+            'attended_at' => 'Attended At',
+        ];
+    }
+
+    public function getUser()
+    {
+        return $this->hasOne(User::class, ['id' => 'user_id']);
+    }
+
+    public function getMeeting()
+    {
+        return $this->hasOne(Meeting::class, ['id' => 'meeting_id']);
+    }
+}

@@ -1,5 +1,12 @@
 <?php
 use yii\helpers\Html;
+use yii\widgets\ActiveForm;
+
+/* @var $this yii\web\View */
+/* @var $model app\models\DepartmentMembers */
+/* @var $departments array */
+/* @var $users array */
+/* @var $roles array */
 
 $this->title = 'Add Department Member';
 $this->params['breadcrumbs'][] = ['label' => 'Department Members', 'url' => ['index']];
@@ -76,6 +83,15 @@ textarea.form-control {
     color: #6c757d !important;
     opacity: 1 !important;
 }
+.member-list {
+    margin-top: 20px;
+}
+.member-list h5 {
+    font-weight: 600;
+}
+.member-list p {
+    margin: 2px 0;
+}
 </style>
 
 <div class="department-member-create">
@@ -87,12 +103,39 @@ textarea.form-control {
             </h4>
             <hr class="double-line">
 
-            <?= $this->render('_form', [
-                'model' => $model,
-                'departments' => $departments,
-                'users' => $users,
-                'roles' => $roles,
-            ]) ?>
+            <!-- ADD MEMBER FORM -->
+            <?php $form = ActiveForm::begin(); ?>
+
+            <?= $form->field($model, 'department_id')->dropDownList($departments, ['prompt' => 'Select Department']) ?>
+
+            <?= $form->field($model, 'user_id')->dropDownList($users, ['prompt' => 'Select User']) ?>
+
+            <?= $form->field($model, 'role')->dropDownList($roles, ['prompt' => 'Select Role']) ?>
+
+            <div class="form-group d-flex">
+                <?= Html::submitButton('Add Member', ['class' => 'btn btn-success']) ?>
+            </div>
+
+            <?php ActiveForm::end(); ?>
+
+            <!-- LIST EXISTING MEMBERS IF $department IS SET -->
+            <?php if (isset($department) && $department): ?>
+                <div class="member-list">
+                    <h5>Members in <?= Html::encode($department->name) ?></h5>
+                    <?php
+                    $members = $department->getDepartmentMembers()->with('user')->all();
+                    if ($members) {
+                        foreach ($members as $member) {
+                            $roleName = $member->roleName ?? 'N/A';
+                            echo "<p>" . Html::encode($member->user->username) . " ({$roleName})</p>";
+                        }
+                    } else {
+                        echo "<p>No members added yet.</p>";
+                    }
+                    ?>
+                </div>
+            <?php endif; ?>
+
         </div>
     </div>
 </div>

@@ -138,5 +138,10 @@ public function getCompany()
     {
         return $this->hasMany(Users::class, ['id' => 'user_id'])->viaTable('department_members', ['department_id' => 'id']);
     }
+public function getMembers()
+{
+    return $this->hasMany(DepartmentMember::class, ['department_id' => 'id'])
+                ->with('user'); // assuming each member has a user relation
+}
 
 }
