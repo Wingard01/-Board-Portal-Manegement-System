@@ -8,6 +8,7 @@ $config = [
     'name' => 'Service COPS Board Portal',
     'basePath' => dirname(__DIR__),
     'bootstrap' => ['log'],
+
     'aliases' => [
         '@bower' => '@vendor/bower-asset',
         '@npm'   => '@vendor/npm-asset',
@@ -16,12 +17,12 @@ $config = [
     /** ==================== COMPONENTS ==================== **/
     'components' => [
 
-        // 🟦 Google Calendar Integration Service
+        // 🟦 Google Calendar Integration
         'googleCalendar' => [
             'class' => 'app\components\GoogleCalendarService',
             'clientId' => '93161796359-jjrad6mke8clpb948p4m7lufrijrmd04.apps.googleusercontent.com',
             'clientSecret' => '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',
-            'redirectUri' => 'http://localhost:8080/google-calendar/callback', // Match OAuth redirect URI
+            'redirectUri' => 'http://localhost:8080/google-calendar/callback',
         ],
 
         // 🟦 URL Manager
@@ -43,7 +44,7 @@ $config = [
                 'reports' => 'reports/index',
                 'reports/<action:\w+>' => 'reports/<action>',
 
-                // Google Calendar Routes
+                // Google Calendar routes
                 'google-calendar/auth' => 'google-calendar/auth',
                 'google-calendar/callback' => 'google-calendar/callback',
                 'google-calendar/connect' => 'google-calendar/connect',
@@ -69,8 +70,10 @@ $config = [
 
         // 🟦 User Authentication
         'user' => [
-            'identityClass' => 'app\models\User',
+            'identityClass' => 'app\models\User', // ✅ Fixed class name
             'enableAutoLogin' => true,
+            'loginUrl' => ['site/login'], // ✅ Avoid redirect loops
+            
         ],
 
         // 🟦 Error Handler
@@ -78,10 +81,10 @@ $config = [
             'errorAction' => 'site/error',
         ],
 
-        // 🟦 Mailer (SMTP)
+        // 🟦 Mailer (Gmail SMTP)
         'mailer' => [
             'class' => 'yii\swiftmailer\Mailer',
-            'useFileTransport' => false, // set to false to send real emails
+            'useFileTransport' => false,
             'transport' => [
                 'class' => 'Swift_SmtpTransport',
                 'host' => 'smtp.gmail.com',
@@ -116,13 +119,13 @@ $config = [
         // 🟦 Database
         'db' => $db,
 
-        // 🟦 Authorization Manager (RBAC)
+        // 🟦 RBAC Authorization Manager
         'authManager' => [
             'class' => 'yii\rbac\DbManager',
         ],
     ],
 
-    /** ==================== PARAMS ==================== **/
+    /** ==================== PARAMETERS ==================== **/
     'params' => array_merge($params, [
         'reportSettings' => [
             'defaultYear' => date('Y'),
@@ -132,20 +135,18 @@ $config = [
     ]),
 ];
 
-/** ==================== DEVELOPMENT TOOLS ==================== **/
+/** ==================== DEVELOPMENT MODULES ==================== **/
 if (YII_ENV_DEV) {
     // Debug Module
     $config['bootstrap'][] = 'debug';
     $config['modules']['debug'] = [
         'class' => 'yii\debug\Module',
-        //'allowedIPs' => ['127.0.0.1', '::1'],
     ];
 
     // Gii Module
     $config['bootstrap'][] = 'gii';
     $config['modules']['gii'] = [
         'class' => 'yii\gii\Module',
-        //'allowedIPs' => ['127.0.0.1', '::1'],
     ];
 }
 

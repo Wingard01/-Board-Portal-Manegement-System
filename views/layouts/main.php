@@ -5,6 +5,15 @@
 
 use yii\helpers\Html;
 use app\assets\AppAsset; // Adjust namespace if needed
+  
+use app\components\NotificationService;
+
+use yii\helpers\Url;
+
+// Get notifications for current user
+$unreadCount = NotificationService::getUnreadCount(Yii::$app->user->id);
+$notifications = NotificationService::getRecentNotifications(Yii::$app->user->id, 5);
+?>
 
 AppAsset::register($this);
 ?>

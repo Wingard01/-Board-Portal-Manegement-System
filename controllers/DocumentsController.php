@@ -5,10 +5,12 @@ namespace app\controllers;
 use Yii;
 use app\models\Documents;
 use app\models\DocumentsSearch;
+use app\components\NotificationService;  // ADD THIS LINE
 use yii\web\NotFoundHttpException;
 use yii\web\UploadedFile;
 use yii\filters\AccessControl;
 use yii\filters\VerbFilter;
+
 
 class DocumentsController extends CompanyBaseController
 {
@@ -208,6 +210,9 @@ class DocumentsController extends CompanyBaseController
             $model->uploaded_by = Yii::$app->user->id;
 
             if ($model->save()) {
+                // SEND NOTIFICATION ABOUT NEW DOCUMENT
+                NotificationService::notifyDocumentUploaded($model, null, Yii::$app->user->id);
+                
                 Yii::$app->session->setFlash('success', 'Document uploaded successfully!');
                 return $this->redirect(['index']);
             } else {
@@ -245,6 +250,9 @@ class DocumentsController extends CompanyBaseController
             }
 
             if ($model->save()) {
+                // OPTIONAL: Send notification about document update
+                // NotificationService::notifyDocumentUpdated($model, null, Yii::$app->user->id);
+                
                 Yii::$app->session->setFlash('success', 'Document updated successfully.');
                 return $this->redirect(['index']);
             } else {
