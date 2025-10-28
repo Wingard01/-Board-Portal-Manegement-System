@@ -6,28 +6,20 @@ use Yii;
 use yii\web\Controller;
 use yii\web\Response;
 use yii\web\NotFoundHttpException;
-use yii\filters\AccessControl;
 use yii\filters\VerbFilter;
+use yii\filters\AccessControl;   
 use yii\data\ActiveDataProvider;
 use yii\helpers\Html;
-
-use app\models\{
-    Meetings,
-    MeetingParticipants,
-    AgendaItems,
-    Minutes,
-    Resolutions,
-    ActionItems,
-    CustomNotificationForm,
-    Users,
-    DepartmentMembers,
-    MeetingAttendance
-};
+use app\models\Meetings;
+use app\models\MeetingParticipants;
+use app\models\AgendaItems;
+use app\models\Minutes;
+use app\models\Resolutions;
+use app\models\ActionItems;
+use app\models\CustomNotificationForm;
+use app\models\Users;
 use app\components\EmailService;
-<<<<<<< HEAD
-=======
 use app\components\NotificationService;  // ← ADDED FOR NOTIFICATION SYSTEM
->>>>>>> 80f686fe32460ce2be054a7fc7eccedd61e680e5
 
 class MeetingsController extends CompanyBaseController
 {
@@ -54,17 +46,17 @@ class MeetingsController extends CompanyBaseController
                     'send-invitations' => ['POST'],
                     'download-ics' => ['GET'],
                     'get-users' => ['GET'],
-                    'save-attendance' => ['POST'],
                 ],
             ],
         ];
     }
 
     // ================== CRUD ACTIONS ==================
-    
+
     public function actionIndex()
     {
-        $query = $this->getCompanyQuery(Meetings::class)->orderBy(['start_time' => SORT_DESC]);
+        $query = $this->getCompanyQuery(Meetings::class)
+            ->orderBy(['start_time' => SORT_DESC]);
 
         $dataProvider = new ActiveDataProvider([
             'query' => $query,
@@ -73,6 +65,7 @@ class MeetingsController extends CompanyBaseController
 
         return $this->render('index', ['dataProvider' => $dataProvider]);
     }
+    
 
     public function actionView($id)
     {
@@ -91,6 +84,7 @@ class MeetingsController extends CompanyBaseController
     public function actionCreate()
     {
         $model = new Meetings();
+
         if (!Yii::$app->user->identity->isSuperAdmin()) {
             $model->company_id = Yii::$app->session->get('company_id');
         }
@@ -157,50 +151,7 @@ class MeetingsController extends CompanyBaseController
         return $this->redirect(['index']);
     }
 
-    // ================== ATTENDANCE ==================
-
-    public function actionAddAttendance($meeting_id, $department_id)
-    {
-        $meeting = $this->findModel($meeting_id);
-        $members = DepartmentMembers::find()->where(['department_id' => $department_id])->with('user')->all();
-
-        if (Yii::$app->request->post()) {
-            $attendance = Yii::$app->request->post('attendance', []);
-            $transaction = Yii::$app->db->beginTransaction();
-
-            try {
-                // Remove previous records for consistency
-                MeetingAttendance::deleteAll(['meeting_id' => $meeting_id]);
-
-                foreach ($attendance as $userId => $checked) {
-                    if ($checked) {
-                        $record = new MeetingAttendance();
-                        $record->meeting_id = $meeting_id;
-                        $record->user_id = $userId;
-                        $record->attended_at = date('Y-m-d H:i:s');
-                        if (!$record->save()) {
-                            throw new \Exception('Failed to save attendance for user ' . $userId);
-                        }
-                    }
-                }
-
-                $transaction->commit();
-                Yii::$app->session->setFlash('success', 'Attendance saved successfully!');
-            } catch (\Exception $e) {
-                $transaction->rollBack();
-                Yii::$app->session->setFlash('error', 'Error saving attendance: ' . $e->getMessage());
-            }
-
-            return $this->redirect(['view', 'id' => $meeting_id]);
-        }
-
-        return $this->render('add-attendance', [
-            'meeting' => $meeting,
-            'members' => $members,
-        ]);
-    }
-
-    // ================== CUSTOM NOTIFICATIONS ==================
+    // ================== NOTIFICATION ACTIONS ==================
 
     public function actionSendCustomNotification($id)
     {
@@ -212,27 +163,36 @@ class MeetingsController extends CompanyBaseController
             $sentCount = 0;
             $failedCount = 0;
 
-            // Send to participants
-            foreach ($model->participants ?? [] as $participantId) {
-                $participant = MeetingParticipants::findOne($participantId);
-                if ($participant && $this->sendCustomEmail($participant, $model->subject, $model->custom_message)) {
-                    $sentCount++;
-                } else {
-                    $failedCount++;
+            if (!empty($model->participants)) {
+                foreach ($model->participants as $participantId) {
+                    $participant = MeetingParticipants::findOne($participantId);
+                    if ($participant && $this->sendCustomEmail($participant, $model->subject, $model->custom_message)) {
+                        $sentCount++;
+                    } else {
+                        $failedCount++;
+                    }
                 }
             }
 
-            // Send to additional users
-            foreach ($this->request->post('additional_users', []) as $userId) {
-                $user = Users::findOne($userId);
-                if ($user && $this->sendCustomEmail($user, $model->subject, $model->custom_message, true)) {
-                    $sentCount++;
-                } else {
-                    $failedCount++;
+            $additionalUsers = $this->request->post('additional_users', []);
+            if (!empty($additionalUsers)) {
+                foreach ($additionalUsers as $userId) {
+                    $user = Users::findOne($userId);
+                    if ($user && $this->sendCustomEmail($user, $model->subject, $model->custom_message, true)) {
+                        $sentCount++;
+                    } else {
+                        $failedCount++;
+                    }
                 }
             }
 
-            Yii::$app->session->setFlash('success', "Sent {$sentCount}, Failed {$failedCount}");
+            if ($sentCount > 0) {
+                Yii::$app->session->setFlash('success', "Successfully sent {$sentCount} notifications.");
+            }
+            if ($failedCount > 0) {
+                Yii::$app->session->setFlash('error', "Failed to send {$failedCount} notifications.");
+            }
+
             return $this->redirect(['view', 'id' => $id]);
         }
 
@@ -249,10 +209,16 @@ class MeetingsController extends CompanyBaseController
 
         try {
             $meeting = $this->findModel($id);
-            $participantCount = MeetingParticipants::find()->where(['meeting_id' => $meeting->id])->count();
+            $participantCount = MeetingParticipants::find()
+                ->where(['meeting_id' => $meeting->id])
+                ->count();
 
             if ($participantCount === 0) {
-                return ['success' => false, 'message' => 'No participants found.', 'sentCount' => 0];
+                return [
+                    'success' => false,
+                    'message' => 'No participants found for this meeting.',
+                    'sentCount' => 0,
+                ];
             }
 
             $emailService = new EmailService();
@@ -263,9 +229,6 @@ class MeetingsController extends CompanyBaseController
                     'invitations_sent' => true,
                     'invitations_sent_at' => date('Y-m-d H:i:s'),
                 ]);
-<<<<<<< HEAD
-                return ['success' => true, 'message' => "Invitations sent to {$sentCount}", 'sentCount' => $sentCount];
-=======
                 
                 // 🔔 SEND IN-APP NOTIFICATION WHEN INVITATIONS ARE SENT
                 NotificationService::notifyMeetingInvitationsSent($meeting, Yii::$app->user->id);
@@ -275,22 +238,31 @@ class MeetingsController extends CompanyBaseController
                     'message' => "Invitations sent to {$sentCount} participant(s).",
                     'sentCount' => $sentCount,
                 ];
->>>>>>> 80f686fe32460ce2be054a7fc7eccedd61e680e5
             }
 
-            return ['success' => false, 'message' => 'Failed to send invitations.', 'sentCount' => 0];
+            return [
+                'success' => false,
+                'message' => 'Failed to send invitations. Check configuration.',
+                'sentCount' => 0,
+            ];
         } catch (\Exception $e) {
             Yii::error("Error sending invitations: " . $e->getMessage());
-            return ['success' => false, 'message' => 'Error: ' . $e->getMessage(), 'sentCount' => 0];
+            return [
+                'success' => false,
+                'message' => 'Error: ' . $e->getMessage(),
+                'sentCount' => 0,
+            ];
         }
     }
 
-    // ================== UTILITIES ==================
-
     public function actionGetUsers()
     {
-        $users = Users::find()->select(['id', 'email', 'first_name', 'last_name', 'profile_pic'])
-            ->where(['status' => 1])->andWhere(['IS NOT', 'email', null])->andWhere(['!=', 'email', ''])->all();
+        $users = Users::find()
+            ->select(['id', 'email', 'first_name', 'last_name', 'profile_pic'])
+            ->where(['status' => 1])
+            ->andWhere(['IS NOT', 'email', null])
+            ->andWhere(['!=', 'email', ''])
+            ->all();
 
         $output = '';
         foreach ($users as $user) {
@@ -316,18 +288,116 @@ class MeetingsController extends CompanyBaseController
         return $output ?: '<p class="text-muted">No users found.</p>';
     }
 
-    // ================== HELPER FUNCTIONS ==================
+    // ================== CALENDAR ACTIONS ==================
 
-    protected function findModel($id)
+    public function actionSyncToCalendar($id)
     {
-        $model = $this->getCompanyQuery(Meetings::class)->andWhere(['id' => $id])->one();
+        $meeting = $this->findModel($id);
 
-        if (!$model) {
-            throw new NotFoundHttpException('The requested meeting does not exist.');
+        if ($this->request->isPost) {
+            $calendarType = $this->request->post('calendar_type');
+
+            switch ($calendarType) {
+                case self::CALENDAR_GOOGLE:
+                    return $this->redirect($this->generateGoogleCalendarUrl($meeting));
+
+                case self::CALENDAR_OUTLOOK:
+                    return $this->redirect($this->generateOutlookCalendarUrl($meeting));
+
+                case self::CALENDAR_APPLE:
+                case self::CALENDAR_WINDOWS:
+                    return $this->redirect(['download-ics', 'id' => $meeting->id]);
+
+                default:
+                    Yii::$app->session->setFlash('error', 'Invalid calendar type selected.');
+            }
         }
 
-        return $model;
+        return $this->render('sync-to-calendar', [
+            'meeting' => $meeting,
+            'googleUrl' => $this->generateGoogleCalendarUrl($meeting),
+            'outlookUrl' => $this->generateOutlookCalendarUrl($meeting),
+            'appleUrl' => $this->generateAppleCalendarUrl($meeting),
+            'windowsUrl' => $this->generateWindowsCalendarUrl($meeting),
+            'icsContent' => $this->generateIcsContent($meeting),
+        ]);
     }
+
+    public function actionDownloadIcs($id)
+    {
+        $meeting = $this->findModel($id);
+        $icsContent = $this->generateIcsContent($meeting);
+
+        return Yii::$app->response->sendContentAsFile(
+            $icsContent,
+            $meeting->title . '.ics',
+            ['mimeType' => 'text/calendar', 'inline' => false]
+        );
+    }
+
+    private function generateGoogleCalendarUrl($meeting): string
+    {
+        $params = [
+            'action' => 'TEMPLATE',
+            'text' => $meeting->title,
+            'dates' => date('Ymd\THi00\Z', strtotime($meeting->start_time)) . '/' .
+                       date('Ymd\THi00\Z', strtotime($meeting->end_time)),
+            'details' => $meeting->description ?? '',
+            'location' => $meeting->location ?? '',
+        ];
+        return 'https://calendar.google.com/calendar/render?' . http_build_query($params);
+    }
+
+    private function generateOutlookCalendarUrl($meeting): string
+    {
+        $params = [
+            'rru' => 'addevent',
+            'subject' => $meeting->title,
+            'startdt' => date('Y-m-d\TH:i:s', strtotime($meeting->start_time)),
+            'enddt' => date('Y-m-d\TH:i:s', strtotime($meeting->end_time)),
+            'body' => $meeting->description ?? '',
+            'location' => $meeting->location ?? '',
+        ];
+        return 'https://outlook.live.com/calendar/0/deeplink/compose?' . http_build_query($params);
+    }
+
+    private function generateAppleCalendarUrl($meeting): string
+    {
+        return $this->generateIcsFileDownloadUrl($meeting);
+    }
+
+    private function generateWindowsCalendarUrl($meeting): string
+    {
+        return $this->generateIcsFileDownloadUrl($meeting);
+    }
+
+    private function generateIcsFileDownloadUrl($meeting): string
+    {
+        return Yii::$app->urlManager->createUrl(['meetings/download-ics', 'id' => $meeting->id]);
+    }
+
+    private function generateIcsContent($meeting): string
+    {
+        $ics  = "BEGIN:VCALENDAR\r\nVERSION:2.0\r\nPRODID:-//BoardPortal//Meetings//EN\r\nBEGIN:VEVENT\r\n";
+        $ics .= "UID:" . uniqid() . "@boardportal\r\n";
+        $ics .= "SUMMARY:" . $this->escapeIcsText($meeting->title) . "\r\n";
+        $ics .= "DESCRIPTION:" . $this->escapeIcsText($meeting->description ?? '') . "\r\n";
+        $ics .= "LOCATION:" . $this->escapeIcsText($meeting->location ?? '') . "\r\n";
+        $ics .= "DTSTART:" . gmdate('Ymd\THis\Z', strtotime($meeting->start_time)) . "\r\n";
+        $ics .= "DTEND:" . gmdate('Ymd\THis\Z', strtotime($meeting->end_time)) . "\r\n";
+        $ics .= "DTSTAMP:" . gmdate('Ymd\THis\Z') . "\r\nEND:VEVENT\r\nEND:VCALENDAR\r\n";
+        return $ics;
+    }
+
+    private function escapeIcsText(?string $text): string
+    {
+        if (empty($text)) return '';
+        $text = str_replace(["\r\n", "\n"], "\\n", $text);
+        $text = str_replace([',', ';', '\\'], ['\,', '\;', '\\\\'], $text);
+        return $text;
+    }
+
+    // ================== EMAIL HELPERS ==================
 
     private function sendMeetingNotifications($meeting, string $action = 'created'): int
     {
@@ -335,7 +405,9 @@ class MeetingsController extends CompanyBaseController
             $emailService = new EmailService();
             $participants = $meeting->participants;
 
-            if (empty($participants)) return 0;
+            if (empty($participants)) {
+                return 0;
+            }
 
             return match ($action) {
                 'created' => $emailService->sendMeetingInvitations($meeting, $participants),
@@ -353,7 +425,9 @@ class MeetingsController extends CompanyBaseController
         $email = $isSystemUser ? $participant->email : $participant->getParticipantEmail();
         $name  = $isSystemUser ? trim($participant->first_name . ' ' . $participant->last_name) : $participant->getParticipantName();
 
-        if (empty($email)) return false;
+        if (empty($email)) {
+            return false;
+        }
 
         try {
             $meetingId = $this->request->get('id');
@@ -390,9 +464,6 @@ class MeetingsController extends CompanyBaseController
             'alt' => $fullName,
         ]);
     }
-<<<<<<< HEAD
-}
-=======
 
     // ================== FIND MODEL ==================
 
@@ -409,4 +480,3 @@ class MeetingsController extends CompanyBaseController
         return $model;
     }
 }
->>>>>>> 80f686fe32460ce2be054a7fc7eccedd61e680e5
