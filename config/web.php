@@ -8,6 +8,7 @@ $config = [
     'name' => 'Service COPS Board Portal',
     'basePath' => dirname(__DIR__),
     'bootstrap' => ['log'],
+
     'aliases' => [
         '@bower' => '@vendor/bower-asset',
         '@npm'   => '@vendor/npm-asset',
@@ -16,72 +17,34 @@ $config = [
     /** ==================== COMPONENTS ==================== **/
     'components' => [
 
-        // 🟦 Google Calendar Integration Service
-        'googleCalendar' => [
-            'class' => 'app\components\GoogleCalendarService',
-            'clientId' => '93161796359-jjrad6mke8clpb948p4m7lufrijrmd04.apps.googleusercontent.com',
-            'clientSecret' => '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',
-            'redirectUri' => 'http://localhost:8080/google-calendar/callback', // Match OAuth redirect URI
-        ],
-
-        // 🟦 URL Manager
-        'urlManager' => [
-            'enablePrettyUrl' => true,
-            'showScriptName' => false,
-            'rules' => [
-                // Meetings CRUD
-                'meetings' => 'meetings/index',
-                'meetings/create' => 'meetings/create',
-                'meetings/view/<id:\d+>' => 'meetings/view',
-                'meetings/update/<id:\d+>' => 'meetings/update',
-                'meetings/delete/<id:\d+>' => 'meetings/delete',
-                'meetings/sync-to-calendar/<id:\d+>' => 'meetings/sync-to-calendar',
-                'meetings/send-notification/<id:\d+>' => 'meetings/send-notification',
-                'meetings/download-ics/<id:\d+>' => 'meetings/download-ics',
-
-                // Reports routes
-                'reports' => 'reports/index',
-                'reports/<action:\w+>' => 'reports/<action>',
-
-                // Google Calendar Routes
-                'google-calendar/auth' => 'google-calendar/auth',
-                'google-calendar/callback' => 'google-calendar/callback',
-                'google-calendar/connect' => 'google-calendar/connect',
-                'google-calendar/events' => 'google-calendar/events',
-                'google-calendar/status' => 'google-calendar/status',
-                'google-calendar/disconnect' => 'google-calendar/disconnect',
-                'google-calendar/test' => 'google-calendar/test',
-
-                // Default route
-                '' => 'site/index',
-            ],
-        ],
-
-        // 🟦 Request
+        /** 🟦 Request Configuration **/
         'request' => [
-            'cookieValidationKey' => 'Hlk24G221wWJvbJsrwu0X_4L2zGqwkq3',
+            'cookieValidationKey' => 'Hlk24G221wWJvbJsrwu0X_4L2zGqwkq3', // change in production
+            'enableCsrfValidation' => true,
+            'enableCookieValidation' => true,
         ],
 
-        // 🟦 Cache
+        /** 🟦 Cache **/
         'cache' => [
             'class' => 'yii\caching\FileCache',
         ],
 
-        // 🟦 User Authentication
+        /** 🟦 User Authentication **/
         'user' => [
             'identityClass' => 'app\models\User',
             'enableAutoLogin' => true,
+            'loginUrl' => ['site/login'],
         ],
 
-        // 🟦 Error Handler
+        /** 🟦 Error Handling **/
         'errorHandler' => [
             'errorAction' => 'site/error',
         ],
 
-        // 🟦 Mailer (SMTP)
+        /** 🟦 Mailer (Gmail SMTP) - CORRECTED **/
         'mailer' => [
             'class' => 'yii\swiftmailer\Mailer',
-            'useFileTransport' => false, // set to false to send real emails
+            'useFileTransport' => false, // set true for testing (no real email)
             'transport' => [
                 'class' => 'Swift_SmtpTransport',
                 'host' => 'smtp.gmail.com',
@@ -92,17 +55,31 @@ $config = [
             ],
         ],
 
-        // 🟦 Custom Notification Mailer
+        /** 🟦 Custom Notification Mailer **/
         'notificationMailer' => [
             'class' => 'app\components\Mailer',
         ],
 
-        // 🟦 PDF Generator
+        /** 🟦 PDF Generator **/
         'pdf' => [
             'class' => 'app\components\PdfComponent',
         ],
 
-        // 🟦 Logging
+        /** 🟦 Google Calendar Integration **/
+        'googleCalendar' => [
+            'class' => 'app\components\GoogleCalendarService',
+            'clientId' => '93161796359-jjrad6mke8clpb948p4m7lufrijrmd04.apps.googleusercontent.com',
+            'clientSecret' => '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',
+            'redirectUri' => 'http://localhost:8080/google-calendar/callback', // must match Google API credentials
+        ],
+
+        /** 🟦 Session **/
+        'session' => [
+            'class' => 'yii\web\Session',
+            'timeout' => 3600, // 1 hour
+        ],
+
+        /** 🟦 Logging **/
         'log' => [
             'traceLevel' => YII_DEBUG ? 3 : 0,
             'targets' => [
@@ -113,16 +90,64 @@ $config = [
             ],
         ],
 
-        // 🟦 Database
+        /** 🟦 Database **/
         'db' => $db,
 
-        // 🟦 Authorization Manager (RBAC)
+        /** 🟦 Authorization Manager (RBAC) **/
         'authManager' => [
             'class' => 'yii\rbac\DbManager',
         ],
+
+        /** 🟦 URL Manager **/
+        'urlManager' => [
+            'enablePrettyUrl' => true,
+            'showScriptName' => false,
+            'enableStrictParsing' => false,
+            'rules' => [
+                // 🔹 Site Routes
+                '' => 'site/index',
+                'login' => 'site/login',
+                'logout' => 'site/logout',
+                'dashboard' => 'site/dashboard',
+                'contact' => 'site/contact',
+                'about' => 'site/about',
+                'forgot-password' => 'site/request-password-reset',
+                'request-password-reset' => 'site/request-password-reset',
+                'reset-password/<token:.+>' => 'site/reset-password',
+
+                // 🔹 Meetings Routes
+                'meetings' => 'meetings/index',
+                'meetings/create' => 'meetings/create',
+                'meetings/get-meetings' => 'meetings/get-meetings',
+                'meetings/view/<id:\d+>' => 'meetings/view',
+                'meetings/update/<id:\d+>' => 'meetings/update',
+                'meetings/delete/<id:\d+>' => 'meetings/delete',
+                'meetings/sync-to-calendar/<id:\d+>' => 'meetings/sync-to-calendar',
+                'meetings/send-notification/<id:\d+>' => 'meetings/send-notification',
+                'meetings/download-ics/<id:\d+>' => 'meetings/download-ics',
+
+                // 🔹 Reports Routes
+                'reports' => 'reports/index',
+                'reports/<action:\w+>' => 'reports/<action>',
+
+                // 🔹 Google Calendar Routes
+                'google-calendar/auth' => 'google-calendar/auth',
+                'google-calendar/callback' => 'google-calendar/callback',
+                'google-calendar/connect' => 'google-calendar/connect',
+                'google-calendar/events' => 'google-calendar/events',
+                'google-calendar/status' => 'google-calendar/status',
+                'google-calendar/disconnect' => 'google-calendar/disconnect',
+                'google-calendar/test' => 'google-calendar/test',
+
+                // 🔹 Generic Fallback
+                '<controller:\w+>/<id:\d+>' => '<controller>/view',
+                '<controller:\w+>/<action:\w+>/<id:\d+>' => '<controller>/<action>',
+                '<controller:\w+>/<action:\w+>' => '<controller>/<action>',
+            ],
+        ],
     ],
 
-    /** ==================== PARAMS ==================== **/
+    /** ==================== PARAMETERS ==================== **/
     'params' => array_merge($params, [
         'reportSettings' => [
             'defaultYear' => date('Y'),
@@ -138,14 +163,14 @@ if (YII_ENV_DEV) {
     $config['bootstrap'][] = 'debug';
     $config['modules']['debug'] = [
         'class' => 'yii\debug\Module',
-        //'allowedIPs' => ['127.0.0.1', '::1'],
+        'allowedIPs' => ['127.0.0.1', '::1', '192.168.*.*'],
     ];
 
     // Gii Module
     $config['bootstrap'][] = 'gii';
     $config['modules']['gii'] = [
         'class' => 'yii\gii\Module',
-        //'allowedIPs' => ['127.0.0.1', '::1'],
+        'allowedIPs' => ['127.0.0.1', '::1', '192.168.*.*'],
     ];
 }
 

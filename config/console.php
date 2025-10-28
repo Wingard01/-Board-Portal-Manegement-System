@@ -8,15 +8,20 @@ $config = [
     'basePath' => dirname(__DIR__),
     'bootstrap' => ['log'],
     'controllerNamespace' => 'app\commands',
+
     'aliases' => [
         '@bower' => '@vendor/bower-asset',
-        '@npm' => '@vendor/npm-asset',
+        '@npm'   => '@vendor/npm-asset',
         '@tests' => '@app/tests',
     ],
+
     'components' => [
+        /** 🟦 Cache **/
         'cache' => [
             'class' => 'yii\caching\FileCache',
         ],
+
+        /** 🟦 Logging **/
         'log' => [
             'targets' => [
                 [
@@ -25,34 +30,45 @@ $config = [
                 ],
             ],
         ],
+
+        /** 🟦 Database **/
         'db' => $db,
 
+        /** 🟦 Authorization Manager (RBAC) **/
         'authManager' => [
             'class' => 'yii\rbac\DbManager',
+            // Optional: specify tables if you customized them
+            // 'itemTable' => '{{%auth_item}}',
+            // 'assignmentTable' => '{{%auth_assignment}}',
         ],
     ],
+
+    /** 🟦 Application Parameters **/
     'params' => $params,
+
     /*
+    // 🟩 Optional: Fixture generation for testing
     'controllerMap' => [
-        'fixture' => [ // Fixture generation command line.
+        'fixture' => [
             'class' => 'yii\faker\FixtureController',
         ],
     ],
     */
 ];
 
+/** ==================== DEVELOPMENT TOOLS ==================== **/
 if (YII_ENV_DEV) {
-    // configuration adjustments for 'dev' environment
-    $config['bootstrap'][] = 'gii';
-    $config['modules']['gii'] = [
-        'class' => 'yii\gii\Module',
-    ];
-    // configuration adjustments for 'dev' environment
-    // requires version `2.1.21` of yii2-debug module
+    // Debug Module (optional in console apps)
     $config['bootstrap'][] = 'debug';
     $config['modules']['debug'] = [
         'class' => 'yii\debug\Module',
-        // uncomment the following to add your IP if you are not connecting from localhost.
+        //'allowedIPs' => ['127.0.0.1', '::1'],
+    ];
+
+    // Gii Code Generator (optional in console)
+    $config['bootstrap'][] = 'gii';
+    $config['modules']['gii'] = [
+        'class' => 'yii\gii\Module',
         //'allowedIPs' => ['127.0.0.1', '::1'],
     ];
 }
