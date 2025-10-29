@@ -6,7 +6,7 @@ use yii\grid\GridView;
 $this->title = 'Attendance Report';
 $this->params['breadcrumbs'][] = $this->title;
 
-// Get employees list
+// Get employees and departments list
 $employeesList = \app\models\AttendanceReport::getEmployeesList($model->company_id ?? null);
 $departmentsList = \app\models\AttendanceReport::getDepartmentsList();
 ?>
@@ -16,6 +16,7 @@ $departmentsList = \app\models\AttendanceReport::getDepartmentsList();
         <div class="col-12">
             <div class="card">
 
+                <!-- Card Header -->
                 <div class="card-header d-flex justify-content-between align-items-center">
                     <h4 class="card-title"><?= Html::encode($this->title) ?></h4>
                     <?php if (!empty($model->company_id)): ?>
@@ -24,12 +25,13 @@ $departmentsList = \app\models\AttendanceReport::getDepartmentsList();
                 </div>
 
                 <div class="card-body">
-                    <!-- Report Filters -->
+
+                    <!-- Filters -->
                     <?php $form = ActiveForm::begin([
                         'method' => 'get',
                         'action' => ['reports/attendance']
                     ]); ?>
-                    
+
                     <?= Html::hiddenInput('company_id', $model->company_id ?? null) ?>
 
                     <div class="row">
@@ -53,14 +55,14 @@ $departmentsList = \app\models\AttendanceReport::getDepartmentsList();
                         </div>
                     </div>
 
-                    <div class="form-group">
+                    <div class="form-group mt-2">
                         <?= Html::submitButton('Generate Report', ['class' => 'btn btn-primary']) ?>
                         <?= Html::a('Reset', ['reports/attendance', 'company_id' => $model->company_id ?? null], ['class' => 'btn btn-outline-secondary']) ?>
                     </div>
 
                     <?php ActiveForm::end(); ?>
 
-                    <!-- Report Results -->
+                    <!-- Report Table -->
                     <?php if ($dataProvider && $dataProvider->getTotalCount() > 0): ?>
                         <div class="table-responsive mt-4">
                             <?= GridView::widget([
@@ -71,10 +73,19 @@ $departmentsList = \app\models\AttendanceReport::getDepartmentsList();
                                     ['class' => 'yii\grid\SerialColumn'],
                                     'employee_name',
                                     'department',
+
+                                    // Attendance by Days
                                     ['attribute' => 'total_days', 'label' => 'Working Days'],
                                     ['attribute' => 'present_days', 'label' => 'Present Days'],
                                     ['attribute' => 'absent_days', 'label' => 'Absent Days'],
                                     ['attribute' => 'late_days', 'label' => 'Late Days'],
+
+                                    // Attendance by Meetings (optional)
+                                    ['attribute' => 'total_meetings', 'label' => 'Total Meetings'],
+                                    ['attribute' => 'attended_meetings', 'label' => 'Attended Meetings'],
+                                    ['attribute' => 'missed_meetings', 'label' => 'Missed Meetings'],
+
+                                    // Attendance Rate %
                                     [
                                         'attribute' => 'attendance_rate',
                                         'label' => 'Attendance Rate %',
@@ -99,8 +110,8 @@ $departmentsList = \app\models\AttendanceReport::getDepartmentsList();
                             <p><strong>Default Date Range:</strong> <?= date('M 01, Y') ?> to <?= date('M t, Y') ?></p>
                         </div>
                     <?php endif; ?>
-                </div>
 
+                </div>
             </div>
         </div>
     </div>

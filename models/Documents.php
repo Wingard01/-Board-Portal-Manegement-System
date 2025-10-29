@@ -62,6 +62,19 @@ class Documents extends \yii\db\ActiveRecord
             'updated_at' => 'Updated At',
         ];
     }
+public function actionDashboard()
+{
+    // Fetch recent documents, limit to 5
+    $recentDocuments = Documents::find()
+        ->with('meeting') // eager load related meeting
+        ->orderBy(['uploaded_at' => SORT_DESC])
+        ->limit(5)
+        ->all();
+
+    return $this->render('dashboard', [
+        'recentDocuments' => $recentDocuments,
+    ]);
+}
 
     public function getMeeting()
     {

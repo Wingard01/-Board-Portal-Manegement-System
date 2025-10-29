@@ -113,6 +113,19 @@ class Meetings extends \yii\db\ActiveRecord
     {
         return $this->hasOne(Users::class, ['id' => 'created_by']);
     }
+    public function actionCalendar()
+{
+    // Fetch all upcoming meetings, ordered by date
+    $meetings = \app\models\Meetings::find()
+        ->where(['>=', 'meeting_date', date('Y-m-d')])
+        ->orderBy(['meeting_date' => SORT_ASC])
+        ->all();
+
+    return $this->render('calendar', [
+        'meetings' => $meetings,
+    ]);
+}
+
 
     /**
      * Gets query for [[MeetingParticipants]].

@@ -1,24 +1,25 @@
 <?php
+// models/AttendanceReport.php
 namespace app\models;
 
 use Yii;
 use yii\base\Model;
-use yii\data\ArrayDataProvider;
+use yii\db\Query;
 
 class AttendanceReport extends Model
 {
+    public $company_id;
     public $start_date;
     public $end_date;
     public $department_id;
     public $employee_id;
-    public $company_id;
 
     public function rules()
     {
         return [
-            [['start_date', 'end_date'], 'required'],
-            [['department_id', 'employee_id', 'company_id'], 'integer'],
-            [['start_date', 'end_date'], 'date', 'format' => 'php:Y-m-d'],
+            [['company_id'], 'required'],
+            [['department_id', 'employee_id'], 'integer'],
+            [['start_date', 'end_date'], 'safe'],
         ];
     }
 
@@ -34,21 +35,90 @@ class AttendanceReport extends Model
     }
 
     /**
+     * Generate attendance report data
+     */
+    public function generateReport()
+    {
+        $query = new Query();
+        
+        // Base query - get all users in the company (assuming all are active if no status field)
+        $query->select([
+            'u.id as user_id',
+            'u.username as employee_name',
+            'u.username',
+            'd.name as department',
+            'd.id as department_id',
+            'COUNT(DISTINCT ma.meeting_id) as total_meetings',
+            'SUM(CASE WHEN ma.id IS NOT NULL THEN 1 ELSE 0 END) as attended_meetings',
+            'SUM(CASE WHEN ma.id IS NULL THEN 1 ELSE 0 END) as missed_meetings',
+        ])
+        ->from(['u' => Users::tableName()])
+        ->leftJoin(['d' => Departments::tableName()], 'u.department_id = d.id')
+        ->leftJoin(['mp' => MeetingParticipants::tableName()], 'mp.user_id = u.id')
+        ->leftJoin(['m' => Meetings::tableName()], 'm.id = mp.meeting_id')
+        ->leftJoin(['ma' => MeetingAttendance::tableName()], 
+            'ma.meeting_id = m.id AND ma.user_id = u.id AND ma.attended = true'
+        )
+        ->where(['u.company_id' => $this->company_id])
+        // Remove the status filter since it doesn't exist in your Users model
+        ->groupBy(['u.id', 'u.username', 'u.username', 'd.name', 'd.id']);
+
+        // Apply date filters
+        if (!empty($this->start_date)) {
+            $query->andWhere(['>=', 'm.meeting_date', $this->start_date]);
+        }
+        if (!empty($this->end_date)) {
+            $query->andWhere(['<=', 'm.meeting_date', $this->end_date]);
+        }
+
+        // Apply department filter
+        if (!empty($this->department_id)) {
+            $query->andWhere(['u.department_id' => $this->department_id]);
+        }
+
+        // Apply employee filter
+        if (!empty($this->employee_id)) {
+            $query->andWhere(['u.id' => $this->employee_id]);
+        }
+
+        $data = $query->all();
+
+        // Process the data to calculate rates
+        return array_map(function($item) {
+            $totalMeetings = (int)$item['total_meetings'];
+            $attendedMeetings = (int)$item['attended_meetings'];
+            
+            $attendanceRate = $totalMeetings > 0 ? round(($attendedMeetings / $totalMeetings) * 100, 2) : 0;
+            
+            return [
+                'employee_name' => $item['username'] ?? $item['employee_name'],
+                'department' => $item['department'] ?? 'No Department',
+                'total_meetings' => $totalMeetings,
+                'attended_meetings' => $attendedMeetings,
+                'missed_meetings' => $totalMeetings - $attendedMeetings,
+                'attendance_rate' => $attendanceRate,
+            ];
+        }, $data);
+    }
+
+    /**
      * Get employees list for dropdown
      */
     public static function getEmployeesList($companyId = null)
     {
-        $query = Employee::find();
-        
+        $query = Users::find()
+            ->select(['id', 'username', 'username']);
+
         if ($companyId) {
-            $query->andWhere(['company_id' => $companyId]);
+            $query->where(['company_id' => $companyId]);
         }
-        
-        $employees = $query->orderBy(['firstname' => SORT_ASC, 'lastname' => SORT_ASC])->all();
+
+        $employees = $query->all();
         
         $list = [];
         foreach ($employees as $employee) {
-            $list[$employee->id] = $employee->firstname . ' ' . $employee->lastname . ' (' . $employee->department . ')';
+            $displayName = $employee->username ?? $employee->username;
+            $list[$employee->id] = $displayName;
         }
         
         return $list;
@@ -57,129 +127,21 @@ class AttendanceReport extends Model
     /**
      * Get departments list for dropdown
      */
-    public static function getDepartmentsList()
+    public static function getDepartmentsList($companyId = null)
     {
-        // If you have a Departments model, use it:
-        // return Departments::find()->select(['name', 'id'])->indexBy('id')->column();
+        $query = Departments::find()->select(['id', 'name']);
+
+        if ($companyId) {
+            $query->where(['company_id' => $companyId]);
+        }
+
+        $departments = $query->all();
         
-        // Otherwise, get unique departments from employees
-        $departments = Employee::find()
-            ->select('department')
-            ->distinct()
-            ->where(['IS NOT', 'department', null])
-            ->andWhere(['!=', 'department', ''])
-            ->orderBy('department')
-            ->column();
-            
         $list = [];
         foreach ($departments as $department) {
-            $list[$department] = $department;
+            $list[$department->id] = $department->name;
         }
         
         return $list;
-    }
-
-    /**
-     * Generate attendance report data
-     */
-    public function generateReport()
-    {
-        $query = Employee::find();
-        
-        // Apply filters
-        if ($this->company_id) {
-            $query->andWhere(['company_id' => $this->company_id]);
-        }
-        
-        if ($this->department_id) {
-            $query->andWhere(['department' => $this->department_id]);
-        }
-        
-        if ($this->employee_id) {
-            $query->andWhere(['id' => $this->employee_id]);
-        }
-        
-        $employees = $query->all();
-        $reportData = [];
-        
-        foreach ($employees as $employee) {
-            $attendanceData = $this->getEmployeeAttendanceData($employee);
-            $reportData[] = $attendanceData;
-        }
-        
-        return $reportData;
-    }
-
-    /**
-     * Get attendance data for a specific employee
-     */
-    private function getEmployeeAttendanceData($employee)
-    {
-        // Calculate date range
-        $startDate = $this->start_date;
-        $endDate = $this->end_date;
-        
-        // Get total working days (excluding weekends)
-        $totalDays = $this->getWorkingDays($startDate, $endDate);
-        
-        // In a real scenario, you would fetch this from your attendance table
-        // For now, I'll simulate some data
-        $presentDays = rand(floor($totalDays * 0.7), $totalDays); // 70-100% attendance
-        $absentDays = $totalDays - $presentDays;
-        $lateDays = rand(0, floor($presentDays * 0.3)); // 0-30% of present days
-        
-        $attendanceRate = $totalDays > 0 ? round(($presentDays / $totalDays) * 100, 2) : 0;
-        
-        return [
-            'employee_id' => $employee->id,
-            'employee_name' => $employee->firstname . ' ' . $employee->lastname,
-            'department' => $employee->department,
-            'total_days' => $totalDays,
-            'present_days' => $presentDays,
-            'absent_days' => $absentDays,
-            'late_days' => $lateDays,
-            'attendance_rate' => $attendanceRate,
-        ];
-    }
-
-    /**
-     * Calculate working days between two dates (excluding weekends)
-     */
-    private function getWorkingDays($startDate, $endDate)
-    {
-        $start = new \DateTime($startDate);
-        $end = new \DateTime($endDate);
-        $end->modify('+1 day'); // Include end date
-        
-        $interval = new \DateInterval('P1D');
-        $dateRange = new \DatePeriod($start, $interval, $end);
-        
-        $workingDays = 0;
-        foreach ($dateRange as $date) {
-            // Check if it's a weekend (Saturday = 6, Sunday = 7)
-            if ($date->format('N') < 6) {
-                $workingDays++;
-            }
-        }
-        
-        return $workingDays;
-    }
-
-    /**
-     * Get data provider for GridView
-     */
-    public function getDataProvider()
-    {
-        $data = $this->generateReport();
-        
-        return new ArrayDataProvider([
-            'allModels' => $data,
-            'pagination' => [
-                'pageSize' => 20,
-            ],
-            'sort' => [
-                'attributes' => ['employee_name', 'department', 'attendance_rate'],
-            ],
-        ]);
     }
 }

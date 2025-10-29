@@ -6,75 +6,11 @@ use yii\helpers\Html;
 
 $this->title = 'Board Portal Dashboard';
 
-// Dummy Data Arrays
-$meetingStats = ['total' => 47, 'monthly' => 8];
-$resolutionStats = ['pending' => 12, 'urgent' => 3, 'approved' => 28, 'rejected' => 5];
-$taskStats = ['active' => 18, 'completion_rate' => 65];
-$committeeStats = ['total' => 8];
-$departmentStats = ['active' => 6];
+// Use the real data passed from controller
+$committeeStats = ['total' => 8]; // You can replace this with real data later
+$departmentStats = ['active' => 6]; // You can replace this with real data later
 
-$upcomingMeetings = [
-    (object)[
-        'id' => 1,
-        'title' => 'Quarterly Board Meeting - Q1 2024',
-        'meeting_date' => '2024-03-15 14:00:00',
-        'type' => 'BOARD',
-        'location' => 'Board Room A'
-    ],
-    (object)[
-        'id' => 2,
-        'title' => 'Audit Committee Review',
-        'meeting_date' => '2024-03-18 10:00:00',
-        'type' => 'COMMITTEE',
-        'location' => 'Conference Room B'
-    ],
-    (object)[
-        'id' => 3,
-        'title' => 'Annual General Meeting 2024',
-        'meeting_date' => '2024-03-25 09:00:00',
-        'type' => 'AGM',
-        'location' => 'Main Auditorium'
-    ],
-    (object)[
-        'id' => 4,
-        'title' => 'Finance Committee Budget Review',
-        'meeting_date' => '2024-03-20 11:00:00',
-        'type' => 'COMMITTEE',
-        'location' => 'Finance Dept. Room'
-    ]
-];
-
-$pendingActions = [
-    (object)[
-        'id' => 1,
-        'title' => 'Review Financial Q4 Reports',
-        'due_date' => '2024-03-12',
-        'priority' => 'HIGH',
-        'assigned_to' => 'Finance Committee'
-    ],
-    (object)[
-        'id' => 2,
-        'title' => 'Update Safety Protocols',
-        'due_date' => '2024-03-20',
-        'priority' => 'MEDIUM',
-        'assigned_to' => 'Safety Committee'
-    ],
-    (object)[
-        'id' => 3,
-        'title' => 'Hiring Process Documentation',
-        'due_date' => '2024-03-25',
-        'priority' => 'MEDIUM',
-        'assigned_to' => 'HR Committee'
-    ],
-    (object)[
-        'id' => 4,
-        'title' => 'IT Infrastructure Upgrade Plan',
-        'due_date' => '2024-03-15',
-        'priority' => 'HIGH',
-        'assigned_to' => 'IT Committee'
-    ]
-];
-
+// Committee performance - you can replace with real data later
 $committeePerformance = [
     (object)['name' => 'Audit Committee', 'completion_rate' => 85],
     (object)['name' => 'Finance Committee', 'completion_rate' => 92],
@@ -83,45 +19,11 @@ $committeePerformance = [
     (object)['name' => 'IT Committee', 'completion_rate' => 45],
     (object)['name' => 'Compliance Committee', 'completion_rate' => 88]
 ];
-
-$recentDocuments = [
-    (object)[
-        'id' => 1,
-        'document_name' => 'Q4 Financial Report 2023.pdf',
-        'document_type' => 'pdf',
-        'meeting' => (object)['title' => 'Board Meeting - March 2024'],
-        'uploaded_at' => '2024-03-10 14:30:00'
-    ],
-    (object)[
-        'id' => 2,
-        'document_name' => 'AGM Agenda - March 2024.docx',
-        'document_type' => 'word',
-        'meeting' => (object)['title' => 'Annual General Meeting 2024'],
-        'uploaded_at' => '2024-03-08 09:15:00'
-    ],
-    (object)[
-        'id' => 3,
-        'document_name' => 'Safety Committee Minutes.pdf',
-        'document_type' => 'pdf',
-        'meeting' => (object)['title' => 'Safety Committee Review'],
-        'uploaded_at' => '2024-03-05 16:45:00'
-    ],
-    (object)[
-        'id' => 4,
-        'document_name' => 'Budget Proposal 2024.xlsx',
-        'document_type' => 'excel',
-        'meeting' => (object)['title' => 'Finance Committee Meeting'],
-        'uploaded_at' => '2024-03-03 11:20:00'
-    ]
-];
 ?>
 <div class="site-index">
     <div class="row" id="proBanner">
         <div class="col-12">
-            <!-- <span class="d-flex align-items-center purchase-popup"> -->
-                <!-- <p class="mb-0">Welcome to Board Portal System - Super Administrator Dashboard</p> -->
-                <div id="bannerClose"></div>
-            <!-- </span> -->
+            <div id="bannerClose"></div>
         </div>
     </div>
     
@@ -190,25 +92,25 @@ $recentDocuments = [
                     <h4 class="card-title mb-4">Quick Actions</h4>
                     <div class="row">
                         <div class="col-md-3 mb-3">
-                            <a href="<?= Url::to(['/meeting/create']) ?>" class="btn btn-primary btn-block p-3">
+                            <a href="<?= Url::to(['/meetings/create']) ?>" class="btn btn-primary btn-block p-3">
                                 <i class="mdi mdi-calendar-plus mr-2"></i>
                                 Schedule Meeting
                             </a>
                         </div>
                         <div class="col-md-3 mb-3">
-                            <a href="<?= Url::to(['/department/create']) ?>" class="btn btn-success btn-block p-3">
+                            <a href="<?= Url::to(['/departments/create']) ?>" class="btn btn-primary btn-block p-3">
                                 <i class="mdi mdi-office-building mr-2"></i>
                                 Add Department
                             </a>
                         </div>
                         <div class="col-md-3 mb-3">
-                            <a href="<?= Url::to(['/resolution/create']) ?>" class="btn btn-info btn-block p-3">
+                            <a href="<?= Url::to(['/resolution/create']) ?>" class="btn btn-primary btn-block p-3">
                                 <i class="mdi mdi-file-document-edit mr-2"></i>
                                 Create Resolution
                             </a>
                         </div>
                         <div class="col-md-3 mb-3">
-                            <a href="<?= Url::to(['/document/upload']) ?>" class="btn btn-warning btn-block p-3">
+                            <a href="<?= Url::to(['/documents/create']) ?>" class="btn btn-primary btn-block p-3">
                                 <i class="mdi mdi-upload mr-2"></i>
                                 Upload Document
                             </a>
@@ -224,30 +126,38 @@ $recentDocuments = [
                         <div class="card-body">
                             <div class="d-flex justify-content-between align-items-center mb-4">
                                 <h4 class="card-title mb-0">Upcoming Meetings</h4>
-                                <a href="<?= Url::to(['/meeting/index']) ?>" class="btn btn-sm btn-outline-primary">View All</a>
+                                <a href="<?= Url::to(['/meetings']) ?>" class="btn btn-sm btn-outline-primary">View All</a>
                             </div>
                             <div class="list-wrapper">
-                                <?php foreach ($upcomingMeetings as $meeting): ?>
-                                    <div class="list-item border-bottom py-3">
-                                        <div class="d-flex justify-content-between align-items-center">
-                                            <div>
-                                                <h6 class="mb-1"><?= Html::encode($meeting->title) ?></h6>
-                                                <p class="mb-1 text-muted small">
-                                                    <i class="mdi mdi-calendar mr-1"></i>
-                                                    <?= Yii::$app->formatter->asDatetime($meeting->meeting_date) ?>
-                                                </p>
-                                                <p class="mb-1 text-muted small">
-                                                    <i class="mdi mdi-map-marker mr-1"></i>
-                                                    <?= Html::encode($meeting->location) ?>
-                                                </p>
-                                                <span class="badge badge-<?= $meeting->type === 'AGM' ? 'danger' : ($meeting->type === 'BOARD' ? 'primary' : 'success') ?>">
-                                                    <?= $meeting->type ?>
-                                                </span>
+                                <?php if (!empty($upcomingMeetings)): ?>
+                                    <?php foreach ($upcomingMeetings as $meeting): ?>
+                                        <div class="list-item border-bottom py-3">
+                                            <div class="d-flex justify-content-between align-items-center">
+                                                <div>
+                                                    <h6 class="mb-1"><?= Html::encode($meeting->title) ?></h6>
+                                                    <p class="mb-1 text-muted small">
+                                                        <i class="mdi mdi-calendar mr-1"></i>
+                                                        <?= Yii::$app->formatter->asDatetime($meeting->start_time) ?>
+                                                    </p>
+                                                    <?php if ($meeting->location): ?>
+                                                        <p class="mb-1 text-muted small">
+                                                            <i class="mdi mdi-map-marker mr-1"></i>
+                                                            <?= Html::encode($meeting->location) ?>
+                                                        </p>
+                                                    <?php endif; ?>
+                                                    <span class="badge badge-primary">
+                                                        <?= ucfirst($meeting->status) ?>
+                                                    </span>
+                                                </div>
+                                                <a href="<?= Url::to(['/meetings/view', 'id' => $meeting->id]) ?>" class="btn btn-sm btn-outline-secondary">View</a>
                                             </div>
-                                            <a href="#" class="btn btn-sm btn-outline-secondary">View</a>
                                         </div>
+                                    <?php endforeach; ?>
+                                <?php else: ?>
+                                    <div class="text-center py-3 text-muted">
+                                        No upcoming meetings
                                     </div>
-                                <?php endforeach; ?>
+                                <?php endif; ?>
                             </div>
                         </div>
                     </div>
@@ -261,27 +171,39 @@ $recentDocuments = [
                                 <a href="<?= Url::to(['/action-item/index']) ?>" class="btn btn-sm btn-outline-primary">View All</a>
                             </div>
                             <div class="list-wrapper">
-                                <?php foreach ($pendingActions as $action): ?>
-                                    <div class="list-item border-bottom py-3">
-                                        <div class="d-flex justify-content-between align-items-center">
-                                            <div>
-                                                <h6 class="mb-1"><?= Html::encode($action->title) ?></h6>
-                                                <p class="mb-1 text-muted small">
-                                                    <i class="mdi mdi-account mr-1"></i>
-                                                    <?= Html::encode($action->assigned_to) ?>
-                                                </p>
-                                                <p class="mb-1 text-muted small">
-                                                    <i class="mdi mdi-clock-outline mr-1"></i>
-                                                    Due: <?= Yii::$app->formatter->asDate($action->due_date) ?>
-                                                </p>
-                                                <span class="badge badge-<?= $action->priority === 'HIGH' ? 'danger' : ($action->priority === 'MEDIUM' ? 'warning' : 'secondary') ?>">
-                                                    <?= $action->priority ?>
-                                                </span>
+                                <?php if (!empty($pendingActions)): ?>
+                                    <?php foreach ($pendingActions as $action): ?>
+                                        <div class="list-item border-bottom py-3">
+                                            <div class="d-flex justify-content-between align-items-center">
+                                                <div>
+                                                    <h6 class="mb-1"><?= Html::encode($action->title ?? $action->description) ?></h6>
+                                                    <?php if (isset($action->assigned_to)): ?>
+                                                        <p class="mb-1 text-muted small">
+                                                            <i class="mdi mdi-account mr-1"></i>
+                                                            <?= Html::encode($action->assigned_to) ?>
+                                                        </p>
+                                                    <?php endif; ?>
+                                                    <?php if (isset($action->due_date)): ?>
+                                                        <p class="mb-1 text-muted small">
+                                                            <i class="mdi mdi-clock-outline mr-1"></i>
+                                                            Due: <?= Yii::$app->formatter->asDate($action->due_date) ?>
+                                                        </p>
+                                                    <?php endif; ?>
+                                                    <?php if (isset($action->priority)): ?>
+                                                        <span class="badge badge-<?= $action->priority === 'HIGH' ? 'danger' : ($action->priority === 'MEDIUM' ? 'warning' : 'secondary') ?>">
+                                                            <?= $action->priority ?>
+                                                        </span>
+                                                    <?php endif; ?>
+                                                </div>
+                                                <a href="<?= Url::to(['/action-item/update', 'id' => $action->id]) ?>" class="btn btn-sm btn-outline-primary">Update</a>
                                             </div>
-                                            <a href="#" class="btn btn-sm btn-outline-primary">Update</a>
                                         </div>
+                                    <?php endforeach; ?>
+                                <?php else: ?>
+                                    <div class="text-center py-3 text-muted">
+                                        No pending actions
                                     </div>
-                                <?php endforeach; ?>
+                                <?php endif; ?>
                             </div>
                         </div>
                     </div>
@@ -296,27 +218,30 @@ $recentDocuments = [
                 <div class="card-body">
                     <h4 class="card-title mb-4">Meeting Calendar</h4>
                     <div class="text-center p-3 border rounded bg-light">
-                        <h5 class="text-primary">March 2024</h5>
+                        <h5 class="text-primary"><?= date('F Y') ?></h5>
                         <div class="row text-center mt-3">
-                            <div class="col-12 mb-2">
-                                <div class="alert alert-info py-2 mb-1">
-                                    <small><strong>15 Mar</strong> - Board Meeting</small>
+                            <?php if (!empty($meetings)): ?>
+                                <?php foreach ($meetings as $meeting): ?>
+                                    <div class="col-12 mb-2">
+                                        <div class="alert alert-info py-2 mb-1">
+                                            <small>
+                                                <strong><?= Yii::$app->formatter->asDate($meeting->start_time, 'php:d M') ?></strong> - 
+                                                <?= Html::encode($meeting->title) ?>
+                                            </small>
+                                        </div>
+                                    </div>
+                                <?php endforeach; ?>
+                            <?php else: ?>
+                                <div class="col-12">
+                                    <div class="alert alert-secondary py-2 mb-1">
+                                        No upcoming meetings
+                                    </div>
                                 </div>
-                            </div>
-                            <div class="col-12 mb-2">
-                                <div class="alert alert-success py-2 mb-1">
-                                    <small><strong>18 Mar</strong> - Audit Committee</small>
-                                </div>
-                            </div>
-                            <div class="col-12 mb-2">
-                                <div class="alert alert-danger py-2 mb-1">
-                                    <small><strong>25 Mar</strong> - AGM 2024</small>
-                                </div>
-                            </div>
+                            <?php endif; ?>
                         </div>
                     </div>
                     <div class="mt-3">
-                        <a href="#" class="btn btn-outline-primary btn-block">Full Calendar</a>
+                        <a href="<?= Url::to(['/meetings']) ?>" class="btn btn-outline-primary btn-block">View All Meetings</a>
                     </div>
                 </div>
             </div>
@@ -379,7 +304,7 @@ $recentDocuments = [
                 <div class="card-body">
                     <div class="d-flex justify-content-between align-items-center mb-4">
                         <h4 class="card-title mb-0">Recent Documents</h4>
-                        <a href="<?= Url::to(['/document/index']) ?>" class="btn btn-sm btn-outline-primary">View All</a>
+                        <a href="<?= Url::to(['/documents']) ?>" class="btn btn-sm btn-outline-primary">View All</a>
                     </div>
                     <div class="table-responsive">
                         <table class="table table-striped">
@@ -393,29 +318,39 @@ $recentDocuments = [
                                 </tr>
                             </thead>
                             <tbody>
-                                <?php foreach ($recentDocuments as $document): ?>
+                                <?php if (!empty($recentDocuments)): ?>
+                                    <?php foreach ($recentDocuments as $document): ?>
+                                        <tr>
+                                            <td>
+                                                <i class="mdi mdi-file-<?= $document->document_type === 'pdf' ? 'pdf' : ($document->document_type === 'word' ? 'word' : 'file') ?> mr-2 text-<?= $document->document_type === 'pdf' ? 'danger' : ($document->document_type === 'word' ? 'primary' : 'success') ?>"></i>
+                                                <?= Html::encode($document->file_name) ?>
+                                            </td>
+                                            <td>
+                                                <span class="badge badge-<?= $document->document_type === 'pdf' ? 'danger' : ($document->document_type === 'word' ? 'primary' : 'success') ?>">
+                                                    <?= strtoupper($document->document_type) ?>
+                                                </span>
+                                            </td>
+                                            <td><?= Html::encode($document->meeting->title ?? '-') ?></td>
+                                            <td><?= Yii::$app->formatter->asRelativeTime($document->created_at) ?></td>
+                                            <td>
+                                                <?php if (!empty($document->file_path)): ?>
+                                                    <a href="<?= Yii::$app->request->baseUrl . '/uploads/documents/' . $document->file_path ?>" class="btn btn-sm btn-outline-primary" download>
+                                                        <i class="mdi mdi-download"></i>
+                                                    </a>
+                                                    <a href="<?= Yii::$app->request->baseUrl . '/uploads/documents/' . $document->file_path ?>" target="_blank" class="btn btn-sm btn-outline-info">
+                                                        <i class="mdi mdi-eye"></i>
+                                                    </a>
+                                                <?php else: ?>
+                                                    <span class="text-muted">No file</span>
+                                                <?php endif; ?>
+                                            </td>
+                                        </tr>
+                                    <?php endforeach; ?>
+                                <?php else: ?>
                                     <tr>
-                                        <td>
-                                            <i class="mdi mdi-file-<?= $document->document_type === 'pdf' ? 'pdf' : ($document->document_type === 'word' ? 'word' : 'excel') ?> mr-2 text-<?= $document->document_type === 'pdf' ? 'danger' : ($document->document_type === 'word' ? 'primary' : 'success') ?>"></i>
-                                            <?= Html::encode($document->document_name) ?>
-                                        </td>
-                                        <td>
-                                            <span class="badge badge-<?= $document->document_type === 'pdf' ? 'danger' : ($document->document_type === 'word' ? 'primary' : 'success') ?>">
-                                                <?= strtoupper($document->document_type) ?>
-                                            </span>
-                                        </td>
-                                        <td><?= Html::encode($document->meeting->title) ?></td>
-                                        <td><?= Yii::$app->formatter->asRelativeTime($document->uploaded_at) ?></td>
-                                        <td>
-                                            <a href="#" class="btn btn-sm btn-outline-primary">
-                                                <i class="mdi mdi-download"></i>
-                                            </a>
-                                            <a href="#" class="btn btn-sm btn-outline-info">
-                                                <i class="mdi mdi-eye"></i>
-                                            </a>
-                                        </td>
+                                        <td colspan="5" class="text-center">No documents uploaded yet.</td>
                                     </tr>
-                                <?php endforeach; ?>
+                                <?php endif; ?>
                             </tbody>
                         </table>
                     </div>
