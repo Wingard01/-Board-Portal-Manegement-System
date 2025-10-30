@@ -47,7 +47,7 @@ $committeePerformance = [
                 <div class="card-body text-center">
                     <h5 class="mb-2 text-dark font-weight-normal">Pending Resolutions</h5>
                     <h2 class="mb-4 text-dark font-weight-bold"><?= $resolutionStats['pending'] ?></h2>
-                    <div class="dashboard-progress dashboard-progress-2 d-flex align-items-center justify-content-center item-parent">
+                    <div class="dashboard-progress dashboard-progress-1 d-flex align-items-center justify-content-center item-parent">
                         <i class="mdi mdi-file-document icon-md absolute-center text-dark"></i>
                     </div>
                     <p class="mt-4 mb-0">Require Action</p>
@@ -60,7 +60,7 @@ $committeePerformance = [
                 <div class="card-body text-center">
                     <h5 class="mb-2 text-dark font-weight-normal">Active Tasks</h5>
                     <h2 class="mb-4 text-dark font-weight-bold"><?= $taskStats['active'] ?></h2>
-                    <div class="dashboard-progress dashboard-progress-3 d-flex align-items-center justify-content-center item-parent">
+                    <div class="dashboard-progress dashboard-progress-1 d-flex align-items-center justify-content-center item-parent">
                         <i class="mdi mdi-checkbox-marked-circle-outline icon-md absolute-center text-dark"></i>
                     </div>
                     <p class="mt-4 mb-0">Completion Rate</p>
@@ -68,19 +68,35 @@ $committeePerformance = [
                 </div>
             </div>
         </div>
-        <div class="col-xl-3 col-lg-6 col-sm-6 grid-margin stretch-card">
-            <div class="card">
-                <div class="card-body text-center">
-                    <h5 class="mb-2 text-dark font-weight-normal">Committees</h5>
-                    <h2 class="mb-4 text-dark font-weight-bold"><?= $committeeStats['total'] ?></h2>
-                    <div class="dashboard-progress dashboard-progress-4 d-flex align-items-center justify-content-center item-parent">
-                        <i class="mdi mdi-account-group icon-md absolute-center text-dark"></i>
+       <div class="col-xl-3 col-lg-6 col-sm-6 grid-margin stretch-card">
+    <div class="card">
+        <div class="card-body text-center">
+            <h5 class="mb-2 text-dark font-weight-normal">Committees</h5>
+            <h2 class="mb-4 text-dark font-weight-bold"><?= $committeeStats['total'] ?? 0 ?></h2>
+            <div class="dashboard-progress dashboard-progress-1 d-flex align-items-center justify-content-center item-parent">
+                <i class="mdi mdi-account-group icon-md absolute-center text-dark"></i>
+            </div>
+            <p class="mt-4 mb-0">Active Committees</p>
+            <h3 class="mb-0 font-weight-bold mt-2 text-dark"><?= $committeeStats['active'] ?? 0 ?></h3>
+            
+            <!-- Progress and additional info -->
+            <div class="mt-3">
+                <div class="progress" style="height: 6px;">
+                    <div class="progress-bar bg-success" 
+                         role="progressbar" 
+                         style="width: <?= ($committeeStats['total'] ?? 0) > 0 ? (($committeeStats['active'] ?? 0) / ($committeeStats['total'] ?? 1)) * 100 : 0 ?>%"
+                         aria-valuenow="<?= $committeeStats['active'] ?? 0 ?>" 
+                         aria-valuemin="0" 
+                         aria-valuemax="<?= $committeeStats['total'] ?? 0 ?>">
                     </div>
-                    <p class="mt-4 mb-0">Active Departments</p>
-                    <h3 class="mb-0 font-weight-bold mt-2 text-dark"><?= $departmentStats['active'] ?></h3>
                 </div>
+                <small class="text-muted">
+                    <?= $committeeStats['active'] ?? 0 ?> of <?= $committeeStats['total'] ?? 0 ?> active
+                </small>
             </div>
         </div>
+    </div>
+</div>
     </div>
 
     <!-- Main Dashboard Content -->
@@ -318,40 +334,69 @@ $committeePerformance = [
                                 </tr>
                             </thead>
                             <tbody>
-                                <?php if (!empty($recentDocuments)): ?>
-                                    <?php foreach ($recentDocuments as $document): ?>
-                                        <tr>
-                                            <td>
-                                                <i class="mdi mdi-file-<?= $document->document_type === 'pdf' ? 'pdf' : ($document->document_type === 'word' ? 'word' : 'file') ?> mr-2 text-<?= $document->document_type === 'pdf' ? 'danger' : ($document->document_type === 'word' ? 'primary' : 'success') ?>"></i>
-                                                <?= Html::encode($document->file_name) ?>
-                                            </td>
-                                            <td>
-                                                <span class="badge badge-<?= $document->document_type === 'pdf' ? 'danger' : ($document->document_type === 'word' ? 'primary' : 'success') ?>">
-                                                    <?= strtoupper($document->document_type) ?>
-                                                </span>
-                                            </td>
-                                            <td><?= Html::encode($document->meeting->title ?? '-') ?></td>
-                                            <td><?= Yii::$app->formatter->asRelativeTime($document->created_at) ?></td>
-                                            <td>
-                                                <?php if (!empty($document->file_path)): ?>
-                                                    <a href="<?= Yii::$app->request->baseUrl . '/uploads/documents/' . $document->file_path ?>" class="btn btn-sm btn-outline-primary" download>
-                                                        <i class="mdi mdi-download"></i>
-                                                    </a>
-                                                    <a href="<?= Yii::$app->request->baseUrl . '/uploads/documents/' . $document->file_path ?>" target="_blank" class="btn btn-sm btn-outline-info">
-                                                        <i class="mdi mdi-eye"></i>
-                                                    </a>
-                                                <?php else: ?>
-                                                    <span class="text-muted">No file</span>
-                                                <?php endif; ?>
-                                            </td>
-                                        </tr>
-                                    <?php endforeach; ?>
-                                <?php else: ?>
-                                    <tr>
-                                        <td colspan="5" class="text-center">No documents uploaded yet.</td>
-                                    </tr>
-                                <?php endif; ?>
-                            </tbody>
+    <?php if (!empty($recentDocuments)): ?>
+        <?php foreach ($recentDocuments as $document): ?>
+            <tr>
+                <td>
+                    <i class="mdi mdi-file-<?= $document->document_type === 'pdf' ? 'pdf' : ($document->document_type === 'word' ? 'word' : ($document->document_type === 'excel' ? 'excel' : 'file')) ?> mr-2 text-<?= $document->document_type === 'pdf' ? 'danger' : ($document->document_type === 'word' ? 'primary' : ($document->document_type === 'excel' ? 'success' : 'secondary')) ?>"></i>
+                    <?= Html::encode($document->file_name) ?>
+                </td>
+                <td>
+                    <span class="badge badge-<?= $document->document_type === 'pdf' ? 'danger' : ($document->document_type === 'word' ? 'primary' : ($document->document_type === 'excel' ? 'success' : 'secondary')) ?>">
+                        <?= strtoupper($document->document_type) ?>
+                    </span>
+                </td>
+                <td><?= Html::encode($document->meeting->title ?? '-') ?></td>
+                <td><?= Yii::$app->formatter->asRelativeTime($document->created_at) ?></td>
+                <td>
+                    <?php if (!empty($document->file_path)): ?>
+                        <!-- Download Button -->
+                        <a href="<?= Yii::$app->urlManager->createUrl(['documents/download', 'id' => $document->id]) ?>" 
+                           class="btn btn-sm btn-outline-primary" 
+                           title="Download Document"
+                           data-pjax="0">
+                            <i class="mdi mdi-download"></i>
+                        </a>
+                        
+                        <!-- View Button - Only for PDFs and Images -->
+                        <?php if (in_array(strtolower($document->file_type), ['pdf', 'jpg', 'jpeg', 'png', 'gif'])): ?>
+                            <a href="<?= Yii::$app->urlManager->createUrl(['documents/view-file', 'id' => $document->id]) ?>" 
+                               target="_blank" 
+                               class="btn btn-sm btn-outline-info"
+                               title="View Document"
+                               data-pjax="0">
+                                <i class="mdi mdi-eye"></i>
+                            </a>
+                        <?php else: ?>
+                            <!-- For non-viewable files, show disabled view button -->
+                            <button class="btn btn-sm btn-outline-secondary" disabled title="Preview not available for this file type">
+                                <i class="mdi mdi-eye-off"></i>
+                            </button>
+                        <?php endif; ?>
+                        
+                        <!-- Quick Info Button -->
+                        <button class="btn btn-sm btn-outline-warning" 
+                                title="File Info: <?= Html::encode($document->file_name) ?>\nSize: <?= Yii::$app->formatter->asShortSize($document->file_size) ?>\nType: <?= strtoupper($document->file_type) ?>"
+                                onclick="alert('File: <?= Html::encode($document->file_name) ?>\nSize: <?= Yii::$app->formatter->asShortSize($document->file_size) ?>\nType: <?= strtoupper($document->file_type) ?>')">
+                            <i class="mdi mdi-information"></i>
+                        </button>
+                    <?php else: ?>
+                        <span class="text-muted">No file available</span>
+                    <?php endif; ?>
+                </td>
+            </tr>
+        <?php endforeach; ?>
+    <?php else: ?>
+        <tr>
+            <td colspan="5" class="text-center text-muted py-4">
+                <i class="mdi mdi-file-document-off mdi-24px d-block mb-2"></i>
+                No documents uploaded yet.
+                <br>
+                <small><?= Html::a('Upload your first document', ['/documents/create'], ['class' => 'text-primary']) ?></small>
+            </td>
+        </tr>
+    <?php endif; ?>
+</tbody>
                         </table>
                     </div>
                 </div>

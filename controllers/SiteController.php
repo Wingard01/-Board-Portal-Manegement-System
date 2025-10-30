@@ -2,15 +2,29 @@
 // controllers/SiteController.php
 namespace app\controllers;
 
+use app\models\Company;
 use Yii;
 use yii\web\Controller;
 use app\models\Meetings;
 use app\models\Documents;
 use app\models\ActionItems;
 use app\models\Resolutions;
+use app\models\LoginForm;  
 
 class SiteController extends Controller
 {
+  public function actionIndex()
+{
+    $model = new LoginForm();
+
+    if ($model->load(Yii::$app->request->post()) && $model->login()) {
+        return $this->goHome(); // or redirect to dashboard
+    }
+
+    return $this->render('index', [
+        'model' => $model,
+    ]);
+}
     public function actionDashboard()
     {
         $user = Yii::$app->user->identity;

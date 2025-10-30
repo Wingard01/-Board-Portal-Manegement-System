@@ -26,11 +26,19 @@ use Yii;
  */
 class Documents extends \yii\db\ActiveRecord
 {
+    public $file; // For file uploads
+
+    /**
+     * {@inheritdoc}
+     */
     public static function tableName()
     {
         return 'documents';
     }
 
+    /**
+     * {@inheritdoc}
+     */
     public function rules()
     {
         return [
@@ -42,9 +50,13 @@ class Documents extends \yii\db\ActiveRecord
             [['file_path'], 'string', 'max' => 500],
             [['file_type'], 'string', 'max' => 50],
             [['status'], 'string', 'max' => 50],
+            [['file'], 'file', 'skipOnEmpty' => true, 'extensions' => 'pdf, doc, docx, xlsx, xls, jpg, png, jpeg'],
         ];
     }
 
+    /**
+     * {@inheritdoc}
+     */
     public function attributeLabels()
     {
         return [
@@ -60,22 +72,13 @@ class Documents extends \yii\db\ActiveRecord
             'status' => 'Status',
             'created_at' => 'Created At',
             'updated_at' => 'Updated At',
+            'file' => 'Upload File',
         ];
     }
-public function actionDashboard()
-{
-    // Fetch recent documents, limit to 5
-    $recentDocuments = Documents::find()
-        ->with('meeting') // eager load related meeting
-        ->orderBy(['uploaded_at' => SORT_DESC])
-        ->limit(5)
-        ->all();
 
-    return $this->render('dashboard', [
-        'recentDocuments' => $recentDocuments,
-    ]);
-}
-
+    /**
+     * Relations
+     */
     public function getMeeting()
     {
         return $this->hasOne(Meetings::class, ['id' => 'meeting_id']);
@@ -90,10 +93,96 @@ public function actionDashboard()
     {
         return $this->hasOne(Users::class, ['id' => 'uploaded_by']);
     }
-    
-     
+
     /**
-     * Returns the full path to the uploaded file for download.
-     * @return string
+     * Returns the full path on the server
      */
+    public function getFullFilePath()
+    {
+        return Yii::getAlias('@webroot/uploads/documents/') . $this->file_path;
+    }
+
+    /**
+     * Returns the web-accessible URL
+     */
+    public function getFileUrl()
+    {
+        return Yii::getAlias('@web/uploads/documents/') . $this->file_path;
+    }
+
+    /**
+     * Before save event to set timestamps and uploader
+     */
+    public function beforeSave($insert)
+    {
+        if (!parent::beforeSave($insert)) {
+            return false;
+        }
+
+        if ($insert) {
+            $this->uploaded_by = Yii::$app->user->id;
+            $this->created_at = date('Y-m-d H:i:s');
+        }
+        $this->updated_at = date('Y-m-d H:i:s');
+
+        return true;
+    }
+
+    /**
+     * Check if file exists on server
+     */
+    public function getFileExists()
+    {
+        return file_exists($this->getFullFilePath());
+    }
+
+    /**
+     * Get file size in human-readable format
+     */
+    public function getFormattedFileSize()
+    {
+        return Yii::$app->formatter->asShortSize($this->file_size);
+    }
+
+    /**
+     * Get icon class based on file type
+     */
+    public function getFileIcon()
+    {
+        $icons = [
+            'pdf' => 'mdi-file-pdf',
+            'doc' => 'mdi-file-word',
+            'docx' => 'mdi-file-word',
+            'xls' => 'mdi-file-excel',
+            'xlsx' => 'mdi-file-excel',
+            'jpg' => 'mdi-file-image',
+            'jpeg' => 'mdi-file-image',
+            'png' => 'mdi-file-image',
+            'gif' => 'mdi-file-image',
+        ];
+
+        $extension = strtolower(pathinfo($this->file_path, PATHINFO_EXTENSION));
+        return $icons[$extension] ?? 'mdi-file-document';
+    }
+
+    /**
+     * Get badge color based on file type
+     */
+    public function getFileBadgeColor()
+    {
+        $colors = [
+            'pdf' => 'danger',
+            'doc' => 'primary',
+            'docx' => 'primary',
+            'xls' => 'success',
+            'xlsx' => 'success',
+            'jpg' => 'warning',
+            'jpeg' => 'warning',
+            'png' => 'warning',
+            'gif' => 'warning',
+        ];
+
+        $extension = strtolower(pathinfo($this->file_path, PATHINFO_EXTENSION));
+        return $colors[$extension] ?? 'secondary';
+    }
 }
