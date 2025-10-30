@@ -3,7 +3,6 @@ use yii\helpers\Html;
 use yii\grid\GridView;
 use app\models\Boards;
 use Yii;
-use yii\helpers\Url;
 
 $this->title = 'Boards';
 $this->params['breadcrumbs'][] = $this->title;
@@ -21,17 +20,14 @@ $css = <<<CSS
 }
 .board-index .fa-chess-board {
     color: rgb(10, 12, 14);
-    font-size: 0.8rem;
-}
-.board-index .float-right .btn {
-    margin-top: -2px;
+    font-size: 0.9rem;
 }
 
-/* Add Board button styling */
+/* Buttons */
 .board-index .btn.btn-primary {
     background-color: #1a73e8 !important;
     border-color: #1a73e8 !important;
-    font-size: 0.90rem !important;
+    font-size: 0.9rem !important;
     font-weight: 600 !important;
     padding: 6px 14px !important;
     display: inline-flex;
@@ -46,8 +42,8 @@ $css = <<<CSS
 /* Action icons */
 .board-index .action-icon {
     color: #1a73e8 !important;
-    font-size: 12px !important;
-    margin: 0 2px !important;
+    font-size: 13px !important;
+    margin: 0 3px !important;
     padding: 0 !important;
     line-height: 1 !important;
     display: inline-block;
@@ -57,7 +53,7 @@ $css = <<<CSS
     color: #155ab6 !important;
 }
 
-/* Align header icons properly */
+/* Table headers */
 .th-flex {
     display: flex;
     align-items: center;
@@ -71,13 +67,21 @@ th .th-flex i {
 td {
     padding-left: 1.35rem !important;
 }
+
+/* Card wrapper */
+.shadow-card {
+    background: #fff;
+    border-radius: 0.5rem;
+    box-shadow: 0 2px 10px rgba(0,0,0,0.05);
+    padding: 1rem 1.25rem;
+}
 CSS;
 $this->registerCss($css);
 ?>
 
-<div class="board-index">
+<div class="board-index shadow-card">
 
-    <div class="row mb-0">
+    <div class="row mb-2">
         <div class="col">
             <h4><i class="fa fa-chess-board"></i>&nbsp;<?= Html::encode($this->title) ?></h4>
         </div>
@@ -94,33 +98,31 @@ $this->registerCss($css);
                     <?php if (!$boardExists): ?>
                         <?= Html::a('<i class="fa fa-plus"></i>&nbsp;&nbsp;Add Board', ['add'], ['class' => 'btn btn-primary']) ?>
                     <?php else: ?>
-                        <div class="alert alert-warning mb-0 py-1 px-2" style="font-size: 0.85rem;">
+                        <div class="alert alert-warning mb-0 py-1 px-2 d-inline-block" style="font-size: 0.85rem;">
                             You already have a board created.
                         </div>
                     <?php endif; ?>
                 <?php endif; ?>
+
+                <!-- Always visible Add Members button -->
+                <?= Html::a('<i class="fa fa-users"></i>&nbsp;&nbsp;Add Board Members', ['board-members/add'], [
+                    'class' => 'btn btn-primary ml-2'
+                ]) ?>
             </div>
         </div>
     </div>
 
-    <div class="table table-responsive mt-0">
+    <div class="table table-responsive mt-2">
         <?= GridView::widget([
             'dataProvider' => $dataProvider,
             'layout' => "{items}\n{pager}",
             'tableOptions' => ['class' => 'table table-striped'],
             'columns' => [
                 ['class' => 'yii\grid\SerialColumn'],
-                [
-                    'attribute' => 'company.name',
-                    'header' => '<div class="th-flex"><i class="fas fa-building"></i> Company</div>',
-                    'headerOptions' => ['style' => 'text-align:left;'],
-                    'value' => function ($model) {
-                        return $model->company ? Html::encode($model->company->name) : 'N/A';
-                    },
-                ],
+
                 [
                     'attribute' => 'name',
-                    'header' => '<div class="th-flex"><i class="fas fa-chess-board"></i> Board Name</div>',
+                    'header' => '<div class="th-flex"><i class="fas fa-clipboard-list"></i> Board Name</div>',
                     'headerOptions' => ['style' => 'text-align:left;'],
                 ],
                 [
@@ -132,6 +134,17 @@ $this->registerCss($css);
                     'attribute' => 'created_at',
                     'header' => '<div class="th-flex"><i class="fas fa-calendar-alt"></i> Created At</div>',
                     'headerOptions' => ['style' => 'text-align:left;'],
+                    'value' => function ($model) {
+                        return Yii::$app->formatter->asDatetime($model->created_at);
+                    }
+                ],
+                [
+                    'attribute' => 'createdBy.username',
+                    'header' => '<div class="th-flex"><i class="fas fa-user"></i> Created By</div>',
+                    'headerOptions' => ['style' => 'text-align:left;'],
+                    'value' => function ($model) {
+                        return $model->createdBy ? Html::encode($model->createdBy->username) : 'N/A';
+                    }
                 ],
                 [
                     'class' => 'yii\grid\ActionColumn',
@@ -160,5 +173,4 @@ $this->registerCss($css);
             ],
         ]); ?>
     </div>
-
 </div>

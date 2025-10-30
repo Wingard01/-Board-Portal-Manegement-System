@@ -23,6 +23,7 @@ class Users extends \yii\db\ActiveRecord
     public $password; // virtual field for new password
     public $password_confirmation; // virtual field
     public $role;
+    public $new_password;
 
     const ROLE_SUPERADMIN = 'superadmin';    // Group admin
     const ROLE_GROUP_CEO = 'GroupCEO';     // CEO at group level

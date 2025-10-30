@@ -20,7 +20,7 @@ class RbacWebController extends Controller
             'rules' => [
                 [
                     'allow' => true,
-                    'roles' => ['superadmin','Admin'], // only superadmin can access RBAC
+                    'roles' => ['superadmin','admin'], // only superadmin can access RBAC
                 ],
             ],
             'denyCallback' => function () {
@@ -36,6 +36,22 @@ class RbacWebController extends Controller
     ];
 }
 
+public function actionCheckAdminPermissions($id)
+{
+    $auth = Yii::$app->authManager;
+
+    $roles = $auth->getRolesByUser($id);
+    $perms = $auth->getPermissionsByUser($id);
+
+    echo "<pre>";
+    echo "Roles:\n";
+    print_r(array_keys($roles));
+    echo "\nPermissions:\n";
+    print_r(array_keys($perms));
+    echo "</pre>";
+
+    exit; // stop further rendering
+}
 
    /**
      * Show all roles and permissions

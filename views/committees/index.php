@@ -20,17 +20,14 @@ $css = <<<CSS
 }
 .committee-index .fa-users-cog {
     color: rgb(10, 12, 14);
-    font-size: 0.8rem;
-}
-.committee-index .float-right .btn {
-    margin-top: -2px;
+    font-size: 0.9rem;
 }
 
-/* Add Committee button styling */
+/* Buttons */
 .committee-index .btn.btn-primary {
     background-color: #1a73e8 !important;
     border-color: #1a73e8 !important;
-    font-size: 0.90rem !important;
+    font-size: 0.9rem !important;
     font-weight: 600 !important;
     padding: 6px 14px !important;
     display: inline-flex;
@@ -42,11 +39,16 @@ $css = <<<CSS
     border-color: #155ab6 !important;
 }
 
+/* Ensure button icons are white */
+.committee-index .btn.btn-primary i {
+    color: #fff !important;
+}
+
 /* Action icons */
 .committee-index .action-icon {
     color: #1a73e8 !important;
-    font-size: 12px !important;
-    margin: 0 2px !important;
+    font-size: 13px !important;
+    margin: 0 3px !important;
     padding: 0 !important;
     line-height: 1 !important;
     display: inline-block;
@@ -56,7 +58,7 @@ $css = <<<CSS
     color: #155ab6 !important;
 }
 
-/* Align header icons properly */
+/* Table headers */
 .th-flex {
     display: flex;
     align-items: center;
@@ -70,24 +72,52 @@ th .th-flex i {
 td {
     padding-left: 1.35rem !important;
 }
+
+/* Card wrapper */
+.shadow-card {
+    background: #fff;
+    border-radius: 0.5rem;
+    box-shadow: 0 2px 10px rgba(0,0,0,0.05);
+    padding: 1rem 1.25rem;
+}
 CSS;
 $this->registerCss($css);
 ?>
 
-<div class="committee-index">
+<div class="committee-index shadow-card">
 
-    <div class="row mb-0">
+    <div class="row mb-2">
         <div class="col">
-            <h4><i class="fas fa-users-cog"></i>&nbsp;<?= Html::encode($this->title) ?></h4>
+            <h4><i class="fa fa-users-cog"></i>&nbsp;<?= Html::encode($this->title) ?></h4>
         </div>
         <div class="col">
             <div class="float-right">
-                <?= Html::a('<i class="fa fa-plus"></i>&nbsp;&nbsp;Add Committee', ['add'], ['class' => 'btn btn-primary']) ?>
+                <?php
+                $companyId = Yii::$app->user->identity->company_id;
+                $committeeExists = Committees::find()->where(['company_id' => $companyId])->exists();
+                ?>
+
+                <?php if (Yii::$app->user->identity->isSuperAdmin()): ?>
+                    <?= Html::a('<i class="fa fa-plus"></i>&nbsp;&nbsp;Add Committee', ['add'], ['class' => 'btn btn-primary']) ?>
+                <?php else: ?>
+                    <?php if (!$committeeExists): ?>
+                        <?= Html::a('<i class="fa fa-plus"></i>&nbsp;&nbsp;Add Committee', ['add'], ['class' => 'btn btn-primary']) ?>
+                    <?php else: ?>
+                        <div class="alert alert-warning mb-0 py-1 px-2 d-inline-block" style="font-size: 0.85rem;">
+                            You already have a committee created.
+                        </div>
+                    <?php endif; ?>
+                <?php endif; ?>
+
+                <!-- Always visible Add Committee Members button -->
+                <?= Html::a('<i class="fa fa-users"></i>&nbsp;&nbsp;Add Committee Members', ['committee-members/add'], [
+                    'class' => 'btn btn-primary ml-2'
+                ]) ?>
             </div>
         </div>
     </div>
 
-    <div class="table table-responsive mt-0">
+    <div class="table table-responsive mt-2">
         <?= GridView::widget([
             'dataProvider' => $dataProvider,
             'layout' => "{items}\n{pager}",
@@ -125,6 +155,9 @@ $this->registerCss($css);
                     'attribute' => 'created_at',
                     'header' => '<div class="th-flex"><i class="fas fa-calendar-alt"></i> Created At</div>',
                     'headerOptions' => ['style' => 'text-align:left;'],
+                    'value' => function($model) {
+                        return Yii::$app->formatter->asDatetime($model->created_at);
+                    }
                 ],
                 [
                     'class' => 'yii\grid\ActionColumn',
@@ -137,10 +170,13 @@ $this->registerCss($css);
                             ]);
                         },
                         'delete' => function ($url, $model) {
-                            return Html::a('<i class="fas fa-trash-alt"></i>', ['delete', 'id' => $model->id], [
+                            return Html::a('<i class="fas fa-trash"></i>', ['delete', 'id' => $model->id], [
                                 'title' => 'Delete',
                                 'class' => 'action-icon',
-                                'data' => ['confirm' => 'Are you sure you want to delete this committee?', 'method' => 'post'],
+                                'data' => [
+                                    'confirm' => 'Are you sure you want to delete this committee?',
+                                    'method' => 'post',
+                                ],
                             ]);
                         },
                     ],
@@ -150,5 +186,4 @@ $this->registerCss($css);
             ],
         ]); ?>
     </div>
-
 </div>

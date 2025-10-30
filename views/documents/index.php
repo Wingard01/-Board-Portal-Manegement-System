@@ -4,10 +4,6 @@ use yii\grid\GridView;
 use yii\widgets\Pjax;
 use app\models\Documents;
 
-/* @var $this yii\web\View */
-/* @var $searchModel app\models\DocumentsSearch */
-/* @var $dataProvider yii\data\ActiveDataProvider */
-
 $this->title = 'Documents';
 $this->params['breadcrumbs'][] = $this->title;
 
@@ -26,10 +22,8 @@ $css = <<<CSS
     color: rgb(10, 12, 14);
     font-size: 0.85rem;
 }
-.documents-index .float-right .btn {
-    margin-top: -2px;
-}
-/* Add Document button styling */
+
+/* Buttons */
 .documents-index .btn.btn-primary {
     background-color: #1a73e8 !important;
     border-color: #1a73e8 !important;
@@ -44,6 +38,12 @@ $css = <<<CSS
     background-color: #155ab6 !important;
     border-color: #155ab6 !important;
 }
+
+/* Make button icons white */
+.documents-index .btn.btn-primary i {
+    color: #fff !important;
+}
+
 /* Action icons */
 .documents-index .action-icon {
     color: #1a73e8 !important;
@@ -57,6 +57,7 @@ $css = <<<CSS
 .documents-index .action-icon:hover {
     color: #155ab6 !important;
 }
+
 /* Align header icons properly */
 .th-flex {
     display: flex;
@@ -67,9 +68,12 @@ th .th-flex i {
     margin: 0;
     padding: 0;
 }
+
 td {
     padding-left: 1.35rem !important;
 }
+
+/* Search bar */
 .search-wrapper {
     position: relative;
     max-width: 300px;
@@ -98,16 +102,26 @@ td {
     cursor: pointer;
     display: none;
 }
-.search-wrapper .fa-times.show { display: block; }
+.search-wrapper .fa-times.show {
+    display: block;
+}
 .search-wrapper input::placeholder {
     color: #6c757d !important;
     opacity: 1 !important;
+}
+
+/* Shadow card wrapper */
+.shadow-card {
+    background: #fff;
+    border-radius: 0.5rem;
+    box-shadow: 0 2px 10px rgba(0,0,0,0.05);
+    padding: 1rem 1.25rem;
 }
 CSS;
 $this->registerCss($css);
 ?>
 
-<div class="documents-index">
+<div class="documents-index shadow-card">
 
     <!-- Title row -->
     <div class="row mb-2">
@@ -146,13 +160,13 @@ $this->registerCss($css);
 
     <?php Pjax::begin(['id' => 'documents-grid']); ?>
 
-    <div class="table table-responsive">
+    <div class="table table-responsive mt-2">
         <?= GridView::widget([
             'dataProvider' => $dataProvider,
             'filterModel' => null,
             'tableOptions' => ['class' => 'table table-striped'],
             'summary' => false,
-            'layout' => "{items}\n{pager}", // include pager for natural height
+            'layout' => "{items}\n{pager}",
             'columns' => [
                 ['class' => 'yii\grid\SerialColumn'],
                 [
@@ -202,7 +216,6 @@ $this->registerCss($css);
     </div>
 
     <?php Pjax::end(); ?>
-
 </div>
 
 <script>
@@ -222,6 +235,9 @@ clearIcon.addEventListener('click', function () {
     document.getElementById('search-form').submit();
 });
 searchInput.addEventListener('keypress', function (e) {
-    if (e.key === 'Enter') { e.preventDefault(); document.getElementById('search-form').submit(); }
+    if (e.key === 'Enter') {
+        e.preventDefault();
+        document.getElementById('search-form').submit();
+    }
 });
 </script>

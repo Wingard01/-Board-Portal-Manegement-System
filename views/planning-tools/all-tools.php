@@ -3,9 +3,6 @@ use yii\helpers\Html;
 use yii\grid\GridView;
 use yii\helpers\StringHelper;
 
-/* @var $this yii\web\View */
-/* @var $dataProvider yii\data\ActiveDataProvider */
-
 $this->title = 'All Planning Tools';
 $this->params['breadcrumbs'][] = $this->title;
 
@@ -13,7 +10,7 @@ $css = <<<CSS
 .planning-tools-index h4 {
     font-size: 0.95rem;
     font-weight: 600;
-    color: rgb(10, 12, 14); /* Dark text, not blue */
+    color: rgb(10, 12, 14);
     margin: 0;
     padding-top: 5px;
     display: flex;
@@ -24,11 +21,8 @@ $css = <<<CSS
     color: rgb(10, 12, 14);
     font-size: 0.8rem;
 }
-.planning-tools-index .float-right .btn {
-    margin-top: -2px;
-}
 
-/* Add Tool button styling */
+/* Add button styling */
 .planning-tools-index .btn.btn-primary {
     background-color: #1a73e8 !important;
     border-color: #1a73e8 !important;
@@ -44,10 +38,15 @@ $css = <<<CSS
     border-color: #155ab6 !important;
 }
 
+/* White icon inside button */
+.planning-tools-index .btn.btn-primary i {
+    color: #fff !important;
+}
+
 /* Action icons */
 .planning-tools-index .action-icon {
     color: #1a73e8 !important;
-    font-size: 12px !important;
+    font-size: 13px !important;
     margin: 0 2px !important;
     padding: 0 !important;
     line-height: 1 !important;
@@ -58,7 +57,7 @@ $css = <<<CSS
     color: #155ab6 !important;
 }
 
-/* Align header icons properly */
+/* Header alignment */
 .th-flex {
     display: flex;
     align-items: center;
@@ -69,22 +68,29 @@ th .th-flex i {
     padding: 0;
 }
 
-/* Table text color */
+/* Table text */
 td {
     padding-left: 1.35rem !important;
     color: rgb(33, 37, 41);
+}
+
+/* Shadow card */
+.shadow-card {
+    background: #fff;
+    border-radius: 0.5rem;
+    box-shadow: 0 2px 10px rgba(0,0,0,0.05);
+    padding: 1rem 1.25rem;
 }
 CSS;
 
 $this->registerCss($css);
 ?>
 
-<div class="planning-tools-index">
+<div class="planning-tools-index shadow-card">
 
     <div class="row mb-0">
         <div class="col">
             <h4><i class="mdi mdi-tools"></i>&nbsp;<?= Html::encode($this->title) ?></h4>
-            <!-- <p class="text-muted small mb-0">Manage planning tools across all companies</p> -->
         </div>
         <div class="col">
             <div class="float-right">
@@ -166,5 +172,4 @@ $this->registerCss($css);
             ],
         ]); ?>
     </div>
-
 </div>

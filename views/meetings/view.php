@@ -1,212 +1,245 @@
 <?php
+
 use yii\helpers\Html;
-use yii\bootstrap5\Tabs;
+use yii\helpers\Url;
+use yii\widgets\DetailView;
 
-/* @var $this yii\web\View */
-/* @var $model app\models\Meetings */
-/* @var $participants app\models\Participants[] */
-/* @var $agendaItems app\models\AgendaItems[] */
-/* @var $minutes app\models\Minutes[] */
+/** @var $this \yii\web\View */
+/** @var $model \app\models\Meetings */
 
-$this->title = 'Meeting Details: ' . Html::encode($model->title);
-
-$css = <<<CSS
-.meeting-view h4 {
-    font-size: 0.95rem;
-    font-weight: 600;
-    color: rgb(10, 12, 14);
-    margin: 0;
-    padding-top: 5px;
-    display: flex;
-    align-items: center;
-    gap: 6px;
-}
-.meeting-view .fa-calendar-alt {
-    color: rgb(10, 12, 14);
-    font-size: 0.9rem;
-}
-
-/* --- Double blue line header --- */
-.double-line {
-    border: 0;
-    border-top: 2px solid #1a73e8;
-    height: 2px;
-    margin: 8px 0 12px;
-    position: relative;
-}
-.double-line::after {
-    content: '';
-    display: block;
-    width: 100%;
-    border-top: 2px solid #1a73e8;
-    position: absolute;
-    top: 3px;
-    left: 0;
-}
-
-/* --- Buttons --- */
-.btn-custom {
-    font-size: 0.90rem;
-    font-weight: 600;
-    padding: 6px 14px;
-    display: inline-flex;
-    align-items: center;
-    gap: 6px;
-    border-radius: 6px;
-    background-color: #fff !important;
-}
-.btn-secondary-custom {
-    border: 2px solid #1a73e8;
-    color: #1a73e8;
-}
-.btn-secondary-custom:hover {
-    background-color: #1a73e8 !important;
-    color: #fff !important;
-}
-.btn-warning-custom {
-    border: 2px solid #f59e0b;
-    color: #f59e0b;
-}
-.btn-warning-custom:hover {
-    background-color: #f59e0b !important;
-    color: #fff !important;
-}
-.btn-danger-custom {
-    border: 2px solid #dc2626;
-    color: #dc2626;
-}
-.btn-danger-custom:hover {
-    background-color: #dc2626 !important;
-    color: #fff !important;
-}
-
-/* --- Table Layout --- */
-.detail-table {
-    width: 100%;
-    border-collapse: collapse;
-    margin-top: 8px;
-}
-.detail-table tr:nth-child(even) {
-    background-color: #f7f9fc;
-}
-.detail-table td.label {
-    border-right: 1px solid white;
-    width: 350px;
-    font-weight: 600;
-    color: #000;
-    padding: 12px 20px 12px 15px;
-    vertical-align: top;
-}
-.detail-table td.value {
-    padding: 12px 15px;
-    color: #0a0c0e;
-}
-
-/* --- Tabs Styling --- */
-.nav-tabs .nav-link {
-    border: 2px solid #1a73e8;
-    color: #1a73e8;
-    margin-right: 6px;
-    border-radius: 6px;
-    background-color: #fff;
-    font-weight: 600;
-    padding: 6px 14px;
-}
-.nav-tabs .nav-link.active {
-    background-color: #1a73e8 !important;
-    color: #fff !important;
-}
-CSS;
-
-$this->registerCss($css);
+$this->title = $model->title;
+$this->params['breadcrumbs'][] = ['label' => 'Meetings', 'url' => ['index']];
+$this->params['breadcrumbs'][] = $this->title;
 ?>
 
-<div class="meeting-view">
+<style>
+    :root {
+        --primary-blue: #007bff;
+        --secondary-blue: #e9f1ff;
+        --dark-blue: #0056b3;
+        --light-blue: #f8f9fa;
+        --border-blue: #d1e0ff;
+        --accent-blue: #4d94ff;
+    }
 
-    <h4><i class="fa fa-calendar-alt"></i> <?= Html::encode($this->title) ?></h4>
-    <hr class="double-line">
+    body {
+        background: linear-gradient(135deg, #f8fafc 0%, #f0f7ff 100%);
+        font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+        color: #333;
+    }
 
-    <div class="mb-4 d-flex flex-wrap gap-2">
-        <?= Html::a('<i class="bi bi-arrow-left-circle-fill me-1"></i> Back to List', 
-            ['index'], 
-            ['class' => 'btn btn-secondary-custom btn-custom', 'encode' => false]) ?>
+    .meetings-view {
+        max-width: 1200px;
+        margin: 0 auto;
+        padding: 1.5rem;
+    }
 
-        <?= Html::a('<i class="bi bi-pencil-square me-1"></i> Update Meeting', 
-            ['update', 'id' => $model->id], 
-            ['class' => 'btn btn-warning-custom btn-custom', 'encode' => false]) ?>
+    .page-title {
+        color: var(--primary-blue);
+        font-weight: 600;
+        font-size: 1.8rem;
+        border-bottom: 2px solid var(--border-blue);
+        padding-bottom: 0.5rem;
+        margin-bottom: 1.5rem;
+    }
 
-        <?= Html::a('<i class="bi bi-trash-fill me-1"></i> Delete Meeting', 
-            ['delete', 'id' => $model->id],
-            [
-                'class' => 'btn btn-danger-custom btn-custom',
-                'encode' => false,
-                'data' => [
-                    'confirm' => 'Are you sure you want to delete this meeting?',
-                    'method' => 'post',
-                ],
-            ]) ?>
+    /* Action Buttons */
+    .action-buttons {
+        display: flex;
+        flex-wrap: wrap;
+        gap: 0.6rem;
+        margin-top: 0.5rem;
+    }
+
+    .action-buttons .btn {
+        display: flex;
+        align-items: center;
+        gap: 0.35rem;
+        font-weight: 500;
+        padding: 0.45rem 1rem;
+        border-radius: 6px;
+        transition: all 0.3s ease;
+    }
+
+    .btn-update {
+        background: linear-gradient(135deg, var(--primary-blue), var(--accent-blue));
+        color: #fff;
+    }
+
+    .btn-delete {
+        background: linear-gradient(135deg, #dc3545, #ff6b7a);
+        color: #fff;
+    }
+
+    .btn-info {
+        background: linear-gradient(135deg, #17a2b8, #5bc0de);
+        color: #fff;
+    }
+
+    .btn-success {
+        background: linear-gradient(135deg, #28a745, #5cd97d);
+        color: #fff;
+    }
+
+    .btn-warning {
+        background: linear-gradient(135deg, #ffc107, #ffd861);
+        color: #212529;
+    }
+
+    .btn:hover {
+        transform: translateY(-1px);
+        box-shadow: 0 4px 10px rgba(0,0,0,0.15);
+    }
+
+    .nav-tabs {
+        margin-top: 1.5rem;
+        background: var(--light-blue);
+        border-radius: 8px 8px 0 0;
+        padding: 0.5rem;
+        border-bottom: 1px solid var(--border-blue);
+    }
+
+    .nav-tabs .nav-link {
+        color: #495057;
+        font-weight: 500;
+        border: none;
+        padding: 0.75rem 1.25rem;
+        border-radius: 6px 6px 0 0;
+        transition: all 0.3s ease;
+    }
+
+    .nav-tabs .nav-link:hover,
+    .nav-tabs .nav-link.active {
+        color: var(--primary-blue);
+        background: #fff;
+    }
+
+    .tab-content {
+        background: #fff;
+        border: 1px solid var(--border-blue);
+        border-radius: 0 0 8px 8px;
+        padding: 1.5rem;
+        margin-bottom: 2rem;
+    }
+
+    @media (max-width: 768px) {
+        .action-buttons {
+            flex-direction: column;
+        }
+        .action-buttons .btn {
+            width: 100%;
+            justify-content: center;
+        }
+    }
+</style>
+
+<div class="meetings-view">
+    <div class="card shadow-sm border-0">
+        <div class="card-header bg-white d-flex justify-content-between align-items-center flex-wrap">
+            <h3 class="page-title mb-0"><?= Html::encode($this->title) ?></h3>
+            <div class="action-buttons">
+                <?= Html::a('<i class="fas fa-edit"></i> Update', ['update', 'id' => $model->id], ['class' => 'btn btn-update']) ?>
+                <?= Html::a('<i class="fas fa-trash"></i> Delete', ['delete', 'id' => $model->id], [
+                    'class' => 'btn btn-delete',
+                    'data' => [
+                        'confirm' => 'Are you sure you want to delete this meeting?',
+                        'method' => 'post',
+                    ],
+                ]) ?>
+                <?= Html::a('<i class="fas fa-calendar-alt"></i> Sync Calendar', ['sync-to-calendar', 'id' => $model->id], ['class' => 'btn btn-info']) ?>
+                <!-- <button type="button" id="send-invitations-btn" class="btn btn-success">
+                    <i class="fas fa-envelope"></i> Send Invitations
+                    <span id="invitation-spinner" class="spinner-border spinner-border-sm d-none" role="status"></span>
+                </button> -->
+                <!--?= Html::a('<i class="fas fa-bell"></i> Custom Notification', ['send-custom-notification', 'id' => $model->id], ['class' => 'btn btn-warning']) ?-->
+            </div>
+        </div>
+
+        <div class="card-body">
+            <div id="invitation-status" class="mt-3"></div>
+
+            <!-- Tabs Navigation -->
+            <ul class="nav nav-tabs" id="meetingTabs" role="tablist">
+                <li class="nav-item"><a class="nav-link active" id="details-tab" data-toggle="tab" href="#details">Details</a></li>
+                <li class="nav-item"><a class="nav-link" id="participants-tab" data-toggle="tab" href="#participants">Participants</a></li>
+                <li class="nav-item"><a class="nav-link" id="agenda-tab" data-toggle="tab" href="#agenda">Agenda</a></li>
+                <li class="nav-item"><a class="nav-link" id="minutes-tab" data-toggle="tab" href="#minutes">Minutes</a></li>
+                <li class="nav-item"><a class="nav-link" id="resolutions-tab" data-toggle="tab" href="#resolutions">Resolutions</a></li>
+                <li class="nav-item"><a class="nav-link" id="actions-tab" data-toggle="tab" href="#actions">Action Items</a></li>
+            </ul>
+
+            <div class="tab-content" id="meetingTabsContent">
+                <div class="tab-pane fade show active" id="details">
+                    <?= $this->render('_details', ['meeting' => $model]) ?>
+                </div>
+                <div class="tab-pane fade" id="participants">
+                    <?= $this->render('_participants', ['meeting' => $model]) ?>
+                </div>
+                <div class="tab-pane fade" id="agenda">
+                    <?= $this->render('_agenda', ['meeting' => $model]) ?>
+                </div>
+                <div class="tab-pane fade" id="minutes">
+                    <?= $this->render('_minutes', ['meeting' => $model]) ?>
+                </div>
+                <div class="tab-pane fade" id="resolutions">
+                    <?= $this->render('_resolutions', ['meeting' => $model]) ?>
+                </div>
+                <div class="tab-pane fade" id="actions">
+                    <?= $this->render('_actions', ['meeting' => $model]) ?>
+                </div>
+            </div>
+        </div>
     </div>
-
-    <!-- Tab Navigation -->
-    <?= Tabs::widget([
-        'items' => [
-            [
-                'label' => 'Meeting Details',
-                'content' => '
-                    <table class="detail-table">
-                        <tr><td class="label">Title:</td><td class="value">' . Html::encode($model->title) . '</td></tr>
-                        <tr><td class="label">Description:</td><td class="value">' . Html::encode($model->description ?: '-') . '</td></tr>
-                        <tr><td class="label">Start Time:</td><td class="value">' . Yii::$app->formatter->asDatetime($model->start_time) . '</td></tr>
-                        <tr><td class="label">End Time:</td><td class="value">' . Yii::$app->formatter->asDatetime($model->end_time) . '</td></tr>
-                        <tr><td class="label">Location:</td><td class="value">' . Html::encode($model->location ?: '-') . '</td></tr>
-                        <tr><td class="label">Recurring:</td><td class="value">' . Html::encode(ucfirst($model->recurring ?: "None")) . '</td></tr>
-                        <tr><td class="label">Status:</td><td class="value">' . Html::encode(ucfirst($model->status ?: "-")) . '</td></tr>
-                        <tr><td class="label">Created By:</td><td class="value">' . ($model->createdBy ? Html::encode($model->createdBy->username) : "-") . '</td></tr>
-                        <tr><td class="label">Updated By:</td><td class="value">' . ($model->updatedBy ? Html::encode($model->updatedBy->username) : "-") . '</td></tr>
-                    </table>
-                ',
-                'active' => true,
-            ],
-            [
-                'label' => 'Agenda Items',
-                'content' => $this->render('_agenda', [
-                    'agendaItems' => $agendaItems,
-                    'meeting' => $model, 
-                ]),
-            ],
-            
-            [
-                'label' => 'Participants',
-                'content' => $this->render('_participants', [
-                    'participants' => $participants,
-                    'meeting' => $model, 
-                ]),
-            ],
-            
-            [
-                'label' => 'Minutes / Documents',
-                'content' => $this->render('_minutes', [
-                    'minutes' => $minutes,
-                    'meeting' => $model,
-                ]),
-            ],
-
-            [
-                'label' => 'Resolutions',
-                'content' => $this->render('_resolutions', [
-                    'resolutions' => $resolutions,
-                    'meeting' => $model,
-                ]),
-            ],
-            [
-                'label' => 'Action Items',
-                'content' => $this->render('_actions', [
-                    'actions' => $actionItems,
-                    'meeting' => $model,
-                ]),
-            ],
-        ],
-        'options' => ['class' => 'mb-4'],
-    ]); ?>
-
 </div>
+
+<?php
+// Tabs activation
+$this->registerJs(<<<JS
+$('#meetingTabs a').on('click', function (e) {
+    e.preventDefault();
+    $(this).tab('show');
+});
+JS
+);
+
+// Send Invitations AJAX
+$this->registerJs(<<<JS
+$(document).ready(function() {
+    $('#send-invitations-btn').on('click', function() {
+        if (!confirm('Send invitations to all participants?')) return;
+
+        var \$btn = $(this);
+        var \$spinner = $('#invitation-spinner');
+        var \$status = $('#invitation-status');
+
+        \$btn.prop('disabled', true);
+        \$spinner.removeClass('d-none');
+        \$status.html('');
+
+        $.ajax({
+            url: '{$model->id}',
+            type: 'POST',
+            data: {'send-invitations': true},
+            dataType: 'json',
+            success: function(response) {
+                if (response.success) {
+                    \$status.html('<div class="alert alert-success">' + response.message + '</div>');
+                    \$btn.html('<i class="fas fa-check"></i> Invitations Sent (' + response.sentCount + ')');
+                } else {
+                    \$status.html('<div class="alert alert-danger">' + response.message + '</div>');
+                }
+            },
+            error: function(xhr, status, error) {
+                \$status.html('<div class="alert alert-danger">Error sending invitations: ' + error + '</div>');
+            },
+            complete: function() {
+                \$spinner.addClass('d-none');
+                \$btn.prop('disabled', false);
+                setTimeout(function() { \$status.fadeOut(); }, 5000);
+            }
+        });
+    });
+});
+JS
+);
+?>

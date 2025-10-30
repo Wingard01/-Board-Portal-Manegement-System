@@ -17,61 +17,94 @@ $companyList = ArrayHelper::map(Company::find()->all(), 'id', 'name');
 ?>
 
 <style>
-.double-line {
-    border: 0;
-    border-top: 2px solid #1a73e8;
-    height: 2px;
-    margin: 8px 0 20px;
-    position: relative;
-}
-.double-line::after {
-    content: '';
-    display: block;
-    width: 100%;
-    border-top: 2px solid #1a73e8;
-    position: absolute;
-    top: 3px;
-    left: 0;
-}
-.form-header {
-    font-size: 0.9rem;
-    font-weight: 600;
-    color: rgb(10, 12, 14);
-    margin: 0;
-    padding-top: 5px;
-    display: flex;
-    align-items: center;
-    gap: 6px;
-}
-.form-header i { font-size: 1.1rem; color: rgb(10, 12, 14); }
-.icon-circle {
-    background-color: #fff;
-    border: 2px solid #000;
-    border-radius: 50%;
-    display: inline-flex;
-    align-items: center;
-    justify-content: center;
-    width: 15px;
-    height: 15px;
-}
-.icon-circle i { font-size: 10px; color: #000; }
-.form-control:not(textarea),
-.form-select { height: 32px !important; padding: 4px 8px !important; font-size: 0.9rem; }
-textarea.form-control { height: auto !important; min-height: 100px; }
-.form-group.d-flex { justify-content: flex-start; gap: 8px; }
-.form-group.d-flex .btn { width: 140px; text-align: center; }
-::placeholder { color: #6c757d !important; opacity: 1 !important; }
+    .double-line {
+        border: 0;
+        border-top: 2px solid #1a73e8;
+        height: 2px;
+        margin: 8px 0 20px;
+        position: relative;
+    }
 
-/* Red validation styles */
-.has-error .help-block {
-    color: #d93025 !important;
-    font-size: 0.85rem;
-    margin-top: 2px;
-}
-.has-error .form-control {
-    border-color: #d93025 !important;
-    box-shadow: none !important;
-}
+    .double-line::after {
+        content: '';
+        display: block;
+        width: 100%;
+        border-top: 2px solid #1a73e8;
+        position: absolute;
+        top: 3px;
+        left: 0;
+    }
+
+    .form-header {
+        font-size: 0.9rem;
+        font-weight: 600;
+        color: rgb(10, 12, 14);
+        margin: 0;
+        padding-top: 5px;
+        display: flex;
+        align-items: center;
+        gap: 6px;
+    }
+
+    .form-header i {
+        font-size: 1.1rem;
+        color: rgb(10, 12, 14);
+    }
+
+    .icon-circle {
+        background-color: #fff;
+        border: 2px solid #000;
+        border-radius: 50%;
+        display: inline-flex;
+        align-items: center;
+        justify-content: center;
+        width: 15px;
+        height: 15px;
+    }
+
+    .icon-circle i {
+        font-size: 10px;
+        color: #000;
+    }
+
+    .form-control:not(textarea),
+    .form-select {
+        height: 32px !important;
+        padding: 4px 8px !important;
+        font-size: 0.9rem;
+    }
+
+    textarea.form-control {
+        height: auto !important;
+        min-height: 100px;
+    }
+
+    .form-group.d-flex {
+        justify-content: flex-start;
+        gap: 8px;
+    }
+
+    .form-group.d-flex .btn {
+        width: 140px;
+        text-align: center;
+    }
+
+    ::placeholder {
+        color: #6c757d !important;
+        opacity: 1 !important;
+    }
+
+    /* Red validation styles */
+    .has-error .help-block {
+        color: #d93025 !important;
+        font-size: 0.85rem;
+        margin-top: 2px;
+    }
+
+    .has-error .form-control {
+        border-color: #d93025 !important;
+        box-shadow: none !important;
+    }
 </style>
 
 <div class="user-create">
@@ -183,11 +216,12 @@ textarea.form-control { height: auto !important; min-height: 100px; }
 
                 <!-- Password -->
                 <div class="mb-3">
-                    <?= $form->field($model, 'password_hash')->passwordInput([
+                    <?= $form->field($model, 'password')->passwordInput([
                         'placeholder' => 'Enter password',
                         'required' => true
                     ]) ?>
                 </div>
+
 
                 <!-- Buttons -->
                 <div class="form-group d-flex">
