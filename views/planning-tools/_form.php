@@ -88,14 +88,14 @@ foreach ($allBoardMembers as $member) {
     )->label('Board Member') ?>
 
     <!-- Status -->
-    <?= $form->field($model, 'status')->dropDownList([
+    <!-- < ?= $form->field($model, 'status')->dropDownList([
         'Pending' => 'Pending',
         'In Progress' => 'In Progress',
         'Completed' => 'Completed'
     ], [
         'prompt' => 'Select status',
         'class' => 'form-select'
-    ])->label('Status') ?>
+    ])->label('Status') ?> -->
 
     <!-- Buttons -->
     <div class="form-group mt-4 d-flex gap-2">

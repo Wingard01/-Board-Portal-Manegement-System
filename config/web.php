@@ -43,6 +43,7 @@ $config = [
                 // Reports routes
                 'reports' => 'reports/index',
                 'reports/<action:\w+>' => 'reports/<action>',
+                
 
                 // Google Calendar routes
                 'google-calendar/auth' => 'google-calendar/auth',

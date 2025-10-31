@@ -8,12 +8,21 @@ use app\models\AgendaItems;
 /* @var $this yii\web\View */
 /* @var $model app\models\Documents */
 /* @var $form yii\widgets\ActiveForm */
+
+$this->registerCss("
+    .help-block {
+        color: red;
+        font-weight: 500;
+        margin-top: 2px;
+    }
+");
 ?>
 
 <div class="document-form">
 
     <?php $form = ActiveForm::begin(['options' => ['enctype' => 'multipart/form-data']]); ?>
 
+    <!-- First row: Meeting & Agenda Item -->
     <div class="row mb-2">
         <div class="col-md-6">
             <?= $form->field($model, 'meeting_id')->dropDownList(
@@ -29,6 +38,7 @@ use app\models\AgendaItems;
         </div>
     </div>
 
+    <!-- Second row: Document Type & File -->
     <div class="row mb-2">
         <div class="col-md-6">
             <?= $form->field($model, 'document_type')->textInput([
@@ -37,17 +47,11 @@ use app\models\AgendaItems;
             ]) ?>
         </div>
         <div class="col-md-6">
-            <?= $form->field($model, 'status')->dropDownList([
-                'active' => 'Active',
-                'archived' => 'Archived',
-            ], ['prompt' => 'Select Status']) ?>
+            <?= $form->field($model, 'file_path')->fileInput() ?>
         </div>
     </div>
 
-    <div class="mb-3">
-        <?= $form->field($model, 'file_path')->fileInput() ?>
-    </div>
-
+    <!-- Form buttons -->
     <div class="form-group d-flex gap-2">
         <?= Html::submitButton($model->isNewRecord ? 'Upload Document' : 'Update Document', ['class' => 'btn btn-outline-primary']) ?>
         <?= Html::a('Cancel', ['index'], ['class' => 'btn btn-outline-secondary']) ?>

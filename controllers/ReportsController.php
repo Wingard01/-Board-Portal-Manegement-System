@@ -7,9 +7,31 @@ use yii\web\Controller;
 use yii\data\ArrayDataProvider;
 use app\models\AttendanceReport;
 use app\models\Company;
+use app\models\PerformanceReport;
 
 class ReportsController extends Controller
 {
+    public function actionPerformance()
+{
+    $model = new PerformanceReport();
+    $dataProvider = null;
+
+    if ($model->load(Yii::$app->request->get()) && $model->validate()) {
+        $reportData = $model->generateReport();
+
+        $dataProvider = new \yii\data\ArrayDataProvider([
+            'allModels' => $reportData,
+            'pagination' => ['pageSize' => 20],
+            'sort' => ['attributes' => ['employee_name', 'score', 'department']],
+        ]);
+    }
+
+    return $this->render('performance', [
+        'model' => $model,
+        'dataProvider' => $dataProvider,
+    ]);
+}
+
     public function actionAttendance()
     {
         $model = new AttendanceReport();

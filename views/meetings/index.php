@@ -1,11 +1,10 @@
 <?php
 use yii\helpers\Html;
 use yii\grid\GridView;
+use Yii;
 
 $this->title = 'Meetings';
 $this->params['breadcrumbs'][] = $this->title;
-
-
 
 $css = <<<CSS
 .meeting-index h4 {
@@ -20,53 +19,50 @@ $css = <<<CSS
 }
 .meeting-index .fa-calendar-alt {
     color: rgb(10, 12, 14);
-    font-size: 0.8rem;
-}
-.meeting-index .float-right .btn {
-    margin-top: -2px;
+    font-size: 0.9rem;
 }
 
-/* Add button */
+/* Buttons */
 .meeting-index .btn.btn-primary {
     background-color: #1a73e8 !important;
     border-color: #1a73e8 !important;
+    font-size: 0.9rem !important;
+    font-weight: 600 !important;
+    padding: 6px 14px !important;
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
 }
 .meeting-index .btn.btn-primary:hover {
     background-color: #155ab6 !important;
     border-color: #155ab6 !important;
 }
 
-/* Action icons */
-.meeting-index .action-icon {
-    color: #1a73e8;
-    font-size: 1.1rem;
-    padding: 0 6px;
-    text-decoration: none;
-    transition: color 0.2s ease;
-}
-.meeting-index .action-icon:hover {
-    color: #0c47a1;
+/* Ensure button icons are white */
+.meeting-index .btn.btn-primary i {
+    color: #fff !important;
 }
 
-/* Compact icons */
-.action-icon {
+/* Action icons */
+.meeting-index .action-icon {
     color: #1a73e8 !important;
-    font-size: 12px !important;
-    margin: 0 2px !important;
+    font-size: 13px !important;
+    margin: 0 3px !important;
     padding: 0 !important;
     line-height: 1 !important;
     display: inline-block;
+    transition: color 0.2s ease;
 }
-.action-icon:hover {
+.meeting-index .action-icon:hover {
     color: #155ab6 !important;
 }
 
+/* Table headers */
 .th-flex {
     display: flex;
     align-items: center;
     gap: 4px;
 }
-
 th .th-flex i {
     margin: 0;
     padding: 0;
@@ -76,80 +72,39 @@ td {
     padding-left: 1.35rem !important;
 }
 
-/* "Add Meeting" button text */
-.meeting-index .btn.btn-primary {
-    font-size: 0.90rem !important;
-    font-weight: 600 !important;
-    padding: 6px 14px !important;
-    display: inline-flex;
-    align-items: center;
-    gap: 6px;
+/* Card wrapper */
+.shadow-card {
+    background: #fff;
+    border-radius: 0.5rem;
+    box-shadow: 0 2px 10px rgba(0,0,0,0.05);
+    padding: 1rem 1.25rem;
 }
-
-/* Status badge */
-.badge-status {
-    padding: 6px 10px;
-    border-radius: 12px;
-    font-size: 0.8rem;
-    font-weight: 600;
-    text-transform: capitalize;
-}
-.badge-scheduled {
-    background-color: #1a73e8;
-    color: #fff;
-}
-.badge-completed {
-    background-color: #28a745;
-    color: #fff;
-}
-.badge-cancelled {
-    background-color: #dc3545;
-    color: #fff;
-}
-
-.badge-scheduled,
-.badge-completed,
-.badge-cancelled {
-    display: inline-block;
-    padding: 3px 8px;     /* smaller padding */
-    font-size: 12px;      /* smaller font */
-    border-radius: 8px;   /* keeps rounded look */
-    font-weight: 500;
-}
-
-.badge-scheduled {
-    background-color: #1a73e8; /* blue */
-    color: #fff;
-}
-
-.badge-completed {
-    background-color: #4caf50; /* green */
-    color: #fff;
-}
-
-.badge-cancelled {
-    background-color: #f44336; /* red */
-    color: #fff;
-}
-
 CSS;
 $this->registerCss($css);
 ?>
 
-<div class="meeting-index">
+<div class="meeting-index shadow-card">
 
-    <div class="row mb-0">
+    <div class="row mb-2">
         <div class="col">
             <h4><i class="fa fa-calendar-alt"></i>&nbsp;<?= Html::encode($this->title) ?></h4>
         </div>
         <div class="col">
             <div class="float-right">
-                <?= Html::a('<i class="fa fa-plus"></i>&nbsp;&nbsp;Create Meeting', ['create'], ['class' => 'btn btn-primary']) ?>
+                <!-- Create Meeting button -->
+                <?= Html::a('<i class="fa fa-plus"></i>&nbsp;&nbsp;Create Meeting', ['create'], [
+                    'class' => 'btn btn-primary'
+                ]) ?>
+
+                <!-- Add Participants button -->
+                <?= Html::a('<i class="fa fa-users"></i>&nbsp;&nbsp;Add Meeting Participants', ['participants/add'], [
+                    'class' => 'btn btn-primary ml-2'
+                ]) ?>
             </div>
         </div>
     </div>
 
-    <div class="table table-responsive">
+    <div class="table table-responsive mt-2">
         <?= GridView::widget([
             'dataProvider' => $dataProvider,
             'layout' => "{items}\n{pager}",
@@ -164,17 +119,13 @@ $this->registerCss($css);
                 [
                     'attribute' => 'start_time',
                     'header' => '<div class="th-flex"><i class="fas fa-clock"></i> Start Time</div>',
-                    'value' => function ($model) {
-                        return Yii::$app->formatter->asDatetime($model->start_time, 'php:Y-m-d H:i');
-                    },
+                    'value' => fn($model) => Yii::$app->formatter->asDatetime($model->start_time, 'php:Y-m-d H:i'),
                     'headerOptions' => ['style' => 'text-align:left;'],
                 ],
                 [
                     'attribute' => 'end_time',
                     'header' => '<div class="th-flex"><i class="fas fa-clock"></i> End Time</div>',
-                    'value' => function ($model) {
-                        return Yii::$app->formatter->asDatetime($model->end_time, 'php:Y-m-d H:i');
-                    },
+                    'value' => fn($model) => Yii::$app->formatter->asDatetime($model->end_time, 'php:Y-m-d H:i'),
                     'headerOptions' => ['style' => 'text-align:left;'],
                 ],
                 [
@@ -189,11 +140,11 @@ $this->registerCss($css);
                     'value' => function ($model) {
                         $status = strtolower($model->status);
                         $badgeClass = match ($status) {
-                            'scheduled' => 'badge-scheduled',
-                            'completed' => 'badge-completed',
-                            default => 'badge-cancelled',
+                            'scheduled' => 'badge bg-primary',
+                            'completed' => 'badge bg-success',
+                            default => 'badge bg-danger',
                         };
-                        return "<span class='badge-status {$badgeClass}'>" . Html::encode($model->status) . "</span>";
+                        return "<span class='{$badgeClass}'>" . Html::encode($model->status) . "</span>";
                     },
                     'headerOptions' => ['style' => 'text-align:left;'],
                 ],
@@ -201,34 +152,27 @@ $this->registerCss($css);
                     'class' => 'yii\grid\ActionColumn',
                     'template' => '{view} {update} {delete}',
                     'buttons' => [
-                        'view' => function ($url, $model) {
-                            return Html::a('<i class="fas fa-eye"></i>', ['view', 'id' => $model->id], [
-                                'title' => 'View',
-                                'class' => 'action-icon',
-                            ]);
-                        },
-                        'update' => function ($url, $model) {
-                            return Html::a('<i class="fas fa-edit"></i>', ['update', 'id' => $model->id], [
-                                'title' => 'Update',
-                                'class' => 'action-icon',
-                            ]);
-                        },
-                        'delete' => function ($url, $model) {
-                            return Html::a('<i class="fas fa-trash"></i>', ['delete', 'id' => $model->id], [
-                                'title' => 'Delete',
-                                'class' => 'action-icon',
-                                'data' => [
-                                    'confirm' => 'Are you sure you want to delete this meeting?',
-                                    'method' => 'post',
-                                ],
-                            ]);
-                        },
+                        'view' => fn($url, $model) => Html::a('<i class="fas fa-eye"></i>', ['view', 'id' => $model->id], [
+                            'title' => 'View',
+                            'class' => 'action-icon',
+                        ]),
+                        'update' => fn($url, $model) => Html::a('<i class="fas fa-edit"></i>', ['update', 'id' => $model->id], [
+                            'title' => 'Update',
+                            'class' => 'action-icon',
+                        ]),
+                        'delete' => fn($url, $model) => Html::a('<i class="fas fa-trash"></i>', ['delete', 'id' => $model->id], [
+                            'title' => 'Delete',
+                            'class' => 'action-icon',
+                            'data' => [
+                                'confirm' => 'Are you sure you want to delete this meeting?',
+                                'method' => 'post',
+                            ],
+                        ]),
                     ],
-                    'header' => '<i class="fas fa-cog"></i> Actions',
+                    'header' => '<div class="th-flex"><i class="fas fa-cog"></i> Actions</div>',
                     'headerOptions' => ['style' => 'text-align:left;'],
                 ],
             ],
         ]); ?>
     </div>
-
 </div>

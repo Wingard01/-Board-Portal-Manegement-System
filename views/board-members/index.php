@@ -1,7 +1,6 @@
 <?php
 use yii\helpers\Html;
 use yii\grid\GridView;
-use yii\helpers\Url;
 use Yii;
 
 $this->title = 'Board Members';
@@ -20,17 +19,14 @@ $css = <<<CSS
 }
 .board-member-index .fa-users {
     color: rgb(10, 12, 14);
-    font-size: 0.8rem;
-}
-.board-member-index .float-right .btn {
-    margin-top: -2px;
+    font-size: 0.9rem;
 }
 
-/* Add Member button styling */
+/* Button styling */
 .board-member-index .btn.btn-primary {
     background-color: #1a73e8 !important;
     border-color: #1a73e8 !important;
-    font-size: 0.90rem !important;
+    font-size: 0.9rem !important;
     font-weight: 600 !important;
     padding: 6px 14px !important;
     display: inline-flex;
@@ -42,37 +38,21 @@ $css = <<<CSS
     border-color: #155ab6 !important;
 }
 
-/* Table & Action Icons */
-.board-member-index .table {
-    border-radius: 8px;
-    overflow: hidden;
-}
-.board-member-index .table th {
-    background-color: #1a73e8;
-    color: #fff;
-    font-weight: 600;
-}
-.board-member-index .table-striped tbody tr:nth-of-type(odd) {
-    background-color: #f9fbfd;
-}
-.board-member-index .table-hover tbody tr:hover {
-    background-color: #eff6ff !important;
-}
-.board-member-index td {
-    padding-left: 1.35rem !important;
-    vertical-align: middle;
-}
+/* Action icons */
 .board-member-index .action-icon {
     color: #1a73e8 !important;
-    font-size: 12px !important;
-    margin: 0 2px !important;
+    font-size: 13px !important;
+    margin: 0 3px !important;
+    padding: 0 !important;
+    line-height: 1 !important;
+    display: inline-block;
     transition: color 0.2s ease;
 }
 .board-member-index .action-icon:hover {
     color: #155ab6 !important;
 }
 
-/* Align header icons properly */
+/* Table headers */
 .th-flex {
     display: flex;
     align-items: center;
@@ -83,20 +63,38 @@ th .th-flex i {
     padding: 0;
 }
 
-/* Empty table message */
+/* Table padding */
+td {
+    padding-left: 1.35rem !important;
+}
+
+/* Card wrapper */
+.shadow-card {
+    background: #fff;
+    border-radius: 0.5rem;
+    box-shadow: 0 2px 10px rgba(0,0,0,0.05);
+    padding: 1rem 1.25rem;
+}
+
+/* Empty message */
 .empty-message {
     text-align: center;
     color: #6c757d;
     padding: 1rem;
     font-size: 0.9rem;
 }
+
+.btn-primary i {
+    color: #fff;
+}
+
 CSS;
 $this->registerCss($css);
 ?>
 
-<div class="board-member-index">
+<div class="board-member-index shadow-card">
 
-    <div class="row mb-0">
+    <div class="row mb-2">
         <div class="col">
             <h4><i class="fa fa-users"></i>&nbsp;<?= Html::encode($this->title) ?></h4>
         </div>
@@ -105,34 +103,39 @@ $this->registerCss($css);
                 <?php if (Yii::$app->user->can('board-member.create')): ?>
                     <?= Html::a('<i class="fa fa-plus"></i>&nbsp;&nbsp;Add Member', ['add'], ['class' => 'btn btn-primary']) ?>
                 <?php endif; ?>
+
+                <!-- Always visible Add Board Members button -->
+                <!-- < ?= Html::a('<i class="fa fa-users" style="color:white;"></i>&nbsp;&nbsp;Add Board Members', ['board-members/add'], [
+                    'class' => 'btn btn-primary ml-2'
+                ]) ?> -->
+
             </div>
         </div>
     </div>
 
-    <div class="table table-responsive mt-0">
+    <div class="table table-responsive mt-2">
         <?= GridView::widget([
             'dataProvider' => $dataProvider,
             'layout' => "{items}\n{pager}",
-            'tableOptions' => ['class' => 'table table-striped table-hover'],
+            'tableOptions' => ['class' => 'table table-striped'],
             'columns' => [
                 ['class' => 'yii\grid\SerialColumn'],
 
                 [
                     'attribute' => 'board.name',
                     'header' => '<div class="th-flex"><i class="fas fa-chess-board"></i> Board</div>',
-                    'format' => 'raw',
                     'headerOptions' => ['style' => 'text-align:left;'],
                     'value' => function ($model) {
-                        return $model->board ? Html::encode($model->board->name) : 'N/A';
-                    },
+                return $model->board ? Html::encode($model->board->name) : 'N/A';
+            },
                 ],
                 [
                     'attribute' => 'user.username',
-                    'header' => '<div class="th-flex"><i class="fas fa-user"></i> User</div>',
+                    'header' => '<div class="th-flex"><i class="fas fa-user"></i> Member</div>',
                     'headerOptions' => ['style' => 'text-align:left;'],
                     'value' => function ($model) {
-                        return $model->user ? Html::encode($model->user->username) : 'N/A';
-                    },
+                return $model->user ? Html::encode($model->user->username) : 'N/A';
+            },
                 ],
                 [
                     'attribute' => 'role',
@@ -150,27 +153,27 @@ $this->registerCss($css);
                     'template' => '{update} {delete}',
                     'buttons' => [
                         'update' => function ($url, $model) {
-                            if (Yii::$app->user->can('board-member.update')) {
-                                return Html::a('<i class="fas fa-edit"></i>', ['edit', 'id' => $model->id], [
-                                    'title' => 'Edit',
-                                    'class' => 'action-icon',
-                                ]);
-                            }
-                            return '';
-                        },
+                    if (Yii::$app->user->can('board-member.update')) {
+                        return Html::a('<i class="fas fa-edit"></i>', ['edit', 'id' => $model->id], [
+                            'title' => 'Edit',
+                            'class' => 'action-icon',
+                        ]);
+                    }
+                    return '';
+                },
                         'delete' => function ($url, $model) {
-                            if (Yii::$app->user->can('board-member.delete')) {
-                                return Html::a('<i class="fas fa-trash"></i>', ['delete', 'id' => $model->id], [
-                                    'title' => 'Delete',
-                                    'class' => 'action-icon',
-                                    'data' => [
-                                        'confirm' => 'Are you sure you want to delete this member?',
-                                        'method' => 'post',
-                                    ],
-                                ]);
-                            }
-                            return '';
-                        },
+                    if (Yii::$app->user->can('board-member.delete')) {
+                        return Html::a('<i class="fas fa-trash"></i>', ['delete', 'id' => $model->id], [
+                            'title' => 'Delete',
+                            'class' => 'action-icon',
+                            'data' => [
+                                'confirm' => 'Are you sure you want to remove this member?',
+                                'method' => 'post',
+                            ],
+                        ]);
+                    }
+                    return '';
+                },
                     ],
                     'header' => '<div class="th-flex"><i class="fas fa-cog"></i> Actions</div>',
                     'headerOptions' => ['style' => 'text-align:left;'],

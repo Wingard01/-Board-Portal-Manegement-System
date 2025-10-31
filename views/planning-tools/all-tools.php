@@ -1,154 +1,175 @@
 <?php
 use yii\helpers\Html;
 use yii\grid\GridView;
-
-/* @var $this yii\web\View */
-/* @var $dataProvider yii\data\ActiveDataProvider */
+use yii\helpers\StringHelper;
 
 $this->title = 'All Planning Tools';
 $this->params['breadcrumbs'][] = $this->title;
+
+$css = <<<CSS
+.planning-tools-index h4 {
+    font-size: 0.95rem;
+    font-weight: 600;
+    color: rgb(10, 12, 14);
+    margin: 0;
+    padding-top: 5px;
+    display: flex;
+    align-items: center;
+    gap: 6px;
+}
+.planning-tools-index .mdi-tools {
+    color: rgb(10, 12, 14);
+    font-size: 0.8rem;
+}
+
+/* Add button styling */
+.planning-tools-index .btn.btn-primary {
+    background-color: #1a73e8 !important;
+    border-color: #1a73e8 !important;
+    font-size: 0.90rem !important;
+    font-weight: 600 !important;
+    padding: 6px 14px !important;
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+}
+.planning-tools-index .btn.btn-primary:hover {
+    background-color: #155ab6 !important;
+    border-color: #155ab6 !important;
+}
+
+/* White icon inside button */
+.planning-tools-index .btn.btn-primary i {
+    color: #fff !important;
+}
+
+/* Action icons */
+.planning-tools-index .action-icon {
+    color: #1a73e8 !important;
+    font-size: 13px !important;
+    margin: 0 2px !important;
+    padding: 0 !important;
+    line-height: 1 !important;
+    display: inline-block;
+    transition: color 0.2s ease;
+}
+.planning-tools-index .action-icon:hover {
+    color: #155ab6 !important;
+}
+
+/* Header alignment */
+.th-flex {
+    display: flex;
+    align-items: center;
+    gap: 4px;
+}
+th .th-flex i {
+    margin: 0;
+    padding: 0;
+}
+
+/* Table text */
+td {
+    padding-left: 1.35rem !important;
+    color: rgb(33, 37, 41);
+}
+
+/* Shadow card */
+.shadow-card {
+    background: #fff;
+    border-radius: 0.5rem;
+    box-shadow: 0 2px 10px rgba(0,0,0,0.05);
+    padding: 1rem 1.25rem;
+}
+CSS;
+
+$this->registerCss($css);
 ?>
 
-<div class="container-fluid py-4">
-    <div class="d-flex justify-content-between align-items-center mb-4">
-        <div>
-            <h4 class="fw-bold text-primary mb-1"><i class="mdi mdi-tools me-2"></i>All Planning Tools</h4>
-            <p class="text-muted mb-0">Manage planning tools across all companies</p>
+<div class="planning-tools-index shadow-card">
+
+    <div class="row mb-0">
+        <div class="col">
+            <h4><i class="mdi mdi-tools"></i>&nbsp;<?= Html::encode($this->title) ?></h4>
         </div>
-        <?= Html::a('<i class="mdi mdi-plus me-2"></i> Add Planning Tool', ['add-tool'], ['class' => 'btn btn-primary']) ?>
+        <div class="col">
+            <div class="float-right">
+                <?= Html::a('<i class="mdi mdi-plus"></i>&nbsp;&nbsp;Add Planning Tool', ['add-tool'], ['class' => 'btn btn-primary']) ?>
+            </div>
+        </div>
     </div>
 
-    <div class="card shadow-sm border-0 rounded-3">
-        <div class="card-body p-0">
-            <?= GridView::widget([
-                'dataProvider' => $dataProvider,
-                'tableOptions' => ['class' => 'table table-hover table-striped mb-0'],
-                'layout' => "{items}\n<div class='p-3'>{pager}{summary}</div>",
-                'columns' => [
-                    ['class' => 'yii\grid\SerialColumn', 'header' => '#'],
-                    
-                    [
-                        'attribute' => 'title',
-                        'headerOptions' => ['class' => 'fw-bold'],
-                        'contentOptions' => ['class' => 'fw-semibold'],
-                    ],
-                    
-                    [
-                        'attribute' => 'description',
-                        'value' => function($model) {
-                            return $model->description ? \yii\helpers\StringHelper::truncateWords($model->description, 8) : '-';
-                        },
-                        'headerOptions' => ['class' => 'fw-bold'],
-                    ],
-                    
-                    [
-                        'attribute' => 'company_id',
-                        'label' => 'Company',
-                        'value' => function($model) {
-                            return $model->company ? Html::encode($model->company->name) : '-';
-                        },
-                        'headerOptions' => ['class' => 'fw-bold'],
-                    ],
-                    
-                    // [
-                    //     'attribute' => 'department_id',
-                    //     'label' => 'Department',
-                    //     'value' => function($model) {
-                    //         return $model->department ? Html::encode($model->department->name) : '-';
-                    //     },
-                    //     'headerOptions' => ['class' => 'fw-bold'],
-                    // ],
-                    
-                    [
-                        'attribute' => 'board_member_id',
-                        'label' => 'Board Member',
-                        'value' => function($model) {
-                            if ($model->boardMember && $model->boardMember->user) {
-                                return Html::encode($model->boardMember->user->username);
-                            }
-                            return '-';
-                        },
-                        'headerOptions' => ['class' => 'fw-bold'],
-                    ],
-                    
-                    [
-                        'attribute' => 'start_date',
-                        'format' => ['date', 'php:M j, Y'],
-                        'headerOptions' => ['class' => 'fw-bold'],
-                        'contentOptions' => ['class' => 'text-nowrap'],
-                    ],
-                    
-                    [
-                        'attribute' => 'end_date',
-                        'format' => ['date', 'php:M j, Y'],
-                        'headerOptions' => ['class' => 'fw-bold'],
-                        'contentOptions' => ['class' => 'text-nowrap'],
-                    ],
-                    
-                    [
-                        'attribute' => 'status',
-                        'headerOptions' => ['class' => 'fw-bold'],
-                        'contentOptions' => function($model) {
-                            $class = 'fw-bold ';
-                            switch($model->status) {
-                                case 'Completed': $class .= 'text-success'; break;
-                                case 'In Progress': $class .= 'text-warning'; break;
-                                case 'Pending': $class .= 'text-secondary'; break;
-                                default: $class .= 'text-muted';
-                            }
-                            return ['class' => $class];
-                        },
-                        'value' => function($model) {
-                            return Html::tag('span', $model->status, [
-                                'class' => 'badge ' . ($model->status == 'Completed' ? 'bg-success' : 
-                                          ($model->status == 'In Progress' ? 'bg-warning' : 'bg-secondary'))
-                            ]);
-                        },
-                        'format' => 'raw',
-                    ],
-                    
-                    // [
-                    //     'attribute' => 'created_by',
-                    //     'label' => 'Created By',
-                    //     'value' => function($model) {
-                    //         return $model->createdBy ? $model->createdBy->username : '-';
-                    //     },
-                    //     'headerOptions' => ['class' => 'fw-bold'],
-                    // ],
-                    
-                    [
-                        'class' => 'yii\grid\ActionColumn',
-                        'template' => '{view} {update} {delete}',
-                        'header' => 'Actions',
-                        'headerOptions' => ['class' => 'fw-bold text-center', 'style' => 'width: 140px;'],
-                        'contentOptions' => ['class' => 'text-center'],
-                        'buttons' => [
-                            'view' => function($url, $model) {
-                                return Html::a('<i class="mdi mdi-eye"></i>', $url, [
-                                    'class' => 'btn btn-sm btn-info',
-                                    'title' => 'View Details'
-                                ]);
-                            },
-                            'update' => function($url, $model) {
-                                return Html::a('<i class="mdi mdi-pencil"></i>', $url, [
-                                    'class' => 'btn btn-sm btn-warning',
-                                    'title' => 'Update Tool'
-                                ]);
-                            },
-                            'delete' => function($url, $model) {
-                                return Html::a('<i class="mdi mdi-delete"></i>', $url, [
-                                    'class' => 'btn btn-sm btn-danger',
-                                    'title' => 'Delete Tool',
-                                    'data' => [
-                                        'confirm' => 'Are you sure you want to delete this planning tool?',
-                                        'method' => 'post',
-                                    ],
-                                ]);
-                            },
-                        ],
+    <div class="table table-responsive mt-2">
+        <?= GridView::widget([
+            'dataProvider' => $dataProvider,
+            'layout' => "{items}\n{pager}",
+            'tableOptions' => ['class' => 'table table-striped align-middle'],
+            'columns' => [
+                ['class' => 'yii\grid\SerialColumn'],
+
+                [
+                    'attribute' => 'title',
+                    'header' => '<div class="th-flex"><i class="mdi mdi-file-document-outline"></i> Title</div>',
+                    'headerOptions' => ['style' => 'text-align:left;'],
+                    'contentOptions' => ['class' => 'fw-semibold'],
+                ],
+                [
+                    'attribute' => 'description',
+                    'header' => '<div class="th-flex"><i class="mdi mdi-text-box-outline"></i> Description</div>',
+                    'headerOptions' => ['style' => 'text-align:left;'],
+                    'value' => fn($model) => $model->description ? StringHelper::truncateWords($model->description, 8) : '-',
+                ],
+                [
+                    'attribute' => 'company_id',
+                    'header' => '<div class="th-flex"><i class="mdi mdi-domain"></i> Company</div>',
+                    'headerOptions' => ['style' => 'text-align:left;'],
+                    'value' => fn($model) => $model->company ? Html::encode($model->company->name) : '-',
+                ],
+                [
+                    'attribute' => 'board_member_id',
+                    'header' => '<div class="th-flex"><i class="mdi mdi-account-group-outline"></i> Board Member</div>',
+                    'headerOptions' => ['style' => 'text-align:left;'],
+                    'value' => function($model) {
+                        if ($model->boardMember && $model->boardMember->user) {
+                            return Html::encode($model->boardMember->user->username);
+                        }
+                        return '-';
+                    },
+                ],
+                [
+                    'attribute' => 'start_date',
+                    'header' => '<div class="th-flex"><i class="mdi mdi-calendar-start"></i> Start Date</div>',
+                    'format' => ['date', 'php:M j, Y'],
+                    'headerOptions' => ['style' => 'text-align:left;'],
+                    'contentOptions' => ['class' => 'text-nowrap'],
+                ],
+                [
+                    'attribute' => 'end_date',
+                    'header' => '<div class="th-flex"><i class="mdi mdi-calendar-end"></i> End Date</div>',
+                    'format' => ['date', 'php:M j, Y'],
+                    'headerOptions' => ['style' => 'text-align:left;'],
+                    'contentOptions' => ['class' => 'text-nowrap'],
+                ],
+                [
+                    'class' => 'yii\grid\ActionColumn',
+                    'template' => '{view} {update} {delete}',
+                    'header' => '<div class="th-flex"><i class="mdi mdi-cog-outline"></i> Actions</div>',
+                    'headerOptions' => ['style' => 'text-align:left;width:130px;'],
+                    'contentOptions' => ['class' => 'text-center'],
+                    'buttons' => [
+                        'view' => fn($url,$model) => Html::a('<i class="mdi mdi-eye"></i>', $url, [
+                            'class'=>'action-icon','title'=>'View Details'
+                        ]),
+                        'update' => fn($url,$model) => Html::a('<i class="mdi mdi-pencil"></i>', $url, [
+                            'class'=>'action-icon','title'=>'Edit'
+                        ]),
+                        'delete' => fn($url,$model) => Html::a('<i class="mdi mdi-delete"></i>', $url, [
+                            'class'=>'action-icon','title'=>'Delete',
+                            'data'=>['confirm'=>'Are you sure you want to delete this planning tool?','method'=>'post']
+                        ]),
                     ],
                 ],
-            ]); ?>
-        </div>
+            ],
+        ]); ?>
     </div>
 </div>

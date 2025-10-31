@@ -1,9 +1,7 @@
 <?php
 use yii\helpers\Html;
 use yii\grid\GridView;
-
-/* @var $this yii\web\View */
-/* @var $dataProvider yii\data\ActiveDataProvider */
+use Yii;
 
 $this->title = 'All Users';
 $this->params['breadcrumbs'][] = $this->title;
@@ -19,18 +17,22 @@ $css = <<<CSS
     align-items: center;
     gap: 6px;
 }
+
 .users-index .fa-user {
     color: rgb(10, 12, 14);
-    font-size: 0.8rem;
-}
-.users-index .float-right .btn {
-    margin-top: -2px;
+    font-size: 0.9rem;
 }
 
-/* Add button color */
+/* Buttons */
 .users-index .btn.btn-primary {
     background-color: #1a73e8 !important;
     border-color: #1a73e8 !important;
+    font-size: 0.9rem !important;
+    font-weight: 600 !important;
+    padding: 6px 14px !important;
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
 }
 .users-index .btn.btn-primary:hover {
     background-color: #155ab6 !important;
@@ -39,35 +41,24 @@ $css = <<<CSS
 
 /* Action icons */
 .users-index .action-icon {
-    color: #1a73e8;
-    font-size: 1.1rem;
-    padding: 0 6px;
-    text-decoration: none;
-    transition: color 0.2s ease;
-}
-.users-index .action-icon:hover {
-    color: #0c47a1;
-}
-
-/* Compact action icons */
-.action-icon {
     color: #1a73e8 !important;
-    font-size: 12px !important;
-    margin: 0 2px !important;
+    font-size: 13px !important;
+    margin: 0 3px !important;
     padding: 0 !important;
     line-height: 1 !important;
     display: inline-block;
+    transition: color 0.2s ease;
 }
-.action-icon:hover {
+.users-index .action-icon:hover {
     color: #155ab6 !important;
 }
 
+/* Table headers */
 .th-flex {
     display: flex;
     align-items: center;
     gap: 4px;
 }
-
 th .th-flex i {
     margin: 0;
     padding: 0;
@@ -77,34 +68,32 @@ td {
     padding-left: 1.35rem !important;
 }
 
-/* Add User button style */
-.users-index .btn.btn-primary {
-    font-size: 0.90rem !important;
-    font-weight: 600 !important;
-    padding: 6px 14px !important;
-    display: inline-flex;
-    align-items: center;
-    gap: 6px;
+/* Card wrapper */
+.shadow-card {
+    background: #fff;
+    border-radius: 0.5rem;
+    box-shadow: 0 2px 10px rgba(0,0,0,0.05);
+    padding: 1rem 1.25rem;
 }
 CSS;
 
 $this->registerCss($css);
 ?>
 
-<div class="users-index">
+<div class="users-index shadow-card">
 
-    <div class="row mb-0">
+    <div class="row mb-2">
         <div class="col">
             <h4><i class="fa fa-user"></i>&nbsp;<?= Html::encode($this->title) ?></h4>
         </div>
         <div class="col">
             <div class="float-right">
-                <?= Html::a('<i class="fa fa-plus"></i>&nbsp;&nbsp;Add User', ['add-user'], ['class' => 'aclink btn btn-primary']) ?>
+                <?= Html::a('<i class="fa fa-plus"></i>&nbsp;&nbsp;Add User', ['add-user'], ['class' => 'btn btn-primary']) ?>
             </div>
         </div>
     </div>
 
-    <div class="table table-responsive mt-3">
+    <div class="table table-responsive mt-2">
         <?= GridView::widget([
             'dataProvider' => $dataProvider,
             'layout' => "{items}\n{pager}",
@@ -114,75 +103,57 @@ $this->registerCss($css);
 
                 [
                     'attribute' => 'username',
-                    'header' => '<i class="fas fa-user"></i> Username',
+                    'header' => '<div class="th-flex"><i class="fas fa-user"></i> Username</div>',
                     'headerOptions' => ['style' => 'text-align:left;'],
                 ],
                 [
                     'attribute' => 'email',
-                    'header' => '<i class="fas fa-envelope"></i> Email',
+                    'header' => '<div class="th-flex"><i class="fas fa-envelope"></i> Email</div>',
                     'format' => 'raw',
-                    'value' => function($model) {
-                        return $model->email ? Html::encode($model->email) : '<span class="text-muted">N/A</span>';
-                    },
+                    'value' => fn($model) => $model->email ? Html::encode($model->email) : '<span class="text-muted">N/A</span>',
                     'headerOptions' => ['style' => 'text-align:left;'],
                 ],
                 [
                     'attribute' => 'company_id',
-                    'header' => '<i class="fas fa-building"></i> Company',
-                    'value' => function($model) {
-                        return $model->company ? Html::encode($model->company->name) : '-';
-                    },
+                    'header' => '<div class="th-flex"><i class="fas fa-building"></i> Company</div>',
+                    'value' => fn($model) => $model->company ? Html::encode($model->company->name) : '-',
                     'headerOptions' => ['style' => 'text-align:left;'],
                 ],
                 [
-                    'label' => '<i class="fas fa-user-shield"></i> Role',
+                    'attribute' => 'role_name',
+                    'label' => '<div class="th-flex"><i class="fas fa-user-shield"></i> Role</div>',
                     'format' => 'raw',
-                    'value' => function ($model) {
-                        $roles = Yii::$app->authManager->getRolesByUser($model->id);
-                        return !empty($roles) ? implode(', ', array_keys($roles)) : 'Not assigned';
-                    },
-                    'headerOptions' => ['style' => 'text-align:left;'],
+                    'encodeLabel' => false,
                 ],
                 [
                     'attribute' => 'created_at',
-                    'label' => '<i class="fas fa-calendar-alt"></i> Created',
+                    'label' => '<div class="th-flex"><i class="fas fa-calendar-alt"></i> Created</div>',
                     'format' => ['datetime', 'php:Y-m-d H:i:s'],
-                    'headerOptions' => ['style' => 'text-align:left;'],
+                    'encodeLabel' => false,
                 ],
                 [
                     'class' => 'yii\grid\ActionColumn',
-                    'template' => '{view} {update} {delete} {assign-role}',
-                    'header' => '<i class="fas fa-cog"></i> Actions',
+                    'template' => '{view} {update} {delete}',
+                    'header' => '<div class="th-flex"><i class="fas fa-cog"></i> Actions</div>',
                     'headerOptions' => ['style' => 'text-align:left;'],
+                    'contentOptions' => ['class' => 'text-center'],
                     'buttons' => [
-                        'view' => function($url, $model) {
-                            return Html::a('<i class="fas fa-eye"></i>', ['view', 'id' => $model->id], [
-                                'title' => 'View',
-                                'class' => 'action-icon',
-                            ]);
-                        },
-                        'update' => function($url, $model) {
-                            return Html::a('<i class="fas fa-edit"></i>', ['update', 'id' => $model->id], [
-                                'title' => 'Update',
-                                'class' => 'action-icon',
-                            ]);
-                        },
-                        'delete' => function($url, $model) {
-                            return Html::a('<i class="fas fa-trash"></i>', ['delete', 'id' => $model->id], [
-                                'title' => 'Delete',
-                                'class' => 'action-icon',
-                                'data' => [
-                                    'confirm' => 'Are you sure you want to delete this user?',
-                                    'method' => 'post',
-                                ],
-                            ]);
-                        },
-                        'assign-role' => function($url, $model) {
-                            return Html::a('<i class="fas fa-user-cog"></i>', ['assign-role', 'id' => $model->id], [
-                                'title' => 'Assign Role',
-                                'class' => 'action-icon',
-                            ]);
-                        },
+                        'view' => fn($url, $model) => Html::a('<i class="fas fa-eye"></i>', ['view', 'id' => $model->id], [
+                            'title' => 'View',
+                            'class' => 'action-icon',
+                        ]),
+                        'update' => fn($url, $model) => Html::a('<i class="fas fa-edit"></i>', ['update', 'id' => $model->id], [
+                            'title' => 'Edit',
+                            'class' => 'action-icon',
+                        ]),
+                        'delete' => fn($url, $model) => Html::a('<i class="fas fa-trash"></i>', ['delete', 'id' => $model->id], [
+                            'title' => 'Delete',
+                            'class' => 'action-icon',
+                            'data' => [
+                                'confirm' => 'Are you sure you want to delete this user?',
+                                'method' => 'post',
+                            ],
+                        ]),
                     ],
                 ],
             ],

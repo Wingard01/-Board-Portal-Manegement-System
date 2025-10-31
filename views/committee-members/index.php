@@ -1,7 +1,6 @@
 <?php
 use yii\helpers\Html;
 use yii\grid\GridView;
-use yii\helpers\Url;
 
 $this->title = 'Committee Members';
 $this->params['breadcrumbs'][] = $this->title;
@@ -19,17 +18,22 @@ $css = <<<CSS
 }
 .committee-members-index .fa-user-friends {
     color: rgb(10, 12, 14);
-    font-size: 0.8rem;
-}
-.committee-members-index .float-right .btn {
-    margin-top: -2px;
+    font-size: 0.9rem;
 }
 
-/* Add button color and consistency */
+/* Card wrapper */
+.shadow-card {
+    background: #fff;
+    border-radius: 0.5rem;
+    box-shadow: 0 2px 10px rgba(0,0,0,0.05);
+    padding: 1rem 1.25rem;
+}
+
+/* Buttons */
 .committee-members-index .btn.btn-primary {
     background-color: #1a73e8 !important;
     border-color: #1a73e8 !important;
-    font-size: 0.90rem !important;
+    font-size: 0.9rem !important;
     font-weight: 600 !important;
     padding: 6px 14px !important;
     display: inline-flex;
@@ -41,11 +45,16 @@ $css = <<<CSS
     border-color: #155ab6 !important;
 }
 
-/* Action icons same as company page */
+/* Make add button icon white */
+.committee-members-index .btn.btn-primary i {
+    color: #fff !important;
+}
+
+/* Action icons */
 .committee-members-index .action-icon {
     color: #1a73e8 !important;
-    font-size: 12px !important;
-    margin: 0 2px !important;
+    font-size: 13px !important;
+    margin: 0 3px !important;
     padding: 0 !important;
     line-height: 1 !important;
     display: inline-block;
@@ -55,19 +64,20 @@ $css = <<<CSS
     color: #155ab6 !important;
 }
 
-/* Table styling */
+/* Table */
 .committee-members-index .table thead {
-    background-color: #1a73e8;
-    color: #fff;
+    background-color: #f1f5fb;
+    color: #333;
+    font-weight: 600;
 }
 .committee-members-index .table-striped tbody tr:nth-of-type(odd) {
-    background-color: #f7f9fc;
+    background-color: #f9fbff;
 }
 .committee-members-index .table-hover tbody tr:hover {
     background-color: #eff6ff;
 }
 
-/* Align header icons and text */
+/* Header icons alignment */
 .th-flex {
     display: flex;
     align-items: center;
@@ -81,19 +91,18 @@ td {
     padding-left: 1.35rem !important;
 }
 CSS;
-
 $this->registerCss($css);
 ?>
 
-<div class="committee-members-index">
+<div class="committee-members-index shadow-card">
 
-    <div class="row mb-0">
+    <div class="row mb-2">
         <div class="col">
             <h4><i class="fa fa-user-friends"></i>&nbsp;<?= Html::encode($this->title) ?></h4>
         </div>
         <div class="col">
             <div class="float-right">
-                <?= Html::a('<i class="fa fa-plus"></i>&nbsp;&nbsp;Add Member', ['committee-members/add'], ['class' => 'aclink btn btn-primary']) ?>
+                <?= Html::a('<i class="fa fa-plus"></i>&nbsp;&nbsp;Add Member', ['committee-members/add'], ['class' => 'btn btn-primary']) ?>
             </div>
         </div>
     </div>
@@ -102,7 +111,7 @@ $this->registerCss($css);
         <?= GridView::widget([
             'dataProvider' => $dataProvider,
             'layout' => "{items}\n{pager}",
-            'tableOptions' => ['class' => 'table table-striped table-hover'],
+            'tableOptions' => ['class' => 'table table-striped table-hover align-middle'],
             'columns' => [
                 ['class' => 'yii\grid\SerialColumn'],
 
@@ -156,5 +165,4 @@ $this->registerCss($css);
             ],
         ]); ?>
     </div>
-
 </div>

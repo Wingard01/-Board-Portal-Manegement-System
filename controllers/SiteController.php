@@ -1,91 +1,277 @@
 <?php
-// controllers/SiteController.php
+
 namespace app\controllers;
 
-use app\models\Company;
 use Yii;
 use yii\web\Controller;
+use yii\web\Response;
+use yii\web\BadRequestHttpException;
+use yii\filters\AccessControl;
+use yii\filters\VerbFilter;
+use yii\widgets\ActiveForm;
+
+// Models
+use app\models\LoginForm;
+use app\models\ContactForm;
+use app\models\User;
+use app\models\PasswordResetRequestForm;
+use app\models\ResetPasswordForm;
+use app\models\ActionItems;
+use app\models\Boards;
+use app\models\Departments;
+use app\models\Company;
 use app\models\Meetings;
 use app\models\Documents;
-use app\models\ActionItems;
 use app\models\Resolutions;
-use app\models\LoginForm;  
 
 class SiteController extends Controller
 {
-  public function actionIndex()
-{
-    $model = new LoginForm();
-
-    if ($model->load(Yii::$app->request->post()) && $model->login()) {
-        return $this->goHome(); // or redirect to dashboard
+    /* ---------------------------
+     * 1. Access & Verb Behaviors
+     * --------------------------- */
+    public function behaviors()
+    {
+        return [
+            'access' => [
+                'class' => AccessControl::class,
+                'only' => ['logout', 'dashboard'],
+                'rules' => [
+                    [
+                        'actions' => ['logout', 'dashboard'],
+                        'allow' => true,
+                        'roles' => ['@'], // only logged-in users
+                    ],
+                ],
+                'denyCallback' => fn() => $this->redirect(['site/index']),
+            ],
+            'verbs' => [
+                'class' => VerbFilter::class,
+                'actions' => ['logout' => ['post']],
+            ],
+        ];
     }
 
-    return $this->render('index', [
-        'model' => $model,
+    /* ---------------------------
+     * 2. Built-in Actions
+     * --------------------------- */
+    public function actions()
+    {
+        return [
+            'error' => ['class' => 'yii\web\ErrorAction'],
+            'captcha' => [
+                'class' => 'yii\captcha\CaptchaAction',
+                'fixedVerifyCode' => YII_ENV_TEST ? 'testme' : null,
+            ],
+        ];
+    }
+
+    /* ---------------------------
+     * 3. Login Page (Index)
+     * --------------------------- */
+    public function actionIndex()
+    {
+        $this->layout = 'mainlog';
+        $model = new LoginForm();
+
+        // Already logged in → redirect appropriately
+        if (!Yii::$app->user->isGuest) {
+            $user = Yii::$app->user->identity;
+            return Yii::$app->user->can('superadmin')
+                ? $this->redirect(['site/dashboard'])
+                : $this->redirect(['company/dashboard', 'id' => $user->company_id]);
+        }
+
+        // Handle form submission
+        if ($model->load(Yii::$app->request->post()) && $model->login()) {
+            $user = Yii::$app->user->identity;
+
+            // Store company in session
+            if ($user->company_id) {
+                Yii::$app->session->set('company_id', $user->company_id);
+            }
+
+            // Redirect based on role
+            return Yii::$app->user->can('superadmin')
+                ? $this->redirect(['site/dashboard'])
+                : $this->redirect(['company/dashboard', 'id' => $user->company_id]);
+        }
+
+        $model->password = ''; // security
+        return $this->render('index', ['model' => $model]);
+    }
+
+    /* ---------------------------
+     * 4. Dashboard (Main after login)
+     * --------------------------- */
+   /* ---------------------------
+ * 4. Dashboard
+ * --------------------------- */
+public function actionDashboard()
+{
+    $user = Yii::$app->user->identity;
+    $companyId = Yii::$app->session->get('company_id') ?? $user->company_id;
+
+    // Data fetching based on role
+    if ($user->isGroupCeo()) {
+        $boards = $companyId
+            ? Boards::find()->where(['company_id' => $companyId])->all()
+            : Boards::find()->all();
+
+        $departments = $companyId
+            ? Departments::find()->where(['company_id' => $companyId])->all()
+            : Departments::find()->all();
+
+        $actionItems = $companyId
+            ? ActionItems::find()->where(['company_id' => $companyId])->all()
+            : ActionItems::find()->all();
+    } else {
+        $boards = Boards::find()->where(['company_id' => $companyId])->all();
+        $departments = Departments::find()->where(['company_id' => $companyId])->all();
+        $actionItems = ActionItems::find()->where(['company_id' => $companyId])->all();
+    }
+
+    // Meeting statistics
+    $meetingStats = [
+        'total' => Meetings::find()->count(),
+        'monthly' => Meetings::find()
+            ->where(['>=', 'start_time', date('Y-m-01')])
+            ->count(),
+    ];
+
+    // Resolution statistics
+    $resolutionStats = [
+        'pending' => Resolutions::find()->where(['status' => 'pending'])->count(),
+        'approved' => Resolutions::find()->where(['status' => 'approved'])->count(),
+        'rejected' => Resolutions::find()->where(['status' => 'rejected'])->count(),
+        'urgent' => Resolutions::find()->where(['priority' => 'HIGH'])->count() ?? 0, // Safe urgent key
+    ];
+
+    // Task statistics
+    $taskStats = [
+        'active' => ActionItems::find()->where(['status' => 'pending'])->count(),
+        'completion_rate' => $this->calculateCompletionRate(),
+    ];
+
+    return $this->render('dashboard', [
+        'boards' => $boards,
+        'departments' => $departments,
+        'actionItems' => $actionItems,
+        'meetingStats' => $meetingStats,
+        'resolutionStats' => $resolutionStats,
+        'taskStats' => $taskStats,
+        'companyId' => $companyId,
+        'userRole' => $user->role_name,
     ]);
 }
-    public function actionDashboard()
-    {
-        $user = Yii::$app->user->identity;
-        
-        // Fetch real data from database
-        $upcomingMeetings = Meetings::find()
-            ->where(['>=', 'start_time', date('Y-m-d H:i:s')])
-            ->andWhere(['status' => 'scheduled'])
-            ->orderBy(['start_time' => SORT_ASC])
-            ->limit(4)
-            ->all();
 
-        $pendingActions = ActionItems::find()
-            ->where(['status' => 'pending'])
-            ->orderBy(['due_date' => SORT_ASC])
-            ->limit(4)
-            ->all();
+/* ---------------------------
+ * 5. Logout
+ * --------------------------- */
+public function actionLogout()
+{
+    Yii::$app->user->logout();
+    Yii::$app->session->destroy();
+    return $this->redirect(['site/index']);
+}
 
-        $recentDocuments = Documents::find()
-            ->with(['meeting'])
-            ->orderBy(['created_at' => SORT_DESC])
-            ->limit(4)
-            ->all();
-
-        // Calculate stats
-        $meetingStats = [
-            'total' => Meetings::find()->count(),
-            'monthly' => Meetings::find()
-                ->where(['>=', 'start_time', date('Y-m-01')])
-                ->count()
-        ];
-
-        // FIXED: Remove priority reference since column doesn't exist
-        $resolutionStats = [
-            'pending' => Resolutions::find()->where(['status' => 'pending'])->count(),
-            'urgent' => 0, // Set to 0 or remove this stat since we don't have priority
-            'approved' => Resolutions::find()->where(['status' => 'approved'])->count(),
-            'rejected' => Resolutions::find()->where(['status' => 'rejected'])->count(),
-        ];
-
-        $taskStats = [
-            'active' => ActionItems::find()->where(['status' => 'pending'])->count(),
-            'completion_rate' => $this->calculateCompletionRate(),
-        ];
-
-        return $this->render('dashboard', [
-            'upcomingMeetings' => $upcomingMeetings,
-            'pendingActions' => $pendingActions,
-            'recentDocuments' => $recentDocuments,
-            'meetingStats' => $meetingStats,
-            'resolutionStats' => $resolutionStats,
-            'taskStats' => $taskStats,
-            'meetings' => $upcomingMeetings, // For calendar widget
-        ]);
+/* ---------------------------
+ * 6. Company Selection
+ * --------------------------- */
+public function actionSelectCompany()
+{
+    if (Yii::$app->user->isGuest) {
+        return $this->redirect(['site/index']);
     }
 
-    private function calculateCompletionRate()
+    $user = Yii::$app->user->identity;
+
+    if ($user->company_id) {
+        Yii::$app->session->set('company_id', $user->company_id);
+        return $this->redirect(['company/dashboard', 'id' => $user->company_id]);
+    }
+
+    Yii::$app->session->setFlash('error', 'No company assigned to your account.');
+    return $this->redirect(['site/index']);
+}
+
+
+    /* ---------------------------
+     * 7. Contact & About
+     * --------------------------- */
+    public function actionContact()
     {
-        $totalTasks = ActionItems::find()->count();
-        $completedTasks = ActionItems::find()->where(['status' => 'completed'])->count();
-        
-        return $totalTasks > 0 ? round(($completedTasks / $totalTasks) * 100) : 0;
+        $model = new ContactForm();
+
+        if ($model->load(Yii::$app->request->post()) && $model->contact(Yii::$app->params['adminEmail'])) {
+            Yii::$app->session->setFlash('contactFormSubmitted');
+            return $this->refresh();
+        }
+
+        return $this->render('contact', ['model' => $model]);
+    }
+
+    public function actionAbout()
+    {
+        return $this->render('about');
+    }
+
+    /* ---------------------------
+     * 8. Password Reset Flow
+     * --------------------------- */
+    public function actionRequestPasswordReset()
+    {
+        $this->layout = 'mainlog';
+        $model = new PasswordResetRequestForm();
+
+        if (Yii::$app->request->isAjax && $model->load(Yii::$app->request->post())) {
+            Yii::$app->response->format = Response::FORMAT_JSON;
+            return ActiveForm::validate($model);
+        }
+
+        if ($model->load(Yii::$app->request->post()) && $model->validate()) {
+            if ($model->sendEmail()) {
+                Yii::$app->session->setFlash('success', 'Check your email for reset instructions.');
+                return $this->redirect(['site/reset-password']);
+            }
+            Yii::$app->session->setFlash('error', 'Unable to send reset email.');
+        }
+
+        return $this->render('requestPasswordResetToken', ['model' => $model]);
+    }
+
+    public function actionResetPassword($token = null)
+    {
+        $this->layout = 'mainlog';
+
+        try {
+            $model = new ResetPasswordForm($token);
+        } catch (\InvalidArgumentException $e) {
+            Yii::$app->session->setFlash('error', $e->getMessage());
+            return $this->redirect(['site/request-password-reset']);
+        }
+
+        if ($model->load(Yii::$app->request->post()) && $model->validate() && $model->resetPassword()) {
+            Yii::$app->session->setFlash('success', 'Password successfully reset. You can now login.');
+            return $this->redirect(['site/login']);
+        }
+
+        return $this->render('resetPassword', ['model' => $model]);
+    }
+
+    /* ---------------------------
+     * 9. Utility Functions
+     * --------------------------- */
+    private function calculateCompletionRate(): int
+    {
+        $total = ActionItems::find()->count();
+        $done = ActionItems::find()->where(['status' => 'completed'])->count();
+        return $total > 0 ? round(($done / $total) * 100) : 0;
+    }
+
+    public function actionCheckSuperAdmin($username)
+    {
+        Yii::$app->response->format = Response::FORMAT_JSON;
+        $user = User::findByUsername($username);
+        return ['isSuperAdmin' => $user && $user->role_id == 1];
     }
 }

@@ -44,7 +44,7 @@ class UsersController extends CompanyBaseController
     public function actionIndex()
     {
         $currentUser = Yii::$app->user->identity;
-        
+
         $query = Users::find();
 
         // SIMPLE AND DIRECT FILTERING - This should work
@@ -116,54 +116,54 @@ class UsersController extends CompanyBaseController
     /**
      * ACTION FOR COMPANY ADMINS - Create users for their company only
      */
-   public function actionCreate()
-{
-    $model = new Users();
-    $currentUser = Yii::$app->user->identity;
+    public function actionCreate()
+    {
+        $model = new Users();
+        $currentUser = Yii::$app->user->identity;
 
-    // Auto-set company for non-superadmins
-    if (!$currentUser->isSuperAdmin()) {
-        $model->company_id = $currentUser->company_id;
-    }
-
-    if ($model->load(Yii::$app->request->post())) {
-        // Security: Ensure non-superadmins can't change company
+        // Auto-set company for non-superadmins
         if (!$currentUser->isSuperAdmin()) {
             $model->company_id = $currentUser->company_id;
         }
 
-        // Handle password - it will be hashed in beforeSave()
-        if ($model->save(false)) {
-            // Assign role
-            $auth = Yii::$app->authManager;
-            if ($model->role_name) {
-                $role = $auth->getRole($model->role_name);
-                if ($role) {
-                    $auth->assign($role, $model->id);
-                }
+        if ($model->load(Yii::$app->request->post())) {
+            // Security: Ensure non-superadmins can't change company
+            if (!$currentUser->isSuperAdmin()) {
+                $model->company_id = $currentUser->company_id;
             }
 
-            Yii::$app->session->setFlash('success', 'User created successfully.');
-            return $this->redirectAfterAction();
+            // Handle password - it will be hashed in beforeSave()
+            if ($model->save(false)) {
+                // Assign role
+                $auth = Yii::$app->authManager;
+                if ($model->role_name) {
+                    $role = $auth->getRole($model->role_name);
+                    if ($role) {
+                        $auth->assign($role, $model->id);
+                    }
+                }
+
+                Yii::$app->session->setFlash('success', 'User created successfully.');
+                return $this->redirectAfterAction();
+            }
         }
+
+        // Get filtered roles
+        $roles = $this->getFilteredRoles();
+
+        // Get company name safely
+        $companyName = 'Your Company';
+        if ($currentUser->company) {
+            $companyName = $currentUser->company->name;
+        }
+
+        return $this->render('create', [
+            'model' => $model,
+            'roles' => $roles,
+            'currentUser' => $currentUser,
+            'companyName' => $companyName, // Pass company name separately
+        ]);
     }
-
-    // Get filtered roles
-    $roles = $this->getFilteredRoles();
-
-    // Get company name safely
-    $companyName = 'Your Company';
-    if ($currentUser->company) {
-        $companyName = $currentUser->company->name;
-    }
-
-    return $this->render('create', [
-        'model' => $model,
-        'roles' => $roles,
-        'currentUser' => $currentUser,
-        'companyName' => $companyName, // Pass company name separately
-    ]);
-}
     /**
      * ACTION FOR SUPER ADMINS - Add users with company selection
      */
@@ -200,35 +200,44 @@ class UsersController extends CompanyBaseController
     }
 
     public function actionUpdate($id)
-    {
-        $model = $this->findModel($id);
-        $currentUser = Yii::$app->user->identity;
+{
+    $model = $this->findModel($id); // Load user model
+    $currentUser = Yii::$app->user->identity;
 
-        // Security check: Company admins can only update users in their company
-        if (!$currentUser->isSuperAdmin() && $model->company_id != $currentUser->company_id) {
-            throw new \yii\web\ForbiddenHttpException('You can only update users in your company.');
+    // RBAC: load current role
+    $auth = Yii::$app->authManager;
+    $roles = $auth->getRoles();
+    $assignedRoles = $auth->getRolesByUser($model->id);
+
+    // Pick the first assigned role to show in dropdown
+    $model->role_name = $assignedRoles ? array_keys($assignedRoles)[0] : null;
+
+    if ($model->load(Yii::$app->request->post()) && $model->validate()) {
+        // Update RBAC role if changed
+        if (!empty($model->role_name)) {
+            $auth->revokeAll($model->id); // remove old roles
+            $role = $auth->getRole($model->role_name);
+            if ($role) {
+                $auth->assign($role, $model->id); // assign new role
+            }
         }
 
-        if ($model->load(Yii::$app->request->post())) {
-            // Security: Ensure company admins can't change company
-            if (!$currentUser->isSuperAdmin()) {
-                $model->company_id = $currentUser->company_id;
-            }
-
-            if ($model->save(false)) {
-                Yii::$app->session->setFlash('success', 'User updated successfully.');
-                return $this->redirectAfterAction();
-            }
+        // Update password if provided
+        if (!empty($model->new_password)) {
+            $model->setPassword($model->new_password);
         }
 
-        $roles = $this->getFilteredRoles();
-
-        return $this->render('update', [
-            'model' => $model,
-            'roles' => $roles,
-            'currentUser' => $currentUser,
-        ]);
+        $model->save(false); // save user data
+        Yii::$app->session->setFlash('success', 'User updated successfully!');
+        return $this->redirect(['all-users']);
     }
+
+    return $this->render('update', [
+        'model' => $model,
+        'roles' => $roles,
+        'currentUser' => $currentUser,
+    ]);
+}
 
     public function actionDelete($id)
     {
@@ -262,10 +271,10 @@ class UsersController extends CompanyBaseController
 
         if (Yii::$app->request->isPost) {
             $selectedRole = Yii::$app->request->post('role_name');
-            
+
             // Remove all existing roles
             $auth->revokeAll($model->id);
-            
+
             // Assign new role
             if ($selectedRole) {
                 $role = $auth->getRole($selectedRole);
@@ -273,7 +282,7 @@ class UsersController extends CompanyBaseController
                     $auth->assign($role, $model->id);
                     $model->role_name = $selectedRole;
                     $model->save(false);
-                    
+
                     Yii::$app->session->setFlash('success', 'Role assigned successfully.');
                     return $this->redirectAfterAction();
                 }
@@ -295,11 +304,11 @@ class UsersController extends CompanyBaseController
         $currentUser = Yii::$app->user->identity;
         $allRoles = Yii::$app->authManager->getRoles();
         $roles = [];
-        
+
         if (!$currentUser->isSuperAdmin()) {
             // Company admins can only assign non-admin roles
             $restrictedRoles = ['superadmin', 'admin', 'GroupCEO'];
-            
+
             foreach ($allRoles as $roleName => $role) {
                 if (!in_array($roleName, $restrictedRoles)) {
                     $roles[$roleName] = $role->description ?? $roleName;
@@ -311,7 +320,7 @@ class UsersController extends CompanyBaseController
                 $roles[$roleName] = $role->description ?? $roleName;
             }
         }
-        
+
         return $roles;
     }
 

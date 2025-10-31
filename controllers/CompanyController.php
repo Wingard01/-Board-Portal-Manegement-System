@@ -189,26 +189,66 @@ class CompanyController extends CompanyBaseController  // ← Extend CompanyBase
         return $model;
     }
     
-    public function actionDashboard($id = null)
-    {
-        // If no ID provided and user is not super admin, use their company
-        if ($id === null && !Yii::$app->user->identity->isSuperAdmin()) {
-            $id = Yii::$app->session->get('company_id');
-        }
-        
-        // If still no ID, redirect to company list
-        if ($id === null) {
-            Yii::$app->session->setFlash('error', 'Please select a company to view its dashboard.');
-            return $this->redirect(['index']);
-        }
-
-        $company = $this->findModel($id);
-        
-        // Check if user has access to this company's dashboard
-        $this->checkCompanyAccess($company->id);
-
-        return $this->render('dashboard', [
-            'company' => $company
-        ]);
+   public function actionDashboard($id = null)
+{
+    // Determine company ID
+    if ($id === null && !Yii::$app->user->identity->isSuperAdmin()) {
+        $id = Yii::$app->session->get('company_id');
     }
+
+    if ($id === null) {
+        Yii::$app->session->setFlash('error', 'Please select a company to view its dashboard.');
+        return $this->redirect(['index']);
+    }
+
+    $company = $this->findModel($id);
+
+    // Example stats (replace with real queries)
+    $meetingStats = [
+        'total' => \app\models\Meetings::find()->where(['company_id' => $company->id])->count(),
+        'monthly' => \app\models\Meetings::find()
+            ->where(['company_id' => $company->id])
+            ->andWhere(['>=', 'start_time', date('Y-m-01')])
+            ->count(),
+    ];
+
+    $resolutionStats = [
+        'pending' => 5,   // fetch from Resolutions model
+        'urgent' => 2,
+        'approved' => 10,
+        'rejected' => 1,
+    ];
+
+    $taskStats = [
+        'active' => 12,          // fetch from ActionItems model
+        'completion_rate' => 75, // calculate based on completed tasks
+    ];
+
+    $committeeStats = [
+        'total' => 8,  // fetch from Committees model
+        'active' => 6,
+    ];
+
+    $upcomingMeetings = \app\models\Meetings::find()
+        ->where(['company_id' => $company->id])
+        ->andWhere(['>=', 'start_time', date('Y-m-d H:i:s')])
+        ->orderBy(['start_time' => SORT_ASC])
+        ->all();
+
+    $pendingActions = [];      // fetch from ActionItems
+    $recentDocuments = [];     // fetch from Documents
+    $committeePerformance = []; // fetch from Committees + performance data
+
+    return $this->render('dashboard', [
+        'company' => $company,
+        'meetingStats' => $meetingStats,
+        'resolutionStats' => $resolutionStats,
+        'taskStats' => $taskStats,
+        'committeeStats' => $committeeStats,
+        'upcomingMeetings' => $upcomingMeetings,
+        'pendingActions' => $pendingActions,
+        'recentDocuments' => $recentDocuments,
+        'committeePerformance' => $committeePerformance,
+    ]);
+}
 }
