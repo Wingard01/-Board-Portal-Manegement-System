@@ -11,6 +11,39 @@ if (!Yii::$app->user->isGuest) {
     $unreadCount = 0;
     $notifications = [];
 }
+
+// Safe user data retrieval
+$userIdentity = Yii::$app->user->identity;
+$profilePictureUrl = '/images/default-avatar.png';
+$fullName = 'User';
+$userRole = 'User';
+$userEmail = '';
+$companyName = '';
+
+if (!Yii::$app->user->isGuest && $userIdentity !== null) {
+    // Profile picture with fallback
+    if (method_exists($userIdentity, 'getProfilePictureUrl')) {
+        $profilePictureUrl = $userIdentity->getProfilePictureUrl();
+    }
+    
+    // Full name with fallback
+    if (method_exists($userIdentity, 'getFullName')) {
+        $fullName = $userIdentity->getFullName();
+    } else {
+        $fullName = $userIdentity->username ?? 'User';
+    }
+    
+    // User role
+    $userRole = $userIdentity->role_name ?? 'User';
+    
+    // User email
+    $userEmail = $userIdentity->email ?? '';
+    
+    // Company name with safe retrieval
+    if (isset($userIdentity->company) && $userIdentity->company !== null) {
+        $companyName = $userIdentity->company->name ?? '';
+    }
+}
 ?>
 <nav class="navbar default-layout-navbar col-lg-12 col-12 p-0 fixed-top d-flex flex-row">
     <div class="text-center navbar-brand-wrapper d-flex align-items-center justify-content-center" style="background: #0953b4ff;">
@@ -143,36 +176,41 @@ if (!Yii::$app->user->isGuest) {
             </li>
 
             <!-- Profile -->
+            <?php if (!Yii::$app->user->isGuest): ?>
             <li class="nav-item nav-profile dropdown">
                 <a class="nav-link dropdown-toggle" id="profileDropdown" href="#" data-toggle="dropdown" aria-expanded="false">
                     <div class="nav-profile-img">
-                        <img src="<?= Yii::$app->user->identity->getProfilePictureUrl() ?>" 
+                        <img src="<?= $profilePictureUrl ?>" 
                              alt="profile"
-                             style="width: 40px; height: 40px; object-fit: cover;">
+                             style="width: 40px; height: 40px; object-fit: cover;"
+                             onerror="this.src='<?= Yii::getAlias('@web') ?>/images/default-avatar.png'">
                     </div>
                     <div class="nav-profile-text">
                         <p class="mb-1 text-dark font-weight-semibold">
-                            <?= Yii::$app->user->identity->getFullName() ?>
+                            <?= Html::encode($fullName) ?>
                         </p>
                         <p class="text-muted small mb-0">
-                            <?= Yii::$app->user->identity->role_name ?? 'User' ?>
+                            <?= Html::encode($userRole) ?>
                         </p>
                     </div>
                 </a>
                 <div class="dropdown-menu dropdown-menu-right navbar-dropdown" aria-labelledby="profileDropdown">
                     <div class="dropdown-header text-center">
                         <div class="nav-profile-img mx-auto mb-2">
-                            <img src="<?= Yii::$app->user->identity->getProfilePictureUrl() ?>" 
+                            <img src="<?= $profilePictureUrl ?>" 
                                  alt="profile"
                                  style="width: 60px; height: 60px; object-fit: cover;"
-                                 class="rounded-circle">
+                                 class="rounded-circle"
+                                 onerror="this.src='<?= Yii::getAlias('@web') ?>/images/default-avatar.png'">
                         </div>
                         <p class="mb-1 text-dark font-weight-semibold">
-                            <?= Yii::$app->user->identity->getFullName() ?>
+                            <?= Html::encode($fullName) ?>
                         </p>
-                        <p class="text-gray small mb-0"><?= Yii::$app->user->identity->email ?></p>
-                        <?php if (Yii::$app->user->identity->company): ?>
-                            <p class="text-gray small mb-0"><?= Yii::$app->user->identity->company->name ?></p>
+                        <?php if (!empty($userEmail)): ?>
+                            <p class="text-gray small mb-0"><?= Html::encode($userEmail) ?></p>
+                        <?php endif; ?>
+                        <?php if (!empty($companyName)): ?>
+                            <p class="text-gray small mb-0"><?= Html::encode($companyName) ?></p>
                         <?php endif; ?>
                     </div>
                     <div class="dropdown-divider"></div>
@@ -188,6 +226,19 @@ if (!Yii::$app->user->isGuest) {
                     </a>
                 </div>
             </li>
+            <?php else: ?>
+            <!-- Login/Register buttons for guests -->
+            <li class="nav-item">
+                <a class="nav-link" href="<?= Url::to(['/site/login']) ?>">
+                    <i class="mdi mdi-login mr-1"></i> Login
+                </a>
+            </li>
+            <li class="nav-item">
+                <a class="nav-link" href="<?= Url::to(['/site/register']) ?>">
+                    <i class="mdi mdi-account-plus mr-1"></i> Register
+                </a>
+            </li>
+            <?php endif; ?>
 
         </ul>
 
@@ -201,12 +252,12 @@ if (!Yii::$app->user->isGuest) {
 // JavaScript for notification handling
 $this->registerJs(<<<JS
     // Mark notification as read when clicked
-    $('.dropdown-item[data-notification-id]').on('click', function(e) {
+    $(document).on('click', '.dropdown-item[data-notification-id]', function(e) {
         var notificationId = $(this).data('notification-id');
         var link = $(this).attr('href');
         
         // Don't prevent default if no link
-        if (link === '#') {
+        if (link === '#' || link === undefined) {
             e.preventDefault();
         }
         
@@ -251,14 +302,34 @@ $this->registerJs(<<<JS
         }
     }
     
-    // Poll for new notifications every 30 seconds
-    setInterval(function() {
-        $.get('/notification/get-notifications', function(data) {
-            if (data.success) {
-                updateNotificationBadge(data.unreadCount);
-            }
-        });
-    }, 30000); // 30 seconds
+    // Poll for new notifications every 30 seconds (only if user is logged in)
+JS
+, \yii\web\View::POS_READY);
+
+// Add conditional polling only for logged-in users
+if (!Yii::$app->user->isGuest) {
+    $this->registerJs(<<<JS
+        setInterval(function() {
+            $.get('/notification/get-notifications', function(data) {
+                if (data.success) {
+                    updateNotificationBadge(data.unreadCount);
+                }
+            }).fail(function() {
+                console.error('Failed to fetch notifications');
+            });
+        }, 30000); // 30 seconds
+JS
+    , \yii\web\View::POS_READY);
+}
+
+// Image error fallback JavaScript
+$this->registerJs(<<<JS
+    $(document).on('error', 'img', function() {
+        var defaultAvatar = '/images/default-avatar.png';
+        if ($(this).attr('src') !== defaultAvatar) {
+            $(this).attr('src', defaultAvatar);
+        }
+    });
 JS
 , \yii\web\View::POS_READY);
 
@@ -327,4 +398,3 @@ $this->registerCss(<<<CSS
 CSS
 );
 ?>
-

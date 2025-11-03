@@ -2,12 +2,9 @@
 namespace app\controllers;
 
 use Yii;
-use yii\data\ArrayDataProvider;
 use yii\web\Controller;
 use yii\web\NotFoundHttpException;
 use yii\filters\VerbFilter;
-use yii\base\DynamicModel;
-
 
 class RbacWebController extends Controller
 {
@@ -20,7 +17,7 @@ class RbacWebController extends Controller
             'rules' => [
                 [
                     'allow' => true,
-                    'roles' => ['superadmin','admin'], // only superadmin can access RBAC
+                    'roles' => ['superadmin','Admin'], // only superadmin can access RBAC
                 ],
             ],
             'denyCallback' => function () {
@@ -36,175 +33,144 @@ class RbacWebController extends Controller
     ];
 }
 
-public function actionCheckAdminPermissions($id)
-{
-    $auth = Yii::$app->authManager;
-
-    $roles = $auth->getRolesByUser($id);
-    $perms = $auth->getPermissionsByUser($id);
-
-    echo "<pre>";
-    echo "Roles:\n";
-    print_r(array_keys($roles));
-    echo "\nPermissions:\n";
-    print_r(array_keys($perms));
-    echo "</pre>";
-
-    exit; // stop further rendering
-}
 
    /**
      * Show all roles and permissions
      */
     public function actionIndex()
-{
-    $auth = Yii::$app->authManager;
+    {
+        $auth = Yii::$app->authManager;
+        $roles = $auth->getRoles();
+        $permissions = $auth->getPermissions();
 
-    $roles = $auth->getRoles();
-    $permissions = $auth->getPermissions();
-
-    // Wrap in ArrayDataProvider for pagination
-    $rolesProvider = new ArrayDataProvider([
-        'allModels' => $roles,
-        'pagination' => [
-            'pageSize' => 5, // adjust as needed
-        ],
-    ]);
-
-    $permissionsProvider = new ArrayDataProvider([
-        'allModels' => $permissions,
-        'pagination' => [
-            'pageSize' => 10, // adjust as needed
-        ],
-    ]);
-
-    return $this->render('index', [
-        'rolesProvider' => $rolesProvider,
-        'permissionsProvider' => $permissionsProvider,
-    ]);
-}
+        return $this->render('index', [
+            'roles' => $roles,
+            'permissions' => $permissions,
+        ]);
+    }
 
     /**
      * Assign permissions to a role
      */
 
-
-public function actionAssignPermissions($role)
-{
-    $auth = Yii::$app->authManager;
-    $roleObj = $auth->getRole($role);
-
-    if (!$roleObj) {
-        throw new NotFoundHttpException("Role not found: $role");
-    }
-
-    $allPermissions = $auth->getPermissions();
-    $assigned = array_keys($auth->getPermissionsByRole($role));
-
-    // Convert to ArrayDataProvider for pagination
-    $permissionsProvider = new ArrayDataProvider([
-        'allModels' => $allPermissions,
-        'pagination' => [
-            'pageSize' => 10, // show 10 permissions per page
-        ],
-    ]);
-
-    if (Yii::$app->request->isPost) {
-        $selectedPerms = Yii::$app->request->post('permissions', []);
-        $auth->removeChildren($roleObj);
-
-        foreach ($selectedPerms as $permName) {
-            $permObj = $auth->getPermission($permName);
-            if ($permObj) {
-                $auth->addChild($roleObj, $permObj);
-            }
-        }
-
-        Yii::$app->session->setFlash('success', 'Permissions updated successfully!');
-        return $this->redirect(['index']);
-    }
-
-    return $this->render('assign-permissions', [
-        'role' => $roleObj,
-        'permissionsProvider' => $permissionsProvider,
-        'assigned' => $assigned,
-    ]);
-}
-
+     
+     public function actionAssignPermissions($role)
+     {
+         $auth = Yii::$app->authManager;
+         $roleObj = $auth->getRole($role);
+     
+         if (!$roleObj) {
+             throw new NotFoundHttpException("Role not found: $role");
+         }
+     
+         // 🔒 Restricted permissions (only Super Admin can assign)
+         $restrictedPermissions = [
+             'company.add',
+            //  'assignSuperRoles',
+             'company.delete',
+            //  'superadmin',
+         ];
+     
+         $allPermissions = $auth->getPermissions();
+         $assigned = $auth->getPermissionsByRole($role);
+     
+         // Get current user
+         $currentUserId = Yii::$app->user->id;
+         $currentUserRoles = $auth->getRolesByUser($currentUserId);
+         $isSuperAdmin = isset($currentUserRoles['superadmin']);
+     
+         // Hide restricted permissions in the UI for non-super admins
+         if (!$isSuperAdmin) {
+             foreach ($restrictedPermissions as $restricted) {
+                 unset($allPermissions[$restricted]);
+             }
+         }
+     
+         if (Yii::$app->request->isPost) {
+             $selectedPerms = Yii::$app->request->post('permissions', []);
+     
+             // Remove old ones
+             $auth->removeChildren($roleObj);
+     
+             foreach ($selectedPerms as $permName) {
+                 // 🚫 Prevent assigning restricted permissions unless user is superAdmin
+                 if (in_array($permName, $restrictedPermissions) && !$isSuperAdmin) {
+                     Yii::$app->session->setFlash('error', "You are not allowed to assign the '{$permName}' permission.");
+                     return $this->redirect(['index']);
+                 }
+     
+                 $perm = $auth->getPermission($permName);
+                 if ($perm) {
+                     $auth->addChild($roleObj, $perm);
+                 }
+             }
+     
+             Yii::$app->session->setFlash('success', 'Permissions updated successfully!');
+             return $this->redirect(['index']);
+         }
+     
+         return $this->render('assign-permissions', [
+             'role' => $roleObj,
+             'allPermissions' => $allPermissions,
+             'assigned' => array_keys($assigned),
+         ]);
+     }
      
 
     /**
      * Create a new permission
      */
     public function actionCreatePermission()
-{
-    $model = DynamicModel::validateData([
-        'name' => '',
-        'description' => '',
-    ], [
-        [['name', 'description'], 'required'],
-        ['name', 'string', 'max' => 64],
-        ['description', 'string', 'max' => 255],
-    ]);
+    {
+        if (Yii::$app->request->isPost) {
+            $name = Yii::$app->request->post('name');
+            $description = Yii::$app->request->post('description');
+            $auth = Yii::$app->authManager;
 
-    $auth = Yii::$app->authManager;
+            if ($auth->getPermission($name)) {
+                Yii::$app->session->setFlash('error', 'Permission already exists.');
+            } else {
+                $perm = $auth->createPermission($name);
+                $perm->description = $description;
+                $auth->add($perm);
+                Yii::$app->session->setFlash('success', 'Permission created successfully!');
+            }
 
-    if ($model->load(Yii::$app->request->post()) && $model->validate()) {
-        if ($auth->getPermission($model->name)) {
-            Yii::$app->session->setFlash('error', 'Permission already exists.');
-        } else {
-            $perm = $auth->createPermission($model->name);
-            $perm->description = $model->description;
-            $auth->add($perm);
-            Yii::$app->session->setFlash('success', 'Permission created successfully!');
+            return $this->redirect(['index']);
         }
 
-        return $this->redirect(['index']);
+        return $this->render('create-permission');
     }
 
-    return $this->render('create-permission', [
-        'model' => $model,
-    ]);
-}
     /**
      * Update an existing permission
      */
-    
-public function actionUpdatePermission($name)
-{
-    $auth = Yii::$app->authManager;
-    $perm = $auth->getPermission($name);
+    public function actionUpdatePermission($name)
+    {
+        $auth = Yii::$app->authManager;
+        $perm = $auth->getPermission($name);
 
-    if (!$perm) {
-        throw new NotFoundHttpException("Permission not found: $name");
+        if (!$perm) {
+            throw new NotFoundHttpException("Permission not found: $name");
+        }
+
+        if (Yii::$app->request->isPost) {
+            $newName = Yii::$app->request->post('name');
+            $description = Yii::$app->request->post('description');
+
+            $perm->name = $newName;
+            $perm->description = $description;
+            $auth->update($name, $perm);
+
+            Yii::$app->session->setFlash('success', 'Permission updated successfully!');
+            return $this->redirect(['index']);
+        }
+
+        return $this->render('update-permission', [
+            'permission' => $perm,
+        ]);
     }
 
-    // Wrap the permission in a DynamicModel for form reuse
-    $model = DynamicModel::validateData([
-        'name' => $perm->name,
-        'description' => $perm->description,
-    ], [
-        [['name', 'description'], 'required'],
-        ['name', 'string', 'max' => 64],
-        ['description', 'string', 'max' => 255],
-    ]);
-
-    if ($model->load(Yii::$app->request->post()) && $model->validate()) {
-        $perm->name = $model->name;
-        $perm->description = $model->description;
-        $auth->update($name, $perm);
-
-        Yii::$app->session->setFlash('success', 'Permission updated successfully!');
-        return $this->redirect(['index']);
-    }
-
-    return $this->render('update-permission', [
-        'model' => $model,
-    ]);
-}
-
-
-    
     /**
      * Delete a permission
      */

@@ -9,8 +9,10 @@ use yii\grid\GridView;
 if (!isset($meeting)) {
     throw new \yii\base\InvalidArgumentException('The $meeting variable is not set in _minutes.php');
 }
+
+// If minutes is not passed, fetch it from the meeting model
 if (!isset($minutes)) {
-    throw new \yii\base\InvalidArgumentException('The $minutes variable is not set in _minutes.php');
+    $minutes = $meeting->minutes;
 }
 
 $this->title = 'Meeting Minutes';
@@ -133,7 +135,9 @@ $this->registerCss($css);
                         'attribute' => 'content',
                         'header' => '<i class="fas fa-align-left"></i> Content',
                         'format' => 'raw',
-                        'value' => fn($model) => Html::encode($model->content ?: '-'),
+                        'value' => function($model) {
+                            return Html::encode($model->content ?: '-');
+                        },
                     ],
                     [
                         'attribute' => 'status',
@@ -152,22 +156,30 @@ $this->registerCss($css);
                     [
                         'attribute' => 'createdBy.username',
                         'header' => '<i class="fas fa-user"></i> Created By',
-                        'value' => fn($model) => $model->createdBy->username ?? '-',
+                        'value' => function($model) {
+                            return $model->createdBy->username ?? '-';
+                        },
                     ],
                     [
                         'attribute' => 'approvedBy.username',
                         'header' => '<i class="fas fa-user-check"></i> Approved By',
-                        'value' => fn($model) => $model->approvedBy->username ?? '-',
+                        'value' => function($model) {
+                            return $model->approvedBy->username ?? '-';
+                        },
                     ],
                     [
                         'class' => 'yii\grid\ActionColumn',
                         'template' => '{update} {delete}',
                         'buttons' => [
-                            'update' => fn($url,$model) => Html::a('<i class="fas fa-edit"></i>', ['minutes/edit','id'=>$model->id], ['class'=>'action-icon','title'=>'Edit']),
-                            'delete' => fn($url,$model) => Html::a('<i class="fas fa-trash"></i>', ['minutes/delete','id'=>$model->id], [
-                                'class'=>'action-icon',
-                                'data' => ['confirm'=>'Are you sure you want to delete this minute?','method'=>'post']
-                            ]),
+                            'update' => function($url, $model) {
+                                return Html::a('<i class="fas fa-edit"></i>', ['minutes/update', 'id'=>$model->id], ['class'=>'action-icon','title'=>'Edit']);
+                            },
+                            'delete' => function($url, $model) {
+                                return Html::a('<i class="fas fa-trash"></i>', ['minutes/delete', 'id'=>$model->id], [
+                                    'class'=>'action-icon',
+                                    'data' => ['confirm'=>'Are you sure you want to delete this minute?','method'=>'post']
+                                ]);
+                            },
                         ],
                         'header'=>'<i class="fas fa-cog"></i> Actions',
                         'headerOptions'=>['style'=>'text-align:left;'],

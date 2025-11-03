@@ -9,8 +9,10 @@ use yii\grid\GridView;
 if (!isset($meeting)) {
     throw new \yii\base\InvalidArgumentException('The $meeting variable is not set in _agenda.php');
 }
+
+// If agendaItems is not passed, fetch it from the meeting model
 if (!isset($agendaItems)) {
-    throw new \yii\base\InvalidArgumentException('The $agendaItems variable is not set in _agenda.php');
+    $agendaItems = $meeting->agendaItems;
 }
 
 $this->title = 'Agenda Items';

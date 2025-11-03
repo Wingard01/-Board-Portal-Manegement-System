@@ -10,8 +10,10 @@ use yii\grid\GridView;
 if (!isset($meeting)) {
     throw new \yii\base\InvalidArgumentException('The $meeting variable is not set in _participants.php');
 }
+
+// If participants is not passed, fetch it from the meeting model
 if (!isset($participants)) {
-    throw new \yii\base\InvalidArgumentException('The $participants variable is not set in _participants.php');
+    $participants = $meeting->participants;
 }
 
 $this->title = 'Participants';
@@ -124,7 +126,9 @@ $this->registerCss($css);
                     [
                         'attribute' => 'user.username',
                         'header' => '<i class="fas fa-user"></i> User',
-                        'value' => function($model) { return $model->user->username ?? '-'; },
+                        'value' => function($model) { 
+                            return $model->user->username ?? '-'; 
+                        },
                         'headerOptions' => ['style' => 'text-align:left;'],
                     ],
                     [
@@ -142,18 +146,24 @@ $this->registerCss($css);
                         'class' => 'yii\grid\ActionColumn',
                         'template' => '{update} {delete}',
                         'buttons' => [
-                            'update' => function($url,$model){
-                                return Html::a('<i class="fas fa-edit"></i>', ['meeting-participants/update','id'=>$model->id], ['class'=>'action-icon','title'=>'Edit']);
+                            'update' => function($url, $model) {
+                                return Html::a('<i class="fas fa-edit"></i>', ['meeting-participants/update', 'id' => $model->id], [
+                                    'class' => 'action-icon',
+                                    'title' => 'Edit'
+                                ]);
                             },
-                            'delete' => function($url,$model){
-                                return Html::a('<i class="fas fa-trash"></i>', ['meeting-participants/delete','id'=>$model->id], [
-                                    'class'=>'action-icon',
-                                    'data'=>['confirm'=>'Are you sure you want to delete this participant?','method'=>'post']
+                            'delete' => function($url, $model) {
+                                return Html::a('<i class="fas fa-trash"></i>', ['meeting-participants/delete', 'id' => $model->id], [
+                                    'class' => 'action-icon',
+                                    'data' => [
+                                        'confirm' => 'Are you sure you want to delete this participant?',
+                                        'method' => 'post'
+                                    ]
                                 ]);
                             }
                         ],
                         'header' => '<i class="fas fa-cog"></i> Actions',
-                        'headerOptions' => ['style'=>'text-align:left;'],
+                        'headerOptions' => ['style' => 'text-align:left;'],
                     ]
                 ],
             ]); ?>
