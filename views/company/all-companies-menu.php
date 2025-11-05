@@ -11,7 +11,7 @@ $this->params['breadcrumbs'][] = $this->title;
     <h4 class="mb-3">All Companies</h4>
     
     <div class="list-group">
-        <?= Html::a('Group Companies', ['all-groups'], ['class' => 'list-group-item list-group-item-action']) ?>
+        <?= Html::a('Group Companies', ['group/all-groups'], ['class' => 'list-group-item list-group-item-action']) ?>
         <?= Html::a('Single Companies', ['index'], ['class' => 'list-group-item list-group-item-action']) ?>
     </div>
 </div>
