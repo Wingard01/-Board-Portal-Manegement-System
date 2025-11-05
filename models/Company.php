@@ -8,6 +8,9 @@ use yii\behaviors\BlameableBehavior;
 
 class Company extends ActiveRecord
 {
+
+    public $memberIds = [];
+
     /**
      * {@inheritdoc}
      */
@@ -102,4 +105,31 @@ public function behaviors()
     {
         return $this->hasOne(User::class, ['id' => 'updated_by']);
     }
+
+    public function getMembers()
+{
+    return $this->hasMany(\app\models\User::class, ['id' => 'user_id'])
+                ->viaTable('company_members', ['company_id' => 'id']);
+}
+
+public function getCompanyMembers()
+{
+    return $this->hasMany(\app\models\CompanyMember::class, ['company_id' => 'id']);
+}
+
+public function getGroup()
+{
+    return $this->hasOne(Group::class, ['id' => 'group_id']);
+}
+
+public function getParentCompany()
+{
+    return $this->hasOne(Company::class, ['id' => 'parent_id']);
+}
+
+public function getSubsidiaries()
+{
+    return $this->hasMany(Company::class, ['parent_id' => 'id']);
+}
+
 }

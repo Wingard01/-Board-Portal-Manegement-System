@@ -82,15 +82,20 @@ class CompanyController extends CompanyBaseController  // ← Extend CompanyBase
 
     public function actionAdd()
     {
-        // Only super admin should be able to add companies
+        // Only super admin can add companies
         if (!Yii::$app->user->identity->isSuperAdmin()) {
             throw new \yii\web\ForbiddenHttpException('Only system administrators can create new companies.');
         }
-
-        $model = new Company();
-
+    
+        $model = new \app\models\Company();
+    
+        // Prepare members array for the form
+        $members = Yii::$app->request->post('Company')['memberIds'] ?? [];
+    
         if ($model->load(Yii::$app->request->post())) {
-            $model->logo = UploadedFile::getInstance($model, 'logo');
+    
+            // Handle logo upload
+            $model->logo = \yii\web\UploadedFile::getInstance($model, 'logo');
             if ($model->logo) {
                 $filePath = 'uploads/companies/' . time() . '_' . $model->logo->name;
                 if ($model->logo->saveAs($filePath)) {
@@ -99,20 +104,34 @@ class CompanyController extends CompanyBaseController  // ← Extend CompanyBase
                     Yii::$app->session->setFlash('error', 'Logo upload failed.');
                 }
             }
-
+    
             if ($model->save()) {
+                // Sync members
+                \app\models\CompanyMember::deleteAll(['company_id' => $model->id]);
+    
+                if (!empty($model->memberIds)) {
+                    foreach ($model->memberIds as $userId) {
+                        $cm = new \app\models\CompanyMember();
+                        $cm->company_id = $model->id;
+                        $cm->user_id = $userId;
+                        $cm->created_by = Yii::$app->user->id;
+                        $cm->save();
+                    }
+                }
+    
                 Yii::$app->session->setFlash('success', 'Company created successfully.');
                 return $this->redirect(['view', 'id' => $model->id]);
             } else {
                 Yii::$app->session->setFlash('error', 'Failed to create company. Check your input.');
             }
         }
-
+    
+        // Render form
         return $this->render('add', [
-            'model' => $model
+            'model' => $model,
         ]);
     }
-
+    
     // Alternative action name (common in Yii2)
     public function actionCreate()
     {
@@ -251,4 +270,12 @@ class CompanyController extends CompanyBaseController  // ← Extend CompanyBase
         'committeePerformance' => $committeePerformance,
     ]);
 }
+
+//choosing between group and single company
+public function actionAddChoice()
+{
+    return $this->render('add-choice');
+}
+
+
 }
