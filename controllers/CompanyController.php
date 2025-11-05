@@ -20,7 +20,8 @@ class CompanyController extends CompanyBaseController  // ← Extend CompanyBase
                 'rules' => [
                     [
                         'allow' => true,
-                        'actions' => ['index', 'view', 'dashboard', 'add-choice', 'add-subsidiary-company', 'add-branch'],
+                        'actions' => ['index', 'view', 'dashboard', 'add-choice', 
+                        'add-subsidiary-company', 'add-branch', 'all-companies-menu'],
                         'roles' => ['@'], // Any authenticated user
                     ],
                     [
@@ -43,24 +44,19 @@ class CompanyController extends CompanyBaseController  // ← Extend CompanyBase
         ];
     }
 
+    //showing all single companies only
     public function actionIndex()
     {
-        // Use the company-filtered query from CompanyBaseController
         $searchModel = new CompanySearch();
-
-        // For regular users, they should only see their own company
-        // For super admin, they see all companies
         $dataProvider = $searchModel->search(Yii::$app->request->queryParams);
 
-        // Apply company filter for regular users
+        // Only show companies not under any group
+        $dataProvider->query->andWhere(['group_id' => null]);
+
+        // Optional: filter for regular users to only see their company
         if (!Yii::$app->user->identity->isSuperAdmin()) {
             $userCompanyId = Yii::$app->session->get('company_id');
-            if ($userCompanyId) {
-                $dataProvider->query->andWhere(['id' => $userCompanyId]);
-            } else {
-                // If regular user has no company, show empty result
-                $dataProvider->query->andWhere('1=0');
-            }
+            $dataProvider->query->andWhere($userCompanyId ? ['id' => $userCompanyId] : '1=0');
         }
 
         return $this->render('index', [
@@ -68,6 +64,12 @@ class CompanyController extends CompanyBaseController  // ← Extend CompanyBase
             'dataProvider' => $dataProvider,
         ]);
     }
+
+    public function actionAllCompaniesMenu()
+    {
+        return $this->render('all-companies-menu');
+    }
+
 
     public function actionView($id)
     {
@@ -85,17 +87,18 @@ class CompanyController extends CompanyBaseController  // ← Extend CompanyBase
     {
         $model = new Company();
 
-        // If coming from add group, prefill group_id and disable selection
+        // Prefill group_id if coming from a group
         if ($group_id) {
             $model->group_id = $group_id;
         }
 
         if ($model->load(Yii::$app->request->post())) {
-            $model->logo = UploadedFile::getInstance($model, 'logo');
-            if ($model->logo) {
-                $filePath = 'uploads/companies/' . time() . '_' . $model->logo->name;
-                if ($model->logo->saveAs($filePath)) {
-                    $model->logo = $filePath;
+            // Handle logo upload
+            $uploadedLogo = UploadedFile::getInstance($model, 'logo');
+            if ($uploadedLogo) {
+                $uploadPath = 'uploads/companies/' . time() . '_' . $uploadedLogo->name;
+                if ($uploadedLogo->saveAs($uploadPath)) {
+                    $model->logo = $uploadPath;
                 }
             }
 
@@ -104,15 +107,16 @@ class CompanyController extends CompanyBaseController  // ← Extend CompanyBase
                 \app\models\CompanyMember::deleteAll(['company_id' => $model->id]);
                 if (!empty($model->memberIds)) {
                     foreach ($model->memberIds as $userId) {
-                        $cm = new \app\models\CompanyMember();
-                        $cm->company_id = $model->id;
-                        $cm->user_id = $userId;
+                        $cm = new \app\models\CompanyMember([
+                            'company_id' => $model->id,
+                            'user_id' => $userId,
+                        ]);
                         $cm->save();
                     }
                 }
 
-                // Redirect to add subsidiary/branch for this company
-                return $this->redirect(['company/add-subsidiary-company', 'company_id' => $model->id]);
+                // Redirect to add branch/subsidiary (with skip option)
+                return $this->redirect(['company/add-branch', 'company_id' => $model->id]);
             }
         }
 
@@ -125,56 +129,61 @@ class CompanyController extends CompanyBaseController  // ← Extend CompanyBase
 
     //adding a branch of a subsidiarycompany
     public function actionAddBranch($company_id)
-{
-    $parentCompany = Company::findOne($company_id);
-    if (!$parentCompany) {
-        throw new NotFoundHttpException('Parent company not found.');
+    {
+        $parentCompany = Company::findOne($company_id);
+        if (!$parentCompany) {
+            throw new NotFoundHttpException('Parent company not found.');
+        }
+
+        $model = new Company();
+        $model->parent_id = $parentCompany->id; // prefill parent
+        $model->group_id = $parentCompany->group_id; // prefill group
+
+        if ($model->load(Yii::$app->request->post()) && $model->save()) {
+            Yii::$app->session->setFlash('success', 'Branch added successfully.');
+
+            $redirectUrl = $parentCompany->group_id
+                ? ['group/index', 'group_id' => $parentCompany->group_id]
+                : ['company/index'];
+
+            return $this->redirect($redirectUrl);
+        }
+
+
+        return $this->render('add-branch', [
+            'model' => $model,
+            'parentCompany' => $parentCompany,
+        ]);
     }
-
-    $model = new Company();
-    $model->parent_id = $parentCompany->id; // prefill parent
-    $model->group_id = $parentCompany->group_id; // prefill group
-
-    if ($model->load(Yii::$app->request->post()) && $model->save()) {
-        Yii::$app->session->setFlash('success', 'Branch added successfully.');
-        // Redirect to group company listing
-        return $this->redirect(['group/index', 'group_id' => $parentCompany->group_id]);
-    }
-
-    return $this->render('add-branch', [
-        'model' => $model,
-        'parentCompany' => $parentCompany,
-    ]);
-}
 
 
     // adding a subsidiary company
     public function actionAddSubsidiaryCompany($group_id)
-{
-    $model = new Company();
-    $model->group_id = $group_id; // prefill group automatically
+    {
+        $model = new Company();
+        $model->group_id = $group_id; // prefill group automatically
 
-    if ($model->load(Yii::$app->request->post())) {
-        $model->logo = UploadedFile::getInstance($model, 'logo');
+        if ($model->load(Yii::$app->request->post())) {
+            $model->logo = UploadedFile::getInstance($model, 'logo');
 
-        if ($model->logo) {
-            $filePath = 'uploads/companies/' . time() . '_' . $model->logo->name;
-            if ($model->logo->saveAs($filePath)) {
-                $model->logo = $filePath;
+            if ($model->logo) {
+                $filePath = 'uploads/companies/' . time() . '_' . $model->logo->name;
+                if ($model->logo->saveAs($filePath)) {
+                    $model->logo = $filePath;
+                }
+            }
+
+            if ($model->save()) {
+                Yii::$app->session->setFlash('success', 'Subsidiary company added successfully.');
+                return $this->redirect(['company/add-branch', 'company_id' => $model->id]);
             }
         }
 
-        if ($model->save()) {
-            Yii::$app->session->setFlash('success', 'Subsidiary company added successfully.');
-            return $this->redirect(['company/add-branch']);
-        }
+        return $this->render('add-subsidiary-company', [
+            'model' => $model,
+            'disableGroupSelect' => true, // disable group dropdown
+        ]);
     }
-
-    return $this->render('add-subsidiary-company', [
-        'model' => $model,
-        'disableGroupSelect' => true, // disable group dropdown
-    ]);
-}
 
 
     // Alternative action name (common in Yii2)

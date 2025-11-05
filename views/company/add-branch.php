@@ -4,9 +4,9 @@ use yii\helpers\Html;
 
 /* @var $this yii\web\View */
 /* @var $model app\models\Company */
-/* @var $parent app\models\Company */
+/* @var $parentCompany app\models\Company */
 
-$this->title = 'Add Subsidiary / Branch for ' . $parent->name;
+$this->title = 'Add Subsidiary / Branch for ' . $parentCompany->name;
 $this->params['breadcrumbs'][] = ['label' => 'Companies', 'url' => ['index']];
 $this->params['breadcrumbs'][] = $this->title;
 ?>
@@ -20,6 +20,7 @@ $this->params['breadcrumbs'][] = $this->title;
         margin: 8px 0 20px;
         position: relative;
     }
+
     .double-line::after {
         content: '';
         display: block;
@@ -29,6 +30,7 @@ $this->params['breadcrumbs'][] = $this->title;
         top: 3px;
         left: 0;
     }
+
     .form-header {
         font-size: 0.9rem;
         font-weight: 600;
@@ -39,10 +41,12 @@ $this->params['breadcrumbs'][] = $this->title;
         align-items: center;
         gap: 6px;
     }
+
     .form-header i {
         color: rgb(10, 12, 14);
         font-size: 1.1rem;
     }
+
     .icon-circle {
         background-color: #fff;
         border: 2px solid #000;
@@ -53,32 +57,39 @@ $this->params['breadcrumbs'][] = $this->title;
         width: 15px;
         height: 15px;
     }
+
     .icon-circle i {
         color: #000;
         font-size: 10px;
     }
+
     .form-control:not(textarea),
     .form-select {
         height: 32px !important;
         padding: 4px 8px !important;
         font-size: 0.9rem;
     }
+
     textarea.form-control {
         height: auto !important;
         min-height: 100px;
     }
+
     label {
         font-weight: 700;
         color: #4b4a4aff;
     }
+
     .form-group.d-flex {
         justify-content: flex-start;
         gap: 8px;
     }
+
     .form-group.d-flex .btn {
         width: 140px;
         text-align: center;
     }
+
     ::placeholder {
         color: #6c757d !important;
         opacity: 1 !important;
@@ -86,7 +97,6 @@ $this->params['breadcrumbs'][] = $this->title;
 </style>
 
 <div class="company-create">
-
     <div class="letter">
         <div class="card shadow-sm border-0">
             <div class="card-body p-4">
@@ -106,15 +116,20 @@ $this->params['breadcrumbs'][] = $this->title;
                 <?= $this->render('_form', [
                     'model' => $model,
                     'disableGroupSelect' => true, // can't change group for subsidiary
-                    'parent' => $parent,
+                    'parentCompany' => $parentCompany,
                 ]) ?>
 
+                <?php
+                $skipUrl = $parentCompany->group_id
+                    ? ['group/index', 'group_id' => $parentCompany->group_id] // group company
+                    : ['company/index']; // single company
+                ?>
                 <div class="form-group d-flex mt-3">
-                    <?= Html::a('Skip Subsidiary', ['group/index', 'group_id' => $parent->group_id], ['class' => 'btn btn-outline-secondary']) ?>
+                    <?= Html::a('Skip Subsidiary', $skipUrl, ['class' => 'btn btn-outline-secondary']) ?>
                 </div>
+
 
             </div>
         </div>
     </div>
-
 </div>

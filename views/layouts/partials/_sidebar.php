@@ -475,7 +475,7 @@ $canManageCompanyData = $companyId; // Both super admin and regular users if the
                                 <a class="nav-link <?= $currentRoute == 'company/add-choice' ? 'active' : '' ?>" href="<?= Url::to(['/company/add-choice']) ?>">Add Company</a>
                             </li>
                             <li class="nav-item">
-                                <a class="nav-link <?= $currentRoute == 'company/index' ? 'active' : '' ?>" href="<?= Url::to(['/company/index']) ?>">All Companies</a>
+                                <a class="nav-link <?= $currentRoute == 'company/all-companies-menu' ? 'active' : '' ?>" href="<?= Url::to(['/company/all-companies-menu']) ?>">All Companies</a>
                             </li>
                         </ul>
                     </div>
