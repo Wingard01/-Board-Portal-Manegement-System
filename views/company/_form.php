@@ -78,9 +78,13 @@ use yii\widgets\ActiveForm;
         <div class="col-md-6">
             <?= $form->field($model, 'group_id')->dropDownList(
                 \yii\helpers\ArrayHelper::map(\app\models\Group::find()->all(), 'id', 'name'),
-                ['prompt' => 'Select Group']
+                [
+                    'prompt' => 'Select Group',
+                    'disabled' => !empty($disableGroupSelect), // disable if coming from add group
+                ]
             ) ?>
         </div>
+
         <div class="col-md-6">
             <?= $form->field($model, 'parent_id')->dropDownList(
                 \yii\helpers\ArrayHelper::map(\app\models\Company::find()->all(), 'id', 'name'),
@@ -97,11 +101,6 @@ use yii\widgets\ActiveForm;
             ) ?>
         </div>
     </div>
-
-    <?= $form->field($model, 'memberIds')->listBox(
-        \yii\helpers\ArrayHelper::map(\app\models\Users::find()->all(), 'id', 'username'),
-        ['multiple' => true, 'size' => 8, 'class' => 'form-select']
-    ) ?>
 
 
     <div class="form-group d-flex gap-2">
