@@ -73,7 +73,7 @@ class User extends ActiveRecord implements IdentityInterface
             [['bio'], 'string'],
             [['phone_number', 'residence', 'home_district', 'next_of_kin_name', 'next_of_kin_phone', 'nin'], 'string', 'max' => 255],
             [['role_name', 'role_level'], 'string', 'max' => 50],
-            
+            ['profile_picture', 'file', 'extensions' => 'png, jpg, jpeg', 'maxSize' => 2 * 1024 * 1024],
             // Password rules
             ['password', 'string', 'min' => 6],
             ['password_confirmation', 'compare', 'compareAttribute' => 'password', 'message' => "Passwords don't match"],
@@ -124,12 +124,12 @@ class User extends ActiveRecord implements IdentityInterface
         ];
     }
 
-    public function scenarios()
-    {
-        $scenarios = parent::scenarios();
-        $scenarios['changePassword'] = ['current_password', 'new_password', 'confirm_password'];
-        return $scenarios;
-    }
+    // public function scenarios()
+    // {
+    //     $scenarios = parent::scenarios();
+    //     $scenarios['changePassword'] = ['current_password', 'new_password', 'confirm_password'];
+    //     return $scenarios;
+    // }
 
     /**
      * Finds identity by ID
@@ -310,37 +310,23 @@ class User extends ActiveRecord implements IdentityInterface
     }
 
     // Profile picture methods
-    public function uploadProfilePicture($file)
+   public function uploadProfilePicture($file)
     {
-        if ($file) {
+        if ($file instanceof UploadedFile) {
             $fileName = Yii::$app->security->generateRandomString() . '.' . $file->extension;
-            $filePath = Yii::getAlias('@webroot/uploads/profile-pictures/') . $fileName;
-            
-            // Create directory if it doesn't exist
-            $dir = dirname($filePath);
-            if (!is_dir($dir)) {
-                mkdir($dir, 0755, true);
-            }
-            
-            if ($file->saveAs($filePath)) {
-                // Delete old profile picture if exists
-                if ($this->profile_picture && file_exists(Yii::getAlias('@webroot/uploads/profile-pictures/') . $this->profile_picture)) {
-                    unlink(Yii::getAlias('@webroot/uploads/profile-pictures/') . $this->profile_picture);
+            $path = Yii::getAlias('@webroot/uploads/profile-pictures/' . $fileName);
+            if (!is_dir(dirname($path))) mkdir(dirname($path), 0755, true);
+
+            if ($file->saveAs($path)) {
+                if ($this->profile_picture && file_exists(Yii::getAlias('@webroot/uploads/profile-pictures/' . $this->profile_picture))) {
+                    unlink(Yii::getAlias('@webroot/uploads/profile-pictures/' . $this->profile_picture));
                 }
-                
                 $this->profile_picture = $fileName;
                 return true;
             }
         }
         return false;
-    }
 
-    public function getProfilePictureUrl()
-    {
-        if ($this->profile_picture) {
-            return Yii::getAlias('@web/uploads/profile-pictures/') . $this->profile_picture;
-        }
-        return Yii::getAlias('@web/assets/images/faces/face28.png'); // default image
     }
 
     public function getFullName()
@@ -375,4 +361,22 @@ class User extends ActiveRecord implements IdentityInterface
     {
         return $this->role_level === $level;
     }
+    public function getProfilePictureUrl()
+{
+    if ($this->profile_picture) {
+        return Yii::getAlias('@web/uploads/profile-pictures/') . $this->profile_picture;
+    }
+    return Yii::getAlias('@web/uploads/profile-pictures/avatar.png');
+}
+
+
+// 
+
+
+public function scenarios()
+{
+    $scenarios = parent::scenarios();
+    $scenarios['profileUpdate'] = ['first_name', 'last_name', 'username', 'email', 'phone', 'bio', 'profile_picture'];
+    return $scenarios;
+}
 }
