@@ -2,7 +2,7 @@
 namespace app\controllers;
 
 use Yii;
-use app\models\User; // Changed from Users to User
+use app\models\User;
 use yii\web\Controller;
 use yii\web\UploadedFile;
 use yii\web\NotFoundHttpException;
@@ -28,19 +28,45 @@ class ProfileController extends Controller
     public function actionIndex()
     {
         $model = $this->findModel(Yii::$app->user->id);
+        $model->scenario = 'profileUpdate';
 
         if ($model->load(Yii::$app->request->post())) {
+            // Store only the status value (company is read-only, likely a relation)
+            $currentStatus = $model->status;
+            
             $profilePicture = UploadedFile::getInstance($model, 'profile_picture');
             
             if ($profilePicture) {
-                $model->uploadProfilePicture($profilePicture);
+                // Generate unique filename
+                $fileName = Yii::$app->security->generateRandomString(10) . '.' . $profilePicture->extension;
+                $uploadPath = Yii::getAlias('@webroot/uploads/profile-pictures/');
+                
+                // Create directory if it doesn't exist
+                if (!is_dir($uploadPath)) {
+                    mkdir($uploadPath, 0777, true);
+                }
+                
+                // Save file
+                if ($profilePicture->saveAs($uploadPath . $fileName)) {
+                    // Delete old profile picture if exists
+                    if ($model->profile_picture && $model->profile_picture !== 'avatar.png') {
+                        $oldFile = $uploadPath . $model->profile_picture;
+                        if (file_exists($oldFile)) {
+                            unlink($oldFile);
+                        }
+                    }
+                    $model->profile_picture = $fileName;
+                }
             }
+            
+            // Restore only the status value (skip company since it's read-only)
+            $model->status = $currentStatus;
             
             if ($model->save()) {
                 Yii::$app->session->setFlash('success', 'Profile updated successfully.');
                 return $this->refresh();
             } else {
-                Yii::$app->session->setFlash('error', 'There was an error updating your profile.');
+                Yii::$app->session->setFlash('error', 'There was an error updating your profile: ' . implode(', ', $model->getFirstErrors()));
             }
         }
 
@@ -71,7 +97,7 @@ class ProfileController extends Controller
 
     protected function findModel($id)
     {
-        if (($model = User::findOne($id)) !== null) { // Changed from Users to User
+        if (($model = User::findOne($id)) !== null) {
             return $model;
         }
         throw new NotFoundHttpException('The requested page does not exist.');

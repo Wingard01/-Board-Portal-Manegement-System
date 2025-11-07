@@ -1,10 +1,10 @@
-<?php
+profile...<?php
 use yii\helpers\Html;
 use yii\widgets\ActiveForm;
 use yii\helpers\Url;
 
 /* @var $this yii\web\View */
-/* @var $model app\models\Users */
+/* @var $model app\models\User */
 
 $this->title = 'My Profile';
 $this->params['breadcrumbs'][] = $this->title;
@@ -19,7 +19,8 @@ $this->params['breadcrumbs'][] = $this->title;
                         <img src="<?= $model->getProfilePictureUrl() ?>" 
                              alt="Profile Picture" 
                              class="rounded-circle img-fluid"
-                             style="width: 150px; height: 150px; object-fit: cover; border: 4px solid #f8f9fa;">
+                             style="width: 150px; height: 150px; object-fit: cover; border: 4px solid #f8f9fa;"
+                             onerror="this.src='<?= Yii::getAlias('@web') ?>/images/avatar.png'">
                     </div>
                     <h4 class="fw-bold text-primary"><?= Html::encode($model->getFullName()) ?></h4>
                     <p class="text-muted mb-2"><?= Html::encode($model->username) ?></p>
@@ -47,6 +48,20 @@ $this->params['breadcrumbs'][] = $this->title;
                     <h4 class="mb-0"><i class="mdi mdi-account-edit me-2"></i>Edit Profile</h4>
                 </div>
                 <div class="card-body">
+                    <?php if (Yii::$app->session->hasFlash('success')): ?>
+                        <div class="alert alert-success alert-dismissible fade show" role="alert">
+                            <?= Yii::$app->session->getFlash('success') ?>
+                            <button type="button" class="btn-close" data-bs-dismiss="alert" aria-label="Close"></button>
+                        </div>
+                    <?php endif; ?>
+
+                    <?php if (Yii::$app->session->hasFlash('error')): ?>
+                        <div class="alert alert-danger alert-dismissible fade show" role="alert">
+                            <?= Yii::$app->session->getFlash('error') ?>
+                            <button type="button" class="btn-close" data-bs-dismiss="alert" aria-label="Close"></button>
+                        </div>
+                    <?php endif; ?>
+
                     <?php $form = ActiveForm::begin([
                         'options' => ['enctype' => 'multipart/form-data'],
                         'fieldConfig' => [
@@ -101,10 +116,17 @@ $this->params['breadcrumbs'][] = $this->title;
                         <?= $form->field($model, 'profile_picture')->fileInput([
                             'class' => 'form-control',
                             'accept' => 'image/*'
-                        ]) ?>
+                        ])->label('Profile Picture') ?>
                         <div class="form-text">
-                            <small class="text-muted">Recommended size: 150x150 pixels. Max file size: 2MB.</small>
+                            <small class="text-muted">Recommended size: 150x150 pixels. Max file size: 2MB. Supported formats: PNG, JPG, JPEG</small>
                         </div>
+                        <?php if ($model->profile_picture && $model->profile_picture !== 'avatar.png'): ?>
+                            <div class="mt-2">
+                                <small class="text-success">
+                                    <i class="mdi mdi-check-circle"></i> Current: <?= $model->profile_picture ?>
+                                </small>
+                            </div>
+                        <?php endif; ?>
                     </div>
 
                     <div class="d-flex justify-content-end mt-4 pt-3 border-top">
@@ -120,26 +142,3 @@ $this->params['breadcrumbs'][] = $this->title;
         </div>
     </div>
 </div>
-
-<style>
-.profile-picture-wrapper {
-    position: relative;
-    display: inline-block;
-}
-
-.profile-picture-wrapper:hover::after {
-    content: 'Change Photo';
-    position: absolute;
-    top: 0;
-    left: 0;
-    right: 0;
-    bottom: 0;
-    background: rgba(0,0,0,0.7);
-    color: white;
-    display: flex;
-    align-items: center;
-    justify-content: center;
-    border-radius: 50%;
-    cursor: pointer;
-}
-</style>

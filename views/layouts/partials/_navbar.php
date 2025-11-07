@@ -14,7 +14,7 @@ if (!Yii::$app->user->isGuest) {
 
 // Safe user data retrieval
 $userIdentity = Yii::$app->user->identity;
-$profilePictureUrl = '/images/default-avatar.png';
+$profilePictureUrl = '@web/uploads/profile-pictures/avatar.png';
 $fullName = 'User';
 $userRole = 'User';
 $userEmail = '';
@@ -183,7 +183,7 @@ if (!Yii::$app->user->isGuest && $userIdentity !== null) {
                         <img src="<?= $profilePictureUrl ?>" 
                              alt="profile"
                              style="width: 40px; height: 40px; object-fit: cover;"
-                             onerror="this.src='<?= Yii::getAlias('@web') ?>/images/default-avatar.png'">
+                             onerror="this.src='<?= Yii::getAlias('@web') ?>/images/avatar.png'">
                     </div>
                     <div class="nav-profile-text">
                         <p class="mb-1 text-dark font-weight-semibold">
@@ -201,7 +201,8 @@ if (!Yii::$app->user->isGuest && $userIdentity !== null) {
                                  alt="profile"
                                  style="width: 60px; height: 60px; object-fit: cover;"
                                  class="rounded-circle"
-                                 onerror="this.src='<?= Yii::getAlias('@web') ?>/images/default-avatar.png'">
+                                 onerror="this.src='<?= Yii::getAlias('@web') ?>/images/avatar.png'"
+                                 >
                         </div>
                         <p class="mb-1 text-dark font-weight-semibold">
                             <?= Html::encode($fullName) ?>
@@ -220,6 +221,7 @@ if (!Yii::$app->user->isGuest && $userIdentity !== null) {
                     <a class="dropdown-item" href="<?= Url::to(['/profile/change-password']) ?>">
                         <i class="mdi mdi-lock-reset mr-2"></i> Change Password
                     </a>
+                    
                     <div class="dropdown-divider"></div>
                     <a class="dropdown-item" href="<?= Url::to(['/site/logout']) ?>" data-method="post">
                         <i class="mdi mdi-logout mr-2"></i> Sign Out
@@ -323,15 +325,15 @@ JS
 }
 
 // Image error fallback JavaScript
-$this->registerJs(<<<JS
-    $(document).on('error', 'img', function() {
-        var defaultAvatar = '/images/default-avatar.png';
-        if ($(this).attr('src') !== defaultAvatar) {
-            $(this).attr('src', defaultAvatar);
-        }
-    });
-JS
-, \yii\web\View::POS_READY);
+// $this->registerJs(<<<JS
+//     $(document).on('error', 'img', function() {
+//         var defaultAvatar = '/images/default-avatar.png';
+//         if ($(this).attr('src') !== defaultAvatar) {
+//             $(this).attr('src', defaultAvatar);
+//         }
+//     });
+// JS
+// , \yii\web\View::POS_READY);
 
 // CSS for notifications
 $this->registerCss(<<<CSS
