@@ -70,6 +70,51 @@ class GroupController extends Controller
     }
 
 
+
+    public function actionDashboard($group_id)
+    {
+        // 1️⃣ Get the group record
+        $group = Group::findOne($group_id);
+        if (!$group) {
+            throw new NotFoundHttpException('Group not found.');
+        }
+
+        // 2️⃣ Fetch related data
+        $companies = Company::find()->where(['group_id' => $group_id])->all();
+        $totalCompanies = count($companies);
+
+        // Optional: if companies have members or meetings, you can add aggregated counts here
+        $totalMembers = 0;
+        $totalMeetings = 0;
+
+        foreach ($companies as $company) {
+            if (method_exists($company, 'getMembersCount')) {
+                $totalMembers += $company->getMembersCount();
+            }
+            if (method_exists($company, 'getMeetingsCount')) {
+                $totalMeetings += $company->getMeetingsCount();
+            }
+        }
+
+        // 3️⃣ Get recent companies (subsidiaries)
+        $recentCompanies = Company::find()
+            ->where(['group_id' => $group_id])
+            ->orderBy(['created_at' => SORT_DESC])
+            ->limit(5)
+            ->all();
+
+        // 4️⃣ Render the dashboard view
+        return $this->render('dashboard', [
+            'group' => $group,
+            'companies' => $companies,
+            'recentCompanies' => $recentCompanies,
+            'totalCompanies' => $totalCompanies,
+            'totalMembers' => $totalMembers,
+            'totalMeetings' => $totalMeetings,
+        ]);
+    }
+
+
     /**
      * Edit a group
      */

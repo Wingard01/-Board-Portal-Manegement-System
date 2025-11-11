@@ -68,37 +68,106 @@ class SiteController extends Controller
     /* ---------------------------
      * 3. Login Page (Index)
      * --------------------------- */
+    // public function actionIndex()
+    // {
+    //     $this->layout = 'mainlog';
+    //     $model = new LoginForm();
+
+    //     // Already logged in → redirect appropriately
+    //     if (!Yii::$app->user->isGuest) {
+    //         $user = Yii::$app->user->identity;
+    //         return Yii::$app->user->can('superadmin')
+    //             ? $this->redirect(['site/dashboard'])
+    //             : $this->redirect(['company/dashboard', 'id' => $user->company_id]);
+    //     }
+
+    //     // Handle form submission
+    //     if ($model->load(Yii::$app->request->post()) && $model->login()) {
+    //         $user = Yii::$app->user->identity;
+
+    //         // Store company in session
+    //         if ($user->company_id) {
+    //             Yii::$app->session->set('company_id', $user->company_id);
+    //         }
+
+    //         // Redirect based on role
+    //         return Yii::$app->user->can('superadmin')
+    //             ? $this->redirect(['site/dashboard'])
+    //             : $this->redirect(['company/dashboard', 'id' => $user->company_id]);
+    //     }
+
+    //     $model->password = ''; // security
+    //     return $this->render('index', ['model' => $model]);
+    // }
+   
+   
     public function actionIndex()
-    {
-        $this->layout = 'mainlog';
-        $model = new LoginForm();
+{
+    $this->layout = 'mainlog';
+    $model = new LoginForm();
 
-        // Already logged in → redirect appropriately
-        if (!Yii::$app->user->isGuest) {
-            $user = Yii::$app->user->identity;
-            return Yii::$app->user->can('superadmin')
-                ? $this->redirect(['site/dashboard'])
-                : $this->redirect(['company/dashboard', 'id' => $user->company_id]);
-        }
-
-        // Handle form submission
-        if ($model->load(Yii::$app->request->post()) && $model->login()) {
-            $user = Yii::$app->user->identity;
-
-            // Store company in session
-            if ($user->company_id) {
-                Yii::$app->session->set('company_id', $user->company_id);
-            }
-
-            // Redirect based on role
-            return Yii::$app->user->can('superadmin')
-                ? $this->redirect(['site/dashboard'])
-                : $this->redirect(['company/dashboard', 'id' => $user->company_id]);
-        }
-
-        $model->password = ''; // security
-        return $this->render('index', ['model' => $model]);
+    // Already logged in → redirect appropriately
+    if (!Yii::$app->user->isGuest) {
+        return $this->redirectAfterLogin(Yii::$app->user->identity);
     }
+
+    if ($model->load(Yii::$app->request->post()) && $model->login()) {
+        $user = Yii::$app->user->identity;
+
+        // Store company in session if any
+        if ($user->company_id) {
+            Yii::$app->session->set('company_id', $user->company_id);
+        }
+
+        return $this->redirectAfterLogin($user);
+    }
+
+    $model->password = '';
+    return $this->render('index', ['model' => $model]);
+}
+
+
+// NEW METHOD
+private function redirectAfterLogin($user)
+{
+    // Superadmin → main dashboard
+    if (Yii::$app->user->can('superadmin')) {
+        return $this->redirect(['site/dashboard']);
+    }
+
+    // Check for board memberships
+    $groupBoards = \app\models\BoardMembers::find()
+        ->joinWith('board')
+        ->where(['board_members.user_id' => $user->id])
+        ->andWhere(['IS NOT', 'boards.group_id', null])
+        ->all();
+
+    $companyBoards = \app\models\BoardMembers::find()
+        ->joinWith('board')
+        ->where(['board_members.user_id' => $user->id])
+        ->andWhere(['IS NOT', 'boards.company_id', null])
+        ->all();
+
+    // Logic
+    if ($groupBoards && !$companyBoards) {
+        // Group-only board member
+        $groupId = $groupBoards[0]->board->group_id;
+        return $this->redirect(['group/dashboard', 'group_id' => $groupId]);
+    } elseif (!$groupBoards && $companyBoards) {
+        // Company-only board member
+        $companyId = $companyBoards[0]->board->company_id;
+        Yii::$app->session->set('company_id', $companyId);
+        return $this->redirect(['company/dashboard', 'id' => $companyId]);
+    } elseif ($groupBoards && $companyBoards) {
+        // Belongs to both → show selection screen
+        return $this->redirect(['site/select-board']);
+    } else {
+        // Default fallback
+        return $this->redirect(['site/dashboard']);
+    }
+}
+
+
     public function actionLogin()
 {
     if (!Yii::$app->user->isGuest) {
