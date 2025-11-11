@@ -1,4 +1,5 @@
 <?php
+
 namespace app\controllers;
 
 use Yii;
@@ -6,6 +7,10 @@ use yii\web\Controller;
 use yii\web\NotFoundHttpException;
 use app\models\Company;
 use app\models\Group;
+use yii\data\ActiveDataProvider;
+
+
+
 
 class GroupController extends Controller
 {
@@ -51,13 +56,58 @@ class GroupController extends Controller
     }
 
     public function actionAllGroups()
-{
-    // Fetch all groups, optionally ordered by name
-    $groups = Group::find()->orderBy(['name' => SORT_ASC])->all();
+    {
+        $dataProvider = new ActiveDataProvider([
+            'query' => Group::find()->orderBy(['name' => SORT_ASC]),
+            'pagination' => [
+                'pageSize' => 10, // adjust as needed
+            ],
+        ]);
 
-    return $this->render('all-groups', [
-        'groups' => $groups,
-    ]);
-}
+        return $this->render('all-groups', [
+            'dataProvider' => $dataProvider,
+        ]);
+    }
 
+
+    /**
+     * Edit a group
+     */
+    public function actionEdit($group_id)
+    {
+        $model = Group::findOne($group_id);
+        if (!$model) {
+            throw new NotFoundHttpException('Group not found.');
+        }
+
+        if ($model->load(Yii::$app->request->post()) && $model->save()) {
+            Yii::$app->session->setFlash('success', 'Group updated successfully.');
+            return $this->redirect(['all-groups']);
+        }
+
+        return $this->render('edit', [
+            'model' => $model,
+        ]);
+    }
+
+    /**
+     * Delete a group
+     */
+    public function actionDelete($group_id)
+    {
+        $model = Group::findOne($group_id);
+        if (!$model) {
+            throw new NotFoundHttpException('Group not found.');
+        }
+
+        // Optional: prevent deletion if the group has companies
+        if ($model->getCompanies()->exists()) {
+            Yii::$app->session->setFlash('error', 'Cannot delete a group with companies.');
+            return $this->redirect(['all-groups']);
+        }
+
+        $model->delete();
+        Yii::$app->session->setFlash('success', 'Group deleted successfully.');
+        return $this->redirect(['all-groups']);
+    }
 }

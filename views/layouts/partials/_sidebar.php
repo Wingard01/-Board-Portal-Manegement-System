@@ -35,6 +35,7 @@ $documentsOpen = (strpos($currentRoute, 'documents/') === 0) ? 'show' : '';
 $reportsOpen = (strpos($currentRoute, 'reports/') === 0) ? 'show' : '';
 $userMgmtOpen = (strpos($currentRoute, 'users/') === 0 || strpos($currentRoute, 'roles/') === 0) ? 'show' : '';
 $companyDashboardOpen = ($currentRoute == 'company/dashboard') ? 'show' : '';
+$companiesOpen = (strpos($currentRoute, 'groups/') === 0 || strpos($currentRoute, 'company/index') === 0) ? 'show' : '';
 
 // Helper function for permissions
 function canAccess($permission, $isSuperAdmin)
@@ -176,6 +177,40 @@ $canManageCompanyData = $companyId; // Both super admin and regular users if the
                             class="menu-title"><?= $companyName ? htmlspecialchars($companyName . ' Dashboard') : 'Company Dashboard' ?></span>
                     </a>
                 <?php endif; ?>
+            </li>
+        <?php endif; ?>
+
+        <!-- COMPANIES SECTION (For both Super Admin and Regular Users) -->
+        <?php if (canAccessAny(['company.view', 'company.create', 'groups.view'], $isSuperAdmin)): ?>
+            <li class="nav-item">
+                <a class="nav-link <?= $companiesOpen ? '' : 'collapsed' ?>"
+                    data-toggle="collapse"
+                    href="#companies-collapse"
+                    aria-expanded="<?= $companiesOpen ? 'true' : 'false' ?>"
+                    aria-controls="companies-collapse">
+                    <span class="icon-bg"><i class="mdi mdi-office-building-multiple menu-icon"></i></span>
+                    <span class="menu-title">Companies</span>
+                    <i class="menu-arrow"></i>
+                </a>
+                <div class="collapse <?= $companiesOpen ?>" id="companies-collapse">
+                    <ul class="nav flex-column sub-menu">
+                        <!-- Groups -->
+                        <li class="nav-item">
+                            <a class="nav-link <?= $currentRoute == 'group/all-groups' ? 'active' : '' ?>"
+                                href="<?= Url::to(['/group/all-groups']) ?>">
+                                Groups
+                            </a>
+                        </li>
+
+                        <!-- Single Companies -->
+                        <li class="nav-item">
+                            <a class="nav-link <?= $currentRoute == 'company/index' ? 'active' : '' ?>"
+                                href="<?= Url::to(['/company/index']) ?>">
+                                Single Companies
+                            </a>
+                        </li>
+                    </ul>
+                </div>
             </li>
         <?php endif; ?>
 
@@ -457,7 +492,8 @@ $canManageCompanyData = $companyId; // Both super admin and regular users if the
         <!-- FOR SUPER ADMIN: Global Management Views -->
         <?php if ($isSuperAdmin): ?>
 
-            <!-- Company Management (Super Admin - All Companies) -->
+            <!-- OLD COMPANY MANAGEMENT - COMMENTED OUT -->
+            <?php /*
             <?php if (canAccessAny(['company.view', 'company.create'], $isSuperAdmin)): ?>
                 <li class="nav-item">
                     <a class="nav-link <?= $companyOpen ? '' : 'collapsed' ?>"
@@ -481,6 +517,7 @@ $canManageCompanyData = $companyId; // Both super admin and regular users if the
                     </div>
                 </li>
             <?php endif; ?>
+            */ ?>
 
             <!-- Global Boards View (Super Admin - All Boards) -->
             <?php if (canAccessAny(['board.view', 'board.create'], $isSuperAdmin)): ?>

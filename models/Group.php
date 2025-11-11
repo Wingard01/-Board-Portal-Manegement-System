@@ -10,7 +10,7 @@ use Yii;
  * @property int $id
  * @property string $name
  *
- * @property Companies[] $companies
+ * @property Company[] $companies
  * @property Users[] $users
  */
 class Group extends \yii\db\ActiveRecord
@@ -54,7 +54,7 @@ class Group extends \yii\db\ActiveRecord
      */
     public function getCompanies()
     {
-        return $this->hasMany(Companies::class, ['group_id' => 'id']);
+        return $this->hasMany(Company::class, ['group_id' => 'id']);
     }
 
     /**
@@ -66,5 +66,4 @@ class Group extends \yii\db\ActiveRecord
     {
         return $this->hasMany(Users::class, ['group_id' => 'id']);
     }
-
 }

@@ -1,4 +1,5 @@
 <?php
+
 use yii\helpers\Html;
 use yii\widgets\ActiveForm;
 
@@ -76,7 +77,8 @@ $this->params['breadcrumbs'][] = $this->title;
     }
 
     .form-group.d-flex {
-        justify-content: flex-start; /* Align buttons to the left */
+        justify-content: flex-start;
+        /* Align buttons to the left */
         gap: 8px;
     }
 </style>
@@ -108,9 +110,10 @@ $this->params['breadcrumbs'][] = $this->title;
                     'class' => 'btn btn-outline-primary'
                 ]) ?>
 
-                <?= Html::a('<i class="fa fa-times"></i> Cancel', ['group/index'], [
+                <?= Html::a('<i class="fa fa-times"></i> Cancel', ['group/all-groups'], [
                     'class' => 'btn btn-outline-secondary'
                 ]) ?>
+
             </div>
 
             <?php ActiveForm::end(); ?>

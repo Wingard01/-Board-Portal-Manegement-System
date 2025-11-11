@@ -217,7 +217,7 @@ class CompanyController extends CompanyBaseController  // ← Extend CompanyBase
             }
             if ($model->save()) {
                 Yii::$app->session->setFlash('success', 'Company updated successfully.');
-                return $this->redirect(['view', 'id' => $model->id]);
+                return $this->redirect(['index', 'id' => $model->id]);
             }
         }
 

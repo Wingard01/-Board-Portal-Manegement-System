@@ -96,9 +96,9 @@ $this->registerCss($css);
             <div class="float-right">
                 <?= Html::a('<i class="fa fa-plus"></i>&nbsp;&nbsp;Add Company', ['add'], ['class' => 'btn btn-primary']) ?>
 
-                <?= Html::a('<i class="fa fa-users"></i>&nbsp;&nbsp;Add Company Members', ['company-members/add'], [
+                <!-- < ?= Html::a('<i class="fa fa-users"></i>&nbsp;&nbsp;Add Company Members', ['company-members/add'], [
                     'class' => 'btn btn-primary ml-2'
-                ]) ?>
+                ]) ?> -->
             </div>
         </div>
     </div>
