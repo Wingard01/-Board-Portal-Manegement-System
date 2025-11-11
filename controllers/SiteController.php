@@ -9,6 +9,7 @@ use yii\web\BadRequestHttpException;
 use yii\filters\AccessControl;
 use yii\filters\VerbFilter;
 use yii\widgets\ActiveForm;
+use app\components\UserAccessHelper;
 
 // Models
 use app\models\LoginForm;
@@ -101,90 +102,156 @@ class SiteController extends Controller
     // }
    
    
+   
     public function actionIndex()
-{
-    $this->layout = 'mainlog';
-    $model = new LoginForm();
-
-    // Already logged in → redirect appropriately
-    if (!Yii::$app->user->isGuest) {
-        return $this->redirectAfterLogin(Yii::$app->user->identity);
-    }
-
-    if ($model->load(Yii::$app->request->post()) && $model->login()) {
-        $user = Yii::$app->user->identity;
-
-        // Store company in session if any
-        if ($user->company_id) {
-            Yii::$app->session->set('company_id', $user->company_id);
+    {
+        $this->layout = 'mainlog'; // use your custom login layout
+        $model = new LoginForm();
+    
+        // If already logged in → go to dashboard selection
+        if (!Yii::$app->user->isGuest) {
+            $user = Yii::$app->user->identity;
+            $dashboards = UserAccessHelper::getAccessibleDashboards($user->id);
+    
+            if (empty($dashboards)) {
+                Yii::$app->session->setFlash('error', 'You do not have access to any dashboard.');
+                return $this->render('no-access');
+            }
+    
+            if (count($dashboards) === 1) {
+                return $this->redirect($dashboards[0]['dashboard']);
+            }
+    
+            return $this->render('select-dashboard', ['dashboards' => $dashboards]);
         }
-
-        return $this->redirectAfterLogin($user);
+    
+        // Handle form submission
+        if ($model->load(Yii::$app->request->post()) && $model->login()) {
+            $user = Yii::$app->user->identity;
+            $dashboards = UserAccessHelper::getAccessibleDashboards($user->id);
+    
+            if (empty($dashboards)) {
+                Yii::$app->session->setFlash('error', 'You do not have access to any dashboard.');
+                Yii::$app->user->logout();
+                return $this->render('no-access');
+            }
+    
+            if (count($dashboards) === 1) {
+                // One dashboard only → redirect directly
+                return $this->redirect($dashboards[0]['dashboard']);
+            }
+    
+            // Multiple dashboards → show selection page
+            return $this->render('select-dashboard', ['dashboards' => $dashboards]);
+        }
+    
+        // Reset password field for safety and render login form
+        $model->password = '';
+        return $this->render('index', ['model' => $model]);
     }
-
-    $model->password = '';
-    return $this->render('index', ['model' => $model]);
-}
-
+    
+   
+    
 
 // NEW METHOD
-private function redirectAfterLogin($user)
-{
-    // Superadmin → main dashboard
-    if (Yii::$app->user->can('superadmin')) {
-        return $this->redirect(['site/dashboard']);
-    }
+// private function redirectAfterLogin($user)
+// {
+//     // Superadmin → main dashboard
+//     if (Yii::$app->user->can('superadmin')) {
+//         return $this->redirect(['site/dashboard']);
+//     }
 
-    // Check for board memberships
-    $groupBoards = \app\models\BoardMembers::find()
-        ->joinWith('board')
-        ->where(['board_members.user_id' => $user->id])
-        ->andWhere(['IS NOT', 'boards.group_id', null])
-        ->all();
+//     // Check for board memberships
+//     $groupBoards = \app\models\BoardMembers::find()
+//         ->joinWith('board')
+//         ->where(['board_members.user_id' => $user->id])
+//         ->andWhere(['IS NOT', 'boards.group_id', null])
+//         ->all();
 
-    $companyBoards = \app\models\BoardMembers::find()
-        ->joinWith('board')
-        ->where(['board_members.user_id' => $user->id])
-        ->andWhere(['IS NOT', 'boards.company_id', null])
-        ->all();
+//     $companyBoards = \app\models\BoardMembers::find()
+//         ->joinWith('board')
+//         ->where(['board_members.user_id' => $user->id])
+//         ->andWhere(['IS NOT', 'boards.company_id', null])
+//         ->all();
 
-    // Logic
-    if ($groupBoards && !$companyBoards) {
-        // Group-only board member
-        $groupId = $groupBoards[0]->board->group_id;
-        return $this->redirect(['group/dashboard', 'group_id' => $groupId]);
-    } elseif (!$groupBoards && $companyBoards) {
-        // Company-only board member
-        $companyId = $companyBoards[0]->board->company_id;
-        Yii::$app->session->set('company_id', $companyId);
-        return $this->redirect(['company/dashboard', 'id' => $companyId]);
-    } elseif ($groupBoards && $companyBoards) {
-        // Belongs to both → show selection screen
-        return $this->redirect(['site/select-board']);
-    } else {
-        // Default fallback
-        return $this->redirect(['site/dashboard']);
-    }
-}
+//     // Logic
+//     if ($groupBoards && !$companyBoards) {
+//         // Group-only board member
+//         $groupId = $groupBoards[0]->board->group_id;
+//         return $this->redirect(['group/dashboard', 'group_id' => $groupId]);
+//     } elseif (!$groupBoards && $companyBoards) {
+//         // Company-only board member
+//         $companyId = $companyBoards[0]->board->company_id;
+//         Yii::$app->session->set('company_id', $companyId);
+//         return $this->redirect(['company/dashboard', 'id' => $companyId]);
+//     } elseif ($groupBoards && $companyBoards) {
+//         // Belongs to both → show selection screen
+//         return $this->redirect(['site/select-board']);
+//     } else {
+//         // Default fallback
+//         return $this->redirect(['site/dashboard']);
+//     }
+// }
 
 
-    public function actionLogin()
-{
-    if (!Yii::$app->user->isGuest) {
-        return $this->goHome();
-    }
 
-    $model = new LoginForm();
+//     public function actionLogin()
+// {
+//     if (!Yii::$app->user->isGuest) {
+//         return $this->goHome();
+//     }
+
+//     $model = new LoginForm();
     
-    if ($model->load(Yii::$app->request->post()) && $model->login()) {
-        return $this->goBack();
+//     if ($model->load(Yii::$app->request->post()) && $model->login()) {
+//         return $this->goBack();
+//     }
+
+//     $model->password = '';
+//     return $this->render('login', [
+//         'model' => $model,
+//     ]);
+// }
+
+
+
+private function afterLogin($user)
+{
+    $dashboards = UserAccessHelper::getAccessibleDashboards($user->id);
+
+    if (count($dashboards) === 1) {
+        // Only one available — redirect automatically
+        return $this->redirect($dashboards[0]['dashboard']);
     }
 
-    $model->password = '';
-    return $this->render('login', [
-        'model' => $model,
+    // Multiple destinations — let the user pick
+    return $this->render('select-dashboard', [
+        'dashboards' => $dashboards,
     ]);
 }
+
+
+public function actionLogin()
+    {
+        // Redirect if already logged in
+        if (!Yii::$app->user->isGuest) {
+            return $this->redirect(['index']);
+        }
+
+        $model = new LoginForm();
+
+        if ($model->load(Yii::$app->request->post()) && $model->login()) {
+            // Login successful
+            $user = Yii::$app->user->identity;
+            return $this->afterLogin($user);
+        }
+
+        // Render login form
+        return $this->render('login', [
+            'model' => $model,
+        ]);
+    }
+
 
     /* ---------------------------
      * 4. Dashboard (Main after login)
