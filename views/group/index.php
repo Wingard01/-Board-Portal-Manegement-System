@@ -1,4 +1,5 @@
 <?php
+
 use yii\helpers\Html;
 use app\models\Company;
 
@@ -83,6 +84,9 @@ $this->registerCss($css);
         <div class="col text-end">
             <?= Html::a('<i class="fa fa-plus"></i>&nbsp;&nbsp;Add Company', ['company/add', 'group_id' => $group->id], [
                 'class' => 'btn btn-primary'
+            ]) ?>
+            <?= Html::a('<i class="fa fa-users"></i>&nbsp;&nbsp;Add Group Members', ['company-members/add'], [
+                'class' => 'btn btn-primary ml-2'
             ]) ?>
         </div>
     </div>

@@ -89,6 +89,7 @@ $this->registerCss($css);
         <div class="col">
             <div class="float-right">
                 <?= Html::a('<i class="fa fa-plus"></i>&nbsp;&nbsp;Add Group', ['add-group'], ['class' => 'btn btn-primary']) ?>
+
             </div>
         </div>
     </div>
