@@ -122,6 +122,7 @@ class Boards extends \yii\db\ActiveRecord
         return false;
     }
 
+
     public function getGroup()
     {
         return $this->hasOne(\app\models\Group::class, ['id' => 'group_id']);

@@ -1,4 +1,5 @@
 <?php
+
 namespace app\models;
 
 use Yii;
@@ -22,22 +23,22 @@ class Company extends ActiveRecord
     /**
      * Behaviors for timestamps and created_by / updated_by
      */
-public function behaviors()
-{
-    return [
-        [
-            'class' => TimestampBehavior::class,
-            'value' => function() { 
-                return date('Y-m-d H:i:s'); // store as proper datetime string
-            },
-        ],
-        [
-            'class' => BlameableBehavior::class,
-            'createdByAttribute' => 'created_by',
-            'updatedByAttribute' => 'updated_by',
-        ],
-    ];
-}
+    public function behaviors()
+    {
+        return [
+            [
+                'class' => TimestampBehavior::class,
+                'value' => function () {
+                    return date('Y-m-d H:i:s'); // store as proper datetime string
+                },
+            ],
+            [
+                'class' => BlameableBehavior::class,
+                'createdByAttribute' => 'created_by',
+                'updatedByAttribute' => 'updated_by',
+            ],
+        ];
+    }
 
 
     /**
@@ -46,7 +47,7 @@ public function behaviors()
     public function rules()
     {
         return [
-            
+
             [['name'], 'required'],
             [['description'], 'string'],
             [['size'], 'integer'],
@@ -55,7 +56,7 @@ public function behaviors()
             [['registration_number', 'tax_id', 'contact_phone'], 'string', 'max' => 50],
             [['headquarters', 'logo'], 'string', 'max' => 255],
             [['contact_email', 'website'], 'string', 'max' => 100],
-            [['status'], 'in', 'range' => ['Active','Inactive']],
+            [['status'], 'in', 'range' => ['Active', 'Inactive']],
             [['name'], 'unique'],
             [['registration_number'], 'unique'],
             [['tax_id'], 'unique'],
@@ -107,29 +108,28 @@ public function behaviors()
     }
 
     public function getMembers()
-{
-    return $this->hasMany(\app\models\User::class, ['id' => 'user_id'])
-                ->viaTable('company_members', ['company_id' => 'id']);
-}
+    {
+        return $this->hasMany(\app\models\User::class, ['id' => 'user_id'])
+            ->viaTable('company_members', ['company_id' => 'id']);
+    }
 
-public function getCompanyMembers()
-{
-    return $this->hasMany(\app\models\CompanyMember::class, ['company_id' => 'id']);
-}
+    public function getCompanyMembers()
+    {
+        return $this->hasMany(\app\models\CompanyMember::class, ['company_id' => 'id']);
+    }
 
-public function getGroup()
-{
-    return $this->hasOne(Group::class, ['id' => 'group_id']);
-}
+    public function getGroup()
+    {
+        return $this->hasOne(Group::class, ['id' => 'group_id']);
+    }
 
-public function getParentCompany()
-{
-    return $this->hasOne(Company::class, ['id' => 'parent_id']);
-}
+    public function getParentCompany()
+    {
+        return $this->hasOne(Company::class, ['id' => 'parent_id']);
+    }
 
-public function getSubsidiaries()
-{
-    return $this->hasMany(Company::class, ['parent_id' => 'id']);
-}
-
+    public function getSubsidiaries()
+    {
+        return $this->hasMany(Company::class, ['parent_id' => 'id']);
+    }
 }

@@ -379,4 +379,6 @@ public function scenarios()
     $scenarios['profileUpdate'] = ['first_name', 'last_name', 'username', 'email', 'phone', 'bio', 'profile_picture'];
     return $scenarios;
 }
+
+
 }

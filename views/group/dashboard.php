@@ -1,48 +1,25 @@
 <?php
 /* @var $this yii\web\View */
+/* @var $group app\models\Group */
+/* @var $stats array */
+/* @var $meetingStats array */
+/* @var $resolutionStats array */
+/* @var $taskStats array */
+/* @var $committeeStats array */
+/* @var $companies array */
+/* @var $committeePerformance array */
+/* @var $upcomingMeetings array */
+/* @var $pendingActions array */
 
 use yii\helpers\Url;
 use yii\helpers\Html;
 
-$this->title = 'Board Portal Dashboard';
+$this->title = $group->name . ' - Group Dashboard';
 
-// User info
-$userName = 'John Musinguzi';
-$userRole = 'Group Chairman';
-$groupName = 'SERVICE COPS GROUP';
-
-// Statistics
-$meetingStats = ['total' => 45, 'monthly' => 8];
-$resolutionStats = ['pending' => 12, 'urgent' => 3, 'approved' => 28, 'rejected' => 5];
-$taskStats = ['active' => 15, 'completion_rate' => 87];
-$committeeStats = ['total' => 8, 'active' => 6];
-
-// Companies
-$companies = [
-    ['id' => 1, 'name' => 'Service Cops Limited', 'type' => 'group', 'branches' => 2, 'status' => 'Active'],
-    ['id' => 2, 'name' => 'FinCom', 'type' => 'group', 'branches' => 0, 'status' => 'Active'],
-    ['id' => 3, 'name' => 'Centenary', 'type' => 'group', 'branches' => 0, 'status' => 'Active'],
-];
-
-// Committee performance
-$committeePerformance = [
-    (object)['name' => 'Audit Committee', 'completion_rate' => 85],
-    (object)['name' => 'Finance Committee', 'completion_rate' => 92],
-    (object)['name' => 'HR Committee', 'completion_rate' => 78],
-    (object)['name' => 'Safety Committee', 'completion_rate' => 65],
-    (object)['name' => 'IT Committee', 'completion_rate' => 45],
-    (object)['name' => 'Compliance Committee', 'completion_rate' => 88]
-];
-
-// Group statistics
-$groupStats = [
-    'total_companies' => 3,
-    'total_branches' => 2,
-    'total_board_members' => 18,
-    'total_meetings_this_month' => 8,
-    'pending_resolutions' => 12,
-    'active_committees' => 7,
-];
+// Prepare data for JavaScript chart
+$approved = isset($resolutionStats['approved']) ? $resolutionStats['approved'] : 0;
+$pending = isset($resolutionStats['pending']) ? $resolutionStats['pending'] : 0;
+$rejected = isset($resolutionStats['rejected']) ? $resolutionStats['rejected'] : 0;
 
 $css = <<<CSS
 .board-dashboard {
@@ -228,8 +205,8 @@ $this->registerCss($css);
                     <i class="fas fa-building"></i>
                 </div>
                 <h5>Companies</h5>
-                <h2><?= $groupStats['total_companies'] ?></h2>
-                <p><?= $groupStats['total_branches'] ?> Branches</p>
+                <h2><?= isset($stats['total_companies']) ? $stats['total_companies'] : 0 ?></h2>
+                <p><?= isset($stats['total_branches']) ? $stats['total_branches'] : 0 ?> Branches</p>
             </div>
         </div>
         <div class="col-xl-2 col-lg-4 col-md-6">
@@ -238,7 +215,7 @@ $this->registerCss($css);
                     <i class="fas fa-users"></i>
                 </div>
                 <h5>Board Members</h5>
-                <h2><?= $groupStats['total_board_members'] ?></h2>
+                <h2><?= isset($stats['total_board_members']) ? $stats['total_board_members'] : 0 ?></h2>
                 <p>All companies</p>
             </div>
         </div>
@@ -248,7 +225,7 @@ $this->registerCss($css);
                     <i class="fas fa-calendar-alt"></i>
                 </div>
                 <h5>Meetings</h5>
-                <h2><?= $meetingStats['monthly'] ?></h2>
+                <h2><?= isset($meetingStats['monthly']) ? $meetingStats['monthly'] : 0 ?></h2>
                 <p>This month</p>
             </div>
         </div>
@@ -258,8 +235,8 @@ $this->registerCss($css);
                     <i class="fas fa-file-alt"></i>
                 </div>
                 <h5>Pending</h5>
-                <h2><?= $resolutionStats['pending'] ?></h2>
-                <p><?= $resolutionStats['urgent'] ?> Urgent</p>
+                <h2><?= isset($resolutionStats['pending']) ? $resolutionStats['pending'] : 0 ?></h2>
+                <p><?= isset($resolutionStats['urgent']) ? $resolutionStats['urgent'] : 0 ?> Urgent</p>
             </div>
         </div>
         <div class="col-xl-2 col-lg-4 col-md-6">
@@ -268,8 +245,8 @@ $this->registerCss($css);
                     <i class="fas fa-users-cog"></i>
                 </div>
                 <h5>Committees</h5>
-                <h2><?= $committeeStats['total'] ?></h2>
-                <p><?= $committeeStats['active'] ?> Active</p>
+                <h2><?= isset($committeeStats['total']) ? $committeeStats['total'] : 0 ?></h2>
+                <p><?= isset($committeeStats['active']) ? $committeeStats['active'] : 0 ?> Active</p>
             </div>
         </div>
         <div class="col-xl-2 col-lg-4 col-md-6">
@@ -278,8 +255,8 @@ $this->registerCss($css);
                     <i class="fas fa-tasks"></i>
                 </div>
                 <h5>Active Tasks</h5>
-                <h2><?= $taskStats['active'] ?></h2>
-                <p><?= $taskStats['completion_rate'] ?>% Complete</p>
+                <h2><?= isset($taskStats['active']) ? $taskStats['active'] : 0 ?></h2>
+                <p><?= isset($taskStats['completion_rate']) ? $taskStats['completion_rate'] : 0 ?>% Complete</p>
             </div>
         </div>
     </div>
@@ -295,25 +272,25 @@ $this->registerCss($css);
                 <h4><i class="fas fa-bolt"></i> Quick Actions</h4>
                 <div class="row">
                     <div class="col-md-3 mb-3">
-                        <a href="<?= Url::to(['/meetings/create']) ?>" class="btn btn-primary-custom btn-block btn-action">
+                        <a href="<?= Url::to(['/meetings/create', 'group_id' => $group->id]) ?>" class="btn btn-primary-custom btn-block btn-action">
                             <i class="fas fa-calendar-plus"></i><br>
                             <small>Schedule Meeting</small>
                         </a>
                     </div>
                     <div class="col-md-3 mb-3">
-                        <a href="<?= Url::to(['/resolution/create']) ?>" class="btn btn-primary-custom btn-block btn-action">
-                            <i class="fas fa-file-alt"></i><br>
-                            <small>Create Resolution</small>
+                        <a href="<?= Url::to(['/boards/create', 'group_id' => $group->id]) ?>" class="btn btn-primary-custom btn-block btn-action">
+                            <i class="fas fa-users"></i><br>
+                            <small>Create Board</small>
                         </a>
                     </div>
                     <div class="col-md-3 mb-3">
-                        <a href="<?= Url::to(['/documents/create']) ?>" class="btn btn-primary-custom btn-block btn-action">
-                            <i class="fas fa-upload"></i><br>
-                            <small>Upload Document</small>
+                        <a href="<?= Url::to(['/company/add-subsidiary-company', 'group_id' => $group->id]) ?>" class="btn btn-primary-custom btn-block btn-action">
+                            <i class="fas fa-plus"></i><br>
+                            <small>Add Company</small>
                         </a>
                     </div>
                     <div class="col-md-3 mb-3">
-                        <a href="<?= Url::to(['/company/hierarchy-tree']) ?>" class="btn btn-primary-custom btn-block btn-action">
+                        <a href="<?= Url::to(['/group/index', 'group_id' => $group->id]) ?>" class="btn btn-primary-custom btn-block btn-action">
                             <i class="fas fa-sitemap"></i><br>
                             <small>View Hierarchy</small>
                         </a>
@@ -323,31 +300,37 @@ $this->registerCss($css);
 
             <!-- Your Companies & Boards -->
             <div class="card-section">
-                <h4><i class="fas fa-building"></i> Your Companies & Boards</h4>
+                <h4><i class="fas fa-building"></i> Your Companies</h4>
 
-                <?php foreach ($companies as $company): ?>
-                    <div class="company-card">
-                        <div class="d-flex justify-content-between align-items-start">
-                            <div class="flex-grow-1">
-                                <h5>
-                                    <?= Html::encode($company['name']) ?>
-                                    <span class="badge badge-success badge-custom ml-2"><?= $company['status'] ?></span>
-                                </h5>
-                                <p class="mb-2 text-muted">
-                                    <small>
-                                        <strong>Your Role:</strong> Chairman | 
-                                        <strong>Branches:</strong> <?= $company['branches'] ?>
-                                    </small>
-                                </p>
-                                <div>
-                                    <?= Html::a('<i class="fas fa-tachometer-alt"></i> Dashboard', ['company/dashboard', 'id' => $company['id']], ['class' => 'btn btn-sm btn-primary-custom mr-2']) ?>
-                                    <?= Html::a('<i class="fas fa-users"></i> Board', ['board/index', 'company_id' => $company['id']], ['class' => 'btn btn-sm btn-outline-secondary mr-2']) ?>
-                                    <?= Html::a('<i class="fas fa-calendar"></i> Meetings', ['meetings/index', 'company_id' => $company['id']], ['class' => 'btn btn-sm btn-outline-info']) ?>
+                <?php if (!empty($companies)): ?>
+                    <?php foreach ($companies as $company): ?>
+                        <div class="company-card">
+                            <div class="d-flex justify-content-between align-items-start">
+                                <div class="flex-grow-1">
+                                    <h5>
+                                        <?= Html::encode(isset($company['name']) ? $company['name'] : 'Unknown Company') ?>
+                                        <span class="badge badge-success badge-custom ml-2"><?= isset($company['status']) ? $company['status'] : 'Active' ?></span>
+                                    </h5>
+                                    <p class="mb-2 text-muted">
+                                        <small>
+                                            <strong>Branches:</strong> <?= isset($company['subsidiaries']) ? count($company['subsidiaries']) : 0 ?>
+                                        </small>
+                                    </p>
+                                    <div>
+                                        <?= Html::a('<i class="fas fa-tachometer-alt"></i> Dashboard', 
+                                            ['company/dashboard', 'id' => isset($company['id']) ? $company['id'] : ''], 
+                                            ['class' => 'btn btn-sm btn-primary-custom mr-2']) ?>
+                                        <?= Html::a('<i class="fas fa-users"></i> Board', 
+                                            ['boards/index', 'company_id' => isset($company['id']) ? $company['id'] : ''], 
+                                            ['class' => 'btn btn-sm btn-outline-secondary mr-2']) ?>
+                                    </div>
                                 </div>
                             </div>
                         </div>
-                    </div>
-                <?php endforeach; ?>
+                    <?php endforeach; ?>
+                <?php else: ?>
+                    <p class="text-muted text-center py-3">No companies in this group yet.</p>
+                <?php endif; ?>
             </div>
 
             <!-- Upcoming Meetings & Pending Actions -->
@@ -356,7 +339,7 @@ $this->registerCss($css);
                     <div class="card-section">
                         <div class="d-flex justify-content-between align-items-center mb-3">
                             <h4 class="mb-0"><i class="fas fa-calendar-alt"></i> Upcoming Meetings</h4>
-                            <a href="<?= Url::to(['/meetings']) ?>" class="btn btn-sm btn-outline-primary">View All</a>
+                            <a href="<?= Url::to(['/meetings', 'group_id' => $group->id]) ?>" class="btn btn-sm btn-outline-primary">View All</a>
                         </div>
                         <?php if (!empty($upcomingMeetings)): ?>
                             <?php foreach ($upcomingMeetings as $meeting): ?>
@@ -380,12 +363,12 @@ $this->registerCss($css);
                     <div class="card-section">
                         <div class="d-flex justify-content-between align-items-center mb-3">
                             <h4 class="mb-0"><i class="fas fa-tasks"></i> Pending Actions</h4>
-                            <a href="<?= Url::to(['/action-item/index']) ?>" class="btn btn-sm btn-outline-primary">View All</a>
+                            <a href="<?= Url::to(['/action-item/index', 'group_id' => $group->id]) ?>" class="btn btn-sm btn-outline-primary">View All</a>
                         </div>
                         <?php if (!empty($pendingActions)): ?>
                             <?php foreach ($pendingActions as $action): ?>
-                                <div class="action-item <?= $action->priority === 'HIGH' ? 'urgent' : '' ?>">
-                                    <strong><?= Html::encode($action->title ?? $action->description) ?></strong><br>
+                                <div class="action-item <?= (isset($action->priority) && $action->priority === 'HIGH') ? 'urgent' : '' ?>">
+                                    <strong><?= Html::encode(isset($action->title) ? $action->title : (isset($action->description) ? $action->description : 'Unknown Action')) ?></strong><br>
                                     <small class="text-muted">
                                         <?php if (isset($action->due_date)): ?>
                                             <i class="far fa-clock"></i> Due: <?= Yii::$app->formatter->asDate($action->due_date) ?>
@@ -404,22 +387,41 @@ $this->registerCss($css);
             </div>
 
             <!-- Committee Performance -->
+            <?php if (!empty($committeePerformance)): ?>
             <div class="card-section">
                 <h4><i class="fas fa-chart-bar"></i> Committee Performance</h4>
                 <?php foreach ($committeePerformance as $committee): ?>
                     <div class="d-flex justify-content-between align-items-center py-2 border-bottom">
-                        <span class="font-weight-medium"><?= Html::encode($committee->name) ?></span>
+                        <span class="font-weight-medium">
+                            <?php 
+                            if (is_array($committee)) {
+                                echo Html::encode(isset($committee['name']) ? $committee['name'] : 'Unknown Committee');
+                            } else {
+                                echo Html::encode(isset($committee->name) ? $committee->name : 'Unknown Committee');
+                            }
+                            ?>
+                        </span>
                         <div class="d-flex align-items-center">
                             <div class="progress progress-custom mr-3" style="width: 120px;">
-                                <div class="progress-bar bg-<?= $committee->completion_rate >= 80 ? 'success' : ($committee->completion_rate >= 50 ? 'warning' : 'danger') ?>" 
-                                     style="width: <?= $committee->completion_rate ?>%">
+                                <?php 
+                                $completionRate = 0;
+                                if (is_array($committee)) {
+                                    $completionRate = isset($committee['completion_rate']) ? $committee['completion_rate'] : 0;
+                                } else {
+                                    $completionRate = isset($committee->completion_rate) ? $committee->completion_rate : 0;
+                                }
+                                $progressClass = $completionRate >= 80 ? 'success' : ($completionRate >= 50 ? 'warning' : 'danger');
+                                ?>
+                                <div class="progress-bar bg-<?= $progressClass ?>" 
+                                     style="width: <?= $completionRate ?>%">
                                 </div>
                             </div>
-                            <strong style="min-width: 40px;"><?= $committee->completion_rate ?>%</strong>
+                            <strong style="min-width: 40px;"><?= $completionRate ?>%</strong>
                         </div>
                     </div>
                 <?php endforeach; ?>
             </div>
+            <?php endif; ?>
 
         </div>
 
@@ -429,11 +431,14 @@ $this->registerCss($css);
             <!-- Quick Links -->
             <div class="card-section">
                 <h4><i class="fas fa-link"></i> Quick Links</h4>
-                <?= Html::a('<i class="fas fa-chart-bar"></i> Performance Analytics', ['analytics/group'], ['class' => 'quick-link']) ?>
-                <?= Html::a('<i class="fas fa-file-invoice"></i> Financial Summary', ['reports/financial'], ['class' => 'quick-link']) ?>
-                <?= Html::a('<i class="fas fa-check-circle"></i> Compliance Dashboard', ['compliance/index'], ['class' => 'quick-link']) ?>
-                <?= Html::a('<i class="fas fa-users"></i> All Board Members', ['board/all'], ['class' => 'quick-link']) ?>
-                <?= Html::a('<i class="fas fa-folder-open"></i> Document Library', ['documents/index'], ['class' => 'quick-link']) ?>
+                <?= Html::a('<i class="fas fa-chart-bar"></i> Group Analytics', 
+                    ['analytics/group', 'group_id' => $group->id], ['class' => 'quick-link']) ?>
+                <?= Html::a('<i class="fas fa-file-invoice"></i> Financial Reports', 
+                    ['reports/financial', 'group_id' => $group->id], ['class' => 'quick-link']) ?>
+                <?= Html::a('<i class="fas fa-users"></i> Board Members', 
+                    ['board-members/index', 'group_id' => $group->id], ['class' => 'quick-link']) ?>
+                <?= Html::a('<i class="fas fa-folder-open"></i> Documents', 
+                    ['documents/index', 'group_id' => $group->id], ['class' => 'quick-link']) ?>
             </div>
 
             <!-- Resolution Status -->
@@ -446,15 +451,15 @@ $this->registerCss($css);
                     <div class="row text-center">
                         <div class="col-4">
                             <span class="badge badge-success badge-custom">Approved</span>
-                            <h5 class="mt-2 mb-0"><?= $resolutionStats['approved'] ?></h5>
+                            <h5 class="mt-2 mb-0"><?= $approved ?></h5>
                         </div>
                         <div class="col-4">
                             <span class="badge badge-warning badge-custom">Pending</span>
-                            <h5 class="mt-2 mb-0"><?= $resolutionStats['pending'] ?></h5>
+                            <h5 class="mt-2 mb-0"><?= $pending ?></h5>
                         </div>
                         <div class="col-4">
                             <span class="badge badge-danger badge-custom">Rejected</span>
-                            <h5 class="mt-2 mb-0"><?= $resolutionStats['rejected'] ?></h5>
+                            <h5 class="mt-2 mb-0"><?= $rejected ?></h5>
                         </div>
                     </div>
                 </div>
@@ -466,22 +471,22 @@ $this->registerCss($css);
                 <div class="list-group list-group-flush">
                     <div class="list-group-item-custom">
                         <small class="text-muted">2 hours ago</small><br>
-                        <strong>Service Cops Limited</strong><br>
-                        <small>Board meeting minutes approved</small>
+                        <strong><?= Html::encode($group->name) ?></strong><br>
+                        <small>New meeting scheduled for next week</small>
                     </div>
                     <div class="list-group-item-custom">
                         <small class="text-muted">5 hours ago</small><br>
-                        <strong>FinCom</strong><br>
-                        <small>Q3 Financial Report uploaded</small>
+                        <strong>System Update</strong><br>
+                        <small>Quarterly reports are now available</small>
                     </div>
                     <div class="list-group-item-custom">
                         <small class="text-muted">1 day ago</small><br>
-                        <strong>Centenary</strong><br>
-                        <small>New resolution requires approval</small>
+                        <strong>Board Portal</strong><br>
+                        <small>New features added to dashboard</small>
                     </div>
                 </div>
                 <div class="text-center mt-3">
-                    <?= Html::a('View All →', ['notifications/index'], ['class' => 'btn btn-outline-secondary btn-sm']) ?>
+                    <?= Html::a('View All →', ['notifications/index', 'group_id' => $group->id], ['class' => 'btn btn-outline-secondary btn-sm']) ?>
                 </div>
             </div>
 
@@ -499,7 +504,7 @@ var resolutionChart = new Chart(ctx, {
     data: {
         labels: ['Approved', 'Pending', 'Rejected'],
         datasets: [{
-            data: [{$resolutionStats['approved']}, {$resolutionStats['pending']}, {$resolutionStats['rejected']}],
+            data: [{$approved}, {$pending}, {$rejected}],
             backgroundColor: ['#2f855a', '#d69e2e', '#c53030'],
             borderWidth: 3,
             borderColor: '#fff'

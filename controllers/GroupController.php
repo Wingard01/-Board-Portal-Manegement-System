@@ -14,6 +14,131 @@ use yii\data\ActiveDataProvider;
 
 class GroupController extends Controller
 {
+
+
+    public function actionDashboard($group_id)
+    {
+        $group = Group::findOne($group_id);
+        if (!$group) {
+            throw new NotFoundHttpException('Group not found.');
+        }
+
+        // 🧩 Fetch all companies under this group
+        $companies = Company::find()->where(['group_id' => $group_id])->all();
+        $companyIds = array_column($companies, 'id');
+
+        // -----------------------------
+        // 📊 DASHBOARD STATS
+        // -----------------------------
+
+        $totalCompanies = count($companies);
+        $totalMembers = 0;
+        $totalCommittees = 0;
+        $totalResolutions = 0;
+
+        if (!empty($companyIds)) {
+            $totalMembers = \app\models\CompanyMember::find()
+                ->where(['company_id' => $companyIds])
+                ->count();
+
+            $totalCommittees = \app\models\Committees::find()
+                ->where(['company_id' => $companyIds])
+                ->count();
+
+            $totalResolutions = \app\models\Resolutions::find()
+                ->joinWith('meeting')
+                ->where(['meetings.company_id' => $companyIds])
+                ->count();
+        }
+
+        // -----------------------------
+        // 🧮 Meeting Stats
+        // -----------------------------
+        $meetingStats = [
+            'monthly' => \app\models\Meetings::find()
+                ->where(['company_id' => $companyIds])
+                ->andWhere(['>=', 'start_time', date('Y-m-01')])
+                ->count(),
+            'pending' => \app\models\Meetings::find()
+                ->where(['company_id' => $companyIds, 'status' => 'Pending'])
+                ->count(),
+        ];
+
+        // -----------------------------
+// 📝 Resolution Stats
+// -----------------------------
+$resolutionStats = [
+    'approved' => \app\models\Resolutions::find()
+        ->joinWith('meeting')
+        ->where(['meetings.company_id' => $companyIds, 'resolutions.status' => 'Approved'])
+        ->count(),
+    'pending' => \app\models\Resolutions::find()
+        ->joinWith('meeting')
+        ->where(['meetings.company_id' => $companyIds, 'resolutions.status' => 'Pending'])
+        ->count(),
+    'rejected' => \app\models\Resolutions::find()
+        ->joinWith('meeting')
+        ->where(['meetings.company_id' => $companyIds, 'resolutions.status' => 'Rejected'])
+        ->count(),
+    'urgent' => \app\models\Resolutions::find()
+        ->joinWith('meeting')
+        ->where(['meetings.company_id' => $companyIds, 'resolutions.priority' => 'Urgent'])
+        ->count(),
+];
+
+
+        // -----------------------------
+        // 📝 Committee Stats
+        // -----------------------------
+        $committeeStats = [
+            'total'  => $totalCommittees,
+            'active' => \app\models\Committees::find()
+                ->where(['company_id' => $companyIds, 'status' => 'Active'])
+                ->count(),
+        ];
+
+        // -----------------------------
+        // 📝 Task Stats (dummy data)
+        // -----------------------------
+        $taskStats = [
+            'active' => 12,           // example: 12 active tasks
+            'completion_rate' => 75,  // example: 75% complete
+        ];
+
+        // -----------------------------
+        // 📈 Placeholder performance stats
+        // -----------------------------
+        $committeePerformance = [
+            ['name' => 'Audit Committee', 'performance' => 80],
+            ['name' => 'Finance Committee', 'performance' => 70],
+            ['name' => 'Risk Committee', 'performance' => 60],
+        ];
+
+        // -----------------------------
+        // 🧮 Group Overview
+        // -----------------------------
+        $stats = [
+            'total_companies'      => $totalCompanies ?? 0,
+            'total_branches'       => $totalBranches ?? 0,
+            'total_board_members'  => $totalMembers ?? 0,
+            'committees'           => $totalCommittees ?? 0,
+            'resolutions'          => $totalResolutions ?? 0,
+        ];
+
+        // Render the group dashboard
+        return $this->render('dashboard', [
+            'group'                => $group,
+            'stats'                => $stats,
+            'committeePerformance' => $committeePerformance,
+            'meetingStats'         => $meetingStats,
+            'resolutionStats'      => $resolutionStats,
+            'committeeStats'       => $committeeStats,
+            'taskStats'            => $taskStats,
+        ]);
+    }
+
+
+
     /**
      * Add a new group
      */
@@ -71,47 +196,9 @@ class GroupController extends Controller
 
 
 
-    public function actionDashboard($group_id)
+    public function actionDash()
     {
-        // 1️⃣ Get the group record
-        $group = Group::findOne($group_id);
-        if (!$group) {
-            throw new NotFoundHttpException('Group not found.');
-        }
-
-        // 2️⃣ Fetch related data
-        $companies = Company::find()->where(['group_id' => $group_id])->all();
-        $totalCompanies = count($companies);
-
-        // Optional: if companies have members or meetings, you can add aggregated counts here
-        $totalMembers = 0;
-        $totalMeetings = 0;
-
-        foreach ($companies as $company) {
-            if (method_exists($company, 'getMembersCount')) {
-                $totalMembers += $company->getMembersCount();
-            }
-            if (method_exists($company, 'getMeetingsCount')) {
-                $totalMeetings += $company->getMeetingsCount();
-            }
-        }
-
-        // 3️⃣ Get recent companies (subsidiaries)
-        $recentCompanies = Company::find()
-            ->where(['group_id' => $group_id])
-            ->orderBy(['created_at' => SORT_DESC])
-            ->limit(5)
-            ->all();
-
-        // 4️⃣ Render the dashboard view
-        return $this->render('dashboard', [
-            'group' => $group,
-            'companies' => $companies,
-            'recentCompanies' => $recentCompanies,
-            'totalCompanies' => $totalCompanies,
-            'totalMembers' => $totalMembers,
-            'totalMeetings' => $totalMeetings,
-        ]);
+        return $this->render('dashboard', []);
     }
 
 
