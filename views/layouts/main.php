@@ -6,6 +6,7 @@
 use yii\helpers\Html;
 use app\assets\AppAsset; // Adjust namespace if needed
 use app\components\NotificationService;
+use app\components\UserSidebarHelper;
 use yii\helpers\Url;
 
 // Get notifications for current user
@@ -15,7 +16,8 @@ $notifications = NotificationService::getRecentNotifications(Yii::$app->user->id
 AppAsset::register($this);
 
 // Register CSS to REMOVE excessive spacing
-$this->registerCss(<<<CSS
+$this->registerCss(
+    <<<CSS
     /* REMOVE excessive top padding/margin */
     .page-body-wrapper {
         padding-top: 0 !important;
@@ -66,14 +68,14 @@ CSS
 <!-- End Head Section -->
 
 <body>
-<?php $this->beginBody() ?>
+    <?php $this->beginBody() ?>
     <div class="container-scroller">
         <!-- partial:partials/_navbar.html -->
         <?= $this->render('partials/_navbar') ?>
         <!-- partial -->
         <div class="container-fluid page-body-wrapper">
-            <!-- partial:partials/_sidebar.html -->
-            <?= $this->render('partials/_sidebar') ?>
+            <!-- partial: Dynamic Sidebar -->
+            <?= UserSidebarHelper::renderSidebar($this) ?>
             <!-- partial -->
             <div class="main-panel">
                 <div class="content-wrapper">
@@ -86,11 +88,13 @@ CSS
             </div>
             <!-- main-panel ends -->
         </div>
+
         <!-- page-body-wrapper ends -->
     </div>
     <!-- container-scroller -->
 
-<?php $this->endBody() ?>
+    <?php $this->endBody() ?>
 </body>
+
 </html>
 <?php $this->endPage() ?>
