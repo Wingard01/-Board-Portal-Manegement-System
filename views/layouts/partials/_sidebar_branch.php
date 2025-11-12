@@ -86,7 +86,7 @@ function canAccessAny($permissions, $isSuperAdmin)
                         <i class="mdi mdi-office-building" style="margin-right:8px;"></i>
                         <?= htmlspecialchars($branchName) ?>
                     </div>
-                    <div class="company-label">Branch Dashboard</div>
+                    <div class="company-label">Active Branch</div>
                 </div>
             </li>
         <?php endif; ?>

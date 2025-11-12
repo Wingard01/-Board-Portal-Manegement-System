@@ -5,6 +5,7 @@ namespace app\controllers;
 use Yii;
 use yii\web\Controller;
 use app\models\Company;
+use yii\web\NotFoundHttpException;
 
 class BranchController extends Controller
 {
@@ -20,4 +21,34 @@ class BranchController extends Controller
             'branch' => $branch,
         ]);
     }
+
+    //adding a branch of a subsidiarycompany
+    public function actionAddBranch($company_id)
+    {
+        $parentCompany = Company::findOne($company_id);
+        if (!$parentCompany) {
+            throw new NotFoundHttpException('Parent company not found.');
+        }
+
+        $model = new Company();
+        $model->parent_id = $parentCompany->id; // prefill parent
+        $model->group_id = $parentCompany->group_id; // prefill group
+
+        if ($model->load(Yii::$app->request->post()) && $model->save()) {
+            Yii::$app->session->setFlash('success', 'Branch added successfully.');
+
+            $redirectUrl = $parentCompany->group_id
+                ? ['group/index', 'group_id' => $parentCompany->group_id]
+                : ['company/index'];
+
+            return $this->redirect($redirectUrl);
+        }
+
+
+        return $this->render('add-branch', [
+            'model' => $model,
+            'parentCompany' => $parentCompany,
+        ]);
+    }
+
 }
