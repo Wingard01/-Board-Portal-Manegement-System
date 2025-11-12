@@ -355,6 +355,12 @@ public function getFullName()
     return trim($this->first_name . ' ' . $this->last_name) ?: $this->username;
 }
 
+public function getGroup()
+{
+    return $this->hasOne(\app\models\Group::class, ['id' => 'group_id']);
+}
+
+
 
 }
 

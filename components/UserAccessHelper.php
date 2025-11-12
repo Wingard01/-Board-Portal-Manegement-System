@@ -142,4 +142,56 @@ class UserAccessHelper
 
         return $dashboards;
     }
+
+
+
+//for gettimg active branch/company/group
+
+public static function getCurrentEntityLabel($user)
+{
+    if (!$user || $user->isGuest) {
+        return null;
+    }
+
+    $userModel = \app\models\Users::findOne($user->id);
+
+    // Check Group first
+    if ($userModel && $userModel->group_id) {
+        return [
+            'name' => $userModel->group->name,
+            'label' => 'Active Group',
+        ];
+    }
+
+    // Then check Company / Branch
+    if ($userModel && $userModel->company_id) {
+        $company = \app\models\Company::findOne($userModel->company_id);
+        if ($company) {
+            if ($company->parent_id) {
+                return [
+                    'name' => $company->name,
+                    'label' => 'Active Branch',
+                ];
+            } else {
+                return [
+                    'name' => $company->name,
+                    'label' => 'Active Company',
+                ];
+            }
+        }
+    }
+
+    // Fallback for superadmins
+    if (Yii::$app->user->can('superadmin')) {
+        return [
+            'name' => 'Super Administrator',
+            'label' => 'Full System Access',
+        ];
+    }
+
+    return null;
+}
+
+
+
 }

@@ -1,6 +1,9 @@
 <?php
 
 use yii\helpers\Url;
+use app\components\UserAccessHelper;
+
+$currentEntity = UserAccessHelper::getCurrentEntityLabel(Yii::$app->user);
 
 $currentRoute = Yii::$app->controller->route;
 $user = Yii::$app->user;
@@ -59,6 +62,8 @@ function canAccessAny($permissions, $isSuperAdmin)
 // Check if user can manage company-specific data
 $canManageCompanyData = $companyId; // Both super admin and regular users if they have a company
 ?>
+
+
 <style>
     /* Your existing CSS styles remain the same */
     .sidebar .nav .nav-item .nav-link,
@@ -136,29 +141,20 @@ $canManageCompanyData = $companyId; // Both super admin and regular users if the
         <!-- <li class="nav-item nav-category">Board System Portal</li> -->
 
         <!-- Company Information Display -->
-        <?php if (!$user->isGuest && $companyName): ?>
+        <?php if ($currentEntity): ?>
             <li class="nav-item">
                 <div class="company-info">
                     <div class="company-name">
                         <i class="mdi mdi-office-building" style="margin-right: 8px;"></i>
-                        <?= htmlspecialchars($companyName) ?>
+                        <?= htmlspecialchars($currentEntity['name']) ?>
                     </div>
                     <div class="company-label">
-                        <?= $isSuperAdmin ? 'Currently Viewing' : 'Active Company' ?>
+                        <?= htmlspecialchars($currentEntity['label']) ?>
                     </div>
-                </div>
-            </li>
-        <?php elseif (!$user->isGuest && $isSuperAdmin): ?>
-            <li class="nav-item">
-                <div class="company-info">
-                    <div class="company-name">
-                        <i class="mdi mdi-shield-account" style="margin-right: 8px;"></i>
-                        Super Administrator
-                    </div>
-                    <div class="company-label">Full System Access</div>
                 </div>
             </li>
         <?php endif; ?>
+
 
         <!-- Main Dashboard -->
         <?php if (canAccess('dashboard.view', $isSuperAdmin)): ?>
