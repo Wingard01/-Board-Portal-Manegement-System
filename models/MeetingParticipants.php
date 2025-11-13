@@ -39,28 +39,33 @@ class MeetingParticipants extends ActiveRecord
     const STATUS_TENTATIVE = 'tentative';
 
     /** ================== TABLE NAME ================== **/
+ 
     public static function tableName()
     {
-        return '{{%meeting_participants}}';
+        return 'meeting_participants';
     }
 
-    /** ================== VALIDATION RULES ================== **/
     public function rules()
     {
         return [
-            [['meeting_id', 'role'], 'required'],
+            [['meeting_id', 'user_id'], 'required'],
             [['meeting_id', 'user_id'], 'integer'],
-            [['role', 'status'], 'string'],
-            [['invitation_sent_at', 'created_at'], 'safe'],
-            [['email'], 'email'],
-            [['name'], 'string', 'max' => 255],
-            [['role'], 'default', 'value' => self::ROLE_MEMBER],
-            [['status'], 'default', 'value' => self::STATUS_PENDING],
-            [['meeting_id'], 'exist', 'skipOnError' => true, 'targetClass' => Meetings::class, 'targetAttribute' => ['meeting_id' => 'id']],
-            [['user_id'], 'exist', 'skipOnError' => true, 'targetClass' => Users::class, 'targetAttribute' => ['user_id' => 'id']],
-            [['user_id', 'email'], 'validateParticipant'],
+            [['role_name', 'rsvp_status', 'attendance_status'], 'string', 'max' => 255],
         ];
     }
+
+    public function attributeLabels()
+    {
+        return [
+            'meeting_id' => 'Meeting',
+            'user_id' => 'User',
+            'role_name' => 'Role',
+            'rsvp_status' => 'RSVP Status',
+            'attendance_status' => 'Attendance Status',
+        ];
+    }
+
+
 
     /** ================== CUSTOM VALIDATION ================== **/
     public function validateParticipant($attribute, $params)
@@ -76,7 +81,7 @@ class MeetingParticipants extends ActiveRecord
     }
 
     /** ================== ATTRIBUTE LABELS ================== **/
-    public function attributeLabels()
+    /* public function attributeLabels()
     {
         return [
             'id' => 'ID',
@@ -89,7 +94,7 @@ class MeetingParticipants extends ActiveRecord
             'invitation_sent_at' => 'Invitation Sent At',
             'created_at' => 'Created At',
         ];
-    }
+    } */
 
     /** ================== RELATIONS ================== **/
     public function getMeeting()

@@ -127,35 +127,7 @@ class CompanyController extends CompanyBaseController  // ← Extend CompanyBase
         ]);
     }
 
-    //adding a branch of a subsidiarycompany
-    public function actionAddBranch($company_id)
-    {
-        $parentCompany = Company::findOne($company_id);
-        if (!$parentCompany) {
-            throw new NotFoundHttpException('Parent company not found.');
-        }
-
-        $model = new Company();
-        $model->parent_id = $parentCompany->id; // prefill parent
-        $model->group_id = $parentCompany->group_id; // prefill group
-
-        if ($model->load(Yii::$app->request->post()) && $model->save()) {
-            Yii::$app->session->setFlash('success', 'Branch added successfully.');
-
-            $redirectUrl = $parentCompany->group_id
-                ? ['group/index', 'group_id' => $parentCompany->group_id]
-                : ['company/index'];
-
-            return $this->redirect($redirectUrl);
-        }
-
-
-        return $this->render('add-branch', [
-            'model' => $model,
-            'parentCompany' => $parentCompany,
-        ]);
-    }
-
+    
 
     // adding a subsidiary company
     public function actionAddSubsidiaryCompany($group_id)
@@ -175,7 +147,7 @@ class CompanyController extends CompanyBaseController  // ← Extend CompanyBase
 
             if ($model->save()) {
                 Yii::$app->session->setFlash('success', 'Subsidiary company added successfully.');
-                return $this->redirect(['company/add-branch', 'company_id' => $model->id]);
+                return $this->redirect(['branch/add-branch', 'company_id' => $model->id]);
             }
         }
 

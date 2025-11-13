@@ -16,6 +16,7 @@ $this->title = 'Update Minutes for: ' . $meeting->title;
     <?= $form->field($model, 'status')->dropDownList([
         'draft' => 'Draft',
         'approved' => 'Approved'
+        
     ]) ?>
 
     <div class="form-group">

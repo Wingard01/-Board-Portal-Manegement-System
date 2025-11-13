@@ -140,7 +140,7 @@ public function getCompany()
     }
 public function getMembers()
 {
-    return $this->hasMany(DepartmentMember::class, ['department_id' => 'id'])
+    return $this->hasMany(DepartmentMembers::class, ['department_id' => 'id'])
                 ->with('user'); // assuming each member has a user relation
 }
 

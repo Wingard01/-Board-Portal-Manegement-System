@@ -86,7 +86,7 @@ function canAccessAny($permissions, $isSuperAdmin)
                         <i class="mdi mdi-office-building" style="margin-right:8px;"></i>
                         <?= htmlspecialchars($branchName) ?>
                     </div>
-                    <div class="company-label">Branch Dashboard</div>
+                    <div class="company-label">Active Branch</div>
                 </div>
             </li>
         <?php endif; ?>
@@ -129,7 +129,7 @@ function canAccessAny($permissions, $isSuperAdmin)
                 </a>
                 <div class="collapse <?= $committeeOpen ?>" id="committee-collapse">
                     <ul class="nav flex-column sub-menu">
-                        <li class="nav-item"><a class="nav-link" href="<?= Url::to(['/committees/add', 'company_id' => $branchId]) ?>">Add Committee</a></li>
+                        <li class="nav-item"><a class="nav-link" href="<?= Url::to(['/committees/create', 'company_id' => $branchId]) ?>">Add Committee</a></li>
                         <li class="nav-item"><a class="nav-link" href="<?= Url::to(['/committees/index', 'company_id' => $branchId]) ?>">View Committees</a></li>
                     </ul>
                 </div>
