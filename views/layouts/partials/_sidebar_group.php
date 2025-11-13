@@ -1,20 +1,18 @@
 <?php
-
 use yii\helpers\Url;
 use app\models\Group;
 use app\components\UserAccessHelper;
 
-$currentEntity = UserAccessHelper::getCurrentEntityLabel(Yii::$app->user);
 $currentRoute = Yii::$app->controller->route;
 $user = Yii::$app->user;
 
-// Fetch group info
+// Fetch group info from session or user identity
 $groupId = Yii::$app->session->get('group_id');
 $groupName = Yii::$app->session->get('group_name');
 
 if (!$groupName && !$user->isGuest) {
     $identity = $user->identity;
-    if ($identity->group_id) {
+    if (!empty($identity->group_id)) {
         $group = Group::findOne($identity->group_id);
         if ($group) {
             $groupId = $group->id;
@@ -27,13 +25,18 @@ if (!$groupName && !$user->isGuest) {
 
 $isSuperAdmin = !$user->isGuest && $user->identity->role_id == 1;
 
-// collapse sections
+// Define collapsible sections
 $membersOpen = (strpos($currentRoute, 'group-members/') === 0) ? 'show' : '';
 $boardsOpen = (strpos($currentRoute, 'boards/') === 0) ? 'show' : '';
+$committeesOpen = (strpos($currentRoute, 'committees/') === 0) ? 'show' : '';
 $meetingsOpen = (strpos($currentRoute, 'meetings/') === 0) ? 'show' : '';
 $documentsOpen = (strpos($currentRoute, 'documents/') === 0) ? 'show' : '';
+$actionsOpen = (strpos($currentRoute, 'actions/') === 0) ? 'show' : '';
 $reportsOpen = (strpos($currentRoute, 'reports/') === 0) ? 'show' : '';
-$usersOpen = (strpos($currentRoute, 'users/') === 0) ? 'show' : '';
+$userMgmtOpen = (strpos($currentRoute, 'users/') === 0) ? 'show' : '';
+$calendarOpen = (strpos($currentRoute, 'calendar/') === 0) ? 'show' : '';
+$notificationsOpen = (strpos($currentRoute, 'notifications/') === 0) ? 'show' : '';
+$settingsOpen = (strpos($currentRoute, 'group/settings') === 0) ? 'active' : '';
 
 function canAccess($permission, $isSuperAdmin)
 {
@@ -51,27 +54,27 @@ function canAccessAny($permissions, $isSuperAdmin)
 ?>
 
 <style>
-    .sidebar .nav .nav-item .nav-link,
-    .sidebar .nav .nav-item .menu-title,
-    .sidebar .nav .nav-item .nav-link.active,
-    .sidebar .nav .nav-item .nav-link:hover {
-        color: #ffffff !important;
-    }
-    .sidebar .nav .nav-item .menu-icon { color: #ffffff !important; }
-    .sidebar .nav .nav-link:hover {
-        background: rgba(255,255,255,0.15) !important;
-        border-radius: 6px;
-        transition: 0.3s;
-    }
-    .company-info {
-        padding: 15px;
-        border-bottom: 1px solid rgba(255,255,255,0.2);
-        margin: 10px 15px;
-        background: rgba(255,255,255,0.1);
-        border-radius: 8px;
-    }
-    .company-name { color: #fff; font-size: 16px; font-weight: 600; margin-bottom: 5px; }
-    .company-label { color: rgba(255,255,255,0.8); font-size: 12px; text-transform: uppercase; }
+.sidebar .nav .nav-item .nav-link,
+.sidebar .nav .nav-item .menu-title,
+.sidebar .nav .nav-item .nav-link.active,
+.sidebar .nav .nav-item .nav-link:hover {
+    color: #ffffff !important;
+}
+.sidebar .nav .nav-item .menu-icon { color: #ffffff !important; }
+.sidebar .nav .nav-link:hover {
+    background: rgba(255,255,255,0.15) !important;
+    border-radius: 6px;
+    transition: 0.3s;
+}
+.company-info {
+    padding: 15px;
+    border-bottom: 1px solid rgba(255,255,255,0.2);
+    margin: 10px 15px;
+    background: rgba(255,255,255,0.1);
+    border-radius: 8px;
+}
+.company-name { color: #fff; font-size: 16px; font-weight: 600; margin-bottom: 5px; }
+.company-label { color: rgba(255,255,255,0.8); font-size: 12px; text-transform: uppercase; }
 </style>
 
 <nav class="sidebar sidebar-offcanvas" id="sidebar" style="background:#0e4a86;">
@@ -86,6 +89,15 @@ function canAccessAny($permissions, $isSuperAdmin)
                         <?= htmlspecialchars($groupName) ?>
                     </div>
                     <div class="company-label">Group Dashboard</div>
+                </div>
+            </li>
+        <?php else: ?>
+            <li class="nav-item">
+                <div class="company-info">
+                    <div class="company-name text-warning">
+                        <i class="mdi mdi-alert"></i> No Group Assigned
+                    </div>
+                    <div class="company-label">Please contact system admin.</div>
                 </div>
             </li>
         <?php endif; ?>
@@ -133,6 +145,23 @@ function canAccessAny($permissions, $isSuperAdmin)
             </li>
         <?php endif; ?>
 
+        <!-- Committees -->
+        <?php if (canAccessAny(['committees.view', 'committees.create'], $isSuperAdmin)): ?>
+            <li class="nav-item">
+                <a class="nav-link <?= $committeesOpen ? '' : 'collapsed' ?>" data-toggle="collapse"
+                   href="#group-committees" aria-expanded="<?= $committeesOpen ? 'true' : 'false' ?>">
+                    <span class="icon-bg"><i class="mdi mdi-account-group-outline menu-icon"></i></span>
+                    <span class="menu-title">Committees</span><i class="menu-arrow"></i>
+                </a>
+                <div class="collapse <?= $committeesOpen ?>" id="group-committees">
+                    <ul class="nav flex-column sub-menu">
+                        <li class="nav-item"><a class="nav-link" href="<?= Url::to(['/committees/create', 'group_id' => $groupId]) ?>">Add Committee</a></li>
+                        <li class="nav-item"><a class="nav-link" href="<?= Url::to(['/committees/index', 'group_id' => $groupId]) ?>">View Committees</a></li>
+                    </ul>
+                </div>
+            </li>
+        <?php endif; ?>
+
         <!-- Meetings -->
         <?php if (canAccessAny(['meeting.view', 'meeting.create'], $isSuperAdmin)): ?>
             <li class="nav-item">
@@ -167,6 +196,23 @@ function canAccessAny($permissions, $isSuperAdmin)
             </li>
         <?php endif; ?>
 
+        <!-- Actions -->
+        <?php if (canAccessAny(['actions.view', 'actions.create'], $isSuperAdmin)): ?>
+            <li class="nav-item">
+                <a class="nav-link <?= $actionsOpen ? '' : 'collapsed' ?>" data-toggle="collapse"
+                   href="#group-actions" aria-expanded="<?= $actionsOpen ? 'true' : 'false' ?>">
+                    <span class="icon-bg"><i class="mdi mdi-file-document menu-icon"></i></span>
+                    <span class="menu-title">Actions</span><i class="menu-arrow"></i>
+                </a>
+                <div class="collapse <?= $actionsOpen ?>" id="group-actions">
+                    <ul class="nav flex-column sub-menu">
+                        <li class="nav-item"><a class="nav-link" href="<?= Url::to(['/actions/create', 'group_id' => $groupId]) ?>">Add Action</a></li>
+                        <li class="nav-item"><a class="nav-link" href="<?= Url::to(['/actions/index', 'group_id' => $groupId]) ?>">View Actions</a></li>
+                    </ul>
+                </div>
+            </li>
+        <?php endif; ?>
+
         <!-- Reports -->
         <?php if (canAccess('reports.view', $isSuperAdmin)): ?>
             <li class="nav-item">
@@ -183,6 +229,40 @@ function canAccessAny($permissions, $isSuperAdmin)
                 </div>
             </li>
         <?php endif; ?>
+
+        <!-- User Management -->
+        <?php if (canAccessAny(['user.view', 'user.create'], $isSuperAdmin)): ?>
+            <li class="nav-item">
+                <a class="nav-link <?= $userMgmtOpen ? '' : 'collapsed' ?>" data-toggle="collapse"
+                   href="#user-mgmt-collapse" aria-expanded="<?= $userMgmtOpen ? 'true' : 'false' ?>">
+                    <span class="icon-bg"><i class="mdi mdi-account-settings menu-icon"></i></span>
+                    <span class="menu-title">User Management</span><i class="menu-arrow"></i>
+                </a>
+                <div class="collapse <?= $userMgmtOpen ?>" id="user-mgmt-collapse">
+                    <ul class="nav flex-column sub-menu">
+                        <li class="nav-item"><a class="nav-link" href="<?= Url::to(['/users/add-user', 'group_id' => $groupId]) ?>">Add User</a></li>
+                        <li class="nav-item"><a class="nav-link" href="<?= Url::to(['/users/all-users', 'group_id' => $groupId]) ?>">All Users</a></li>
+                    </ul>
+                </div>
+            </li>
+        <?php endif; ?>
+
+        <!-- Group Settings -->
+        <li class="nav-item">
+            <a class="nav-link <?= $settingsOpen ?>"
+               href="<?= Url::to(['/group/settings', 'group_id' => $groupId]) ?>">
+                <span class="icon-bg"><i class="mdi mdi-cog-outline menu-icon"></i></span>
+                <span class="menu-title">Group Settings</span>
+            </a>
+        </li>
+
+        <!-- Logout -->
+        <li class="nav-item">
+            <a class="nav-link" href="<?= Url::to(['/site/logout']) ?>" data-method="post">
+                <span class="icon-bg"><i class="mdi mdi-logout menu-icon"></i></span>
+                <span class="menu-title">Logout</span>
+            </a>
+        </li>
 
     </ul>
 </nav>
