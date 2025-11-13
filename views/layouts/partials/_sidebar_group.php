@@ -53,31 +53,80 @@ function canAccessAny($permissions, $isSuperAdmin)
 }
 ?>
 
+
 <style>
-.sidebar .nav .nav-item .nav-link,
-.sidebar .nav .nav-item .menu-title,
-.sidebar .nav .nav-item .nav-link.active,
-.sidebar .nav .nav-item .nav-link:hover {
-    color: #ffffff !important;
-}
-.sidebar .nav .nav-item .menu-icon { color: #ffffff !important; }
-.sidebar .nav .nav-link:hover {
-    background: rgba(255,255,255,0.15) !important;
-    border-radius: 6px;
-    transition: 0.3s;
-}
-.company-info {
-    padding: 15px;
-    border-bottom: 1px solid rgba(255,255,255,0.2);
-    margin: 10px 15px;
-    background: rgba(255,255,255,0.1);
-    border-radius: 8px;
-}
-.company-name { color: #fff; font-size: 16px; font-weight: 600; margin-bottom: 5px; }
-.company-label { color: rgba(255,255,255,0.8); font-size: 12px; text-transform: uppercase; }
+    /* Your existing CSS styles remain the same */
+    .sidebar .nav .nav-item .nav-link,
+    .sidebar .nav .nav-item .menu-title,
+    .sidebar .nav .nav-item .nav-link.active,
+    .sidebar .nav .nav-item .nav-link:hover {
+        color: #ffffff !important;
+    }
+
+    .sidebar .nav .nav-item .menu-icon,
+    .sidebar .nav .nav-item .nav-link .menu-icon {
+        color: #ffffff !important;
+    }
+
+    .sidebar .nav .nav-item .menu-arrow,
+    .sidebar .nav .nav-item .nav-link .menu-arrow,
+    .sidebar .nav .nav-item .nav-link[aria-expanded="true"] .menu-arrow,
+    .sidebar .nav .nav-item .menu-arrow:before {
+        color: #ffffff !important;
+    }
+
+    .sidebar .nav .nav-link[aria-expanded="true"] .menu-arrow {
+        transform: rotate(90deg);
+        transition: transform 0.3s ease;
+    }
+
+    .sidebar .nav .nav-link[aria-expanded="false"] .menu-arrow {
+        transform: rotate(0deg);
+        transition: transform 0.3s ease;
+    }
+
+    .sidebar .nav .nav-item.nav-category {
+        color: #ffffff !important;
+    }
+
+    .sidebar .nav .nav-item::before,
+    .sidebar .nav .nav-link::before {
+        display: none !important;
+        background: none !important;
+        border: none !important;
+    }
+
+    .sidebar .nav .nav-item .nav-link:hover {
+        background: rgba(255, 255, 255, 0.15) !important;
+        border-radius: 6px;
+        transition: background 0.3s ease;
+    }
+
+    .company-info {
+        padding: 15px;
+        border-bottom: 1px solid rgba(255, 255, 255, 0.2);
+        margin-bottom: 10px;
+        background: rgba(255, 255, 255, 0.1);
+        border-radius: 8px;
+        margin: 10px 15px;
+    }
+
+    .company-name {
+        color: #ffffff;
+        font-size: 16px;
+        font-weight: 600;
+        margin-bottom: 5px;
+    }
+
+    .company-label {
+        color: rgba(255, 255, 255, 0.8);
+        font-size: 12px;
+        text-transform: uppercase;
+        letter-spacing: 0.5px;
+    }
 </style>
 
-<nav class="sidebar sidebar-offcanvas" id="sidebar" style="background:#0e4a86;">
+<nav class="sidebar sidebar-offcanvas" id="sidebar" style="background: #0953b4ff;">
     <ul class="nav">
 
         <!-- Group Info -->
@@ -240,8 +289,8 @@ function canAccessAny($permissions, $isSuperAdmin)
                 </a>
                 <div class="collapse <?= $userMgmtOpen ?>" id="user-mgmt-collapse">
                     <ul class="nav flex-column sub-menu">
-                        <li class="nav-item"><a class="nav-link" href="<?= Url::to(['/users/add-user', 'group_id' => $groupId]) ?>">Add User</a></li>
-                        <li class="nav-item"><a class="nav-link" href="<?= Url::to(['/users/all-users', 'group_id' => $groupId]) ?>">All Users</a></li>
+                        <li class="nav-item"><a class="nav-link" href="<?= Url::to(['/group/add-group-users', 'group_id' => $groupId]) ?>">Add User</a></li>
+                        <li class="nav-item"><a class="nav-link" href="<?= Url::to(['/group/all-group-users', 'group_id' => $groupId]) ?>">All Users</a></li>
                     </ul>
                 </div>
             </li>
