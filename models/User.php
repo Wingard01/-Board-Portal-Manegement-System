@@ -66,7 +66,7 @@ class User extends ActiveRecord implements IdentityInterface
             [['username', 'email'], 'required'],
             [['username', 'password_hash', 'auth_key', 'email'], 'string', 'max' => 255],
             [['username', 'email'], 'unique'],
-            [['role_id', 'company_id'], 'integer'],
+            [['role_id', 'company_id', 'branch_id'], 'integer'],
             
             // Profile fields
             [['first_name', 'last_name', 'phone', 'profile_picture'], 'string', 'max' => 255],
@@ -99,6 +99,7 @@ class User extends ActiveRecord implements IdentityInterface
             'access_token' => 'Access Token',
             'role_id' => 'Role ID',
             'company_id' => 'Company',
+            
             
             // Profile labels
             'first_name' => 'First Name',
@@ -251,34 +252,34 @@ class User extends ActiveRecord implements IdentityInterface
     /**
      * Check if user is group CEO
      */
-    public function isGroupCeo()
-    {
-        return $this->role_id == self::ROLE_GROUP_CEO || $this->role_name === 'GroupCEO';
-    }
+    // public function isGroupCeo()
+    // {
+    //     return $this->role_id == self::ROLE_GROUP_CEO || $this->role_name === 'GroupCEO';
+    // }
 
-    /**
-     * Check if user is company CEO
-     */
-    public function isCompanyCeo()
-    {
-        return $this->role_id == self::ROLE_COMPANY_CEO || $this->role_name === 'CompanyCEO';
-    }
+    // /**
+    //  * Check if user is company CEO
+    //  */
+    // public function isCompanyCeo()
+    // {
+    //     return $this->role_id == self::ROLE_COMPANY_CEO || $this->role_name === 'CompanyCEO';
+    // }
 
-    /**
-     * Check if user is group board member
-     */
-    public function isGroupBoardMember()
-    {
-        return $this->role_id == self::ROLE_GROUP_BM || $this->role_name === 'GroupBM';
-    }
+    // /**
+    //  * Check if user is group board member
+    //  */
+    // public function isGroupBoardMember()
+    // {
+    //     return $this->role_id == self::ROLE_GROUP_BM || $this->role_name === 'GroupBM';
+    // }
 
-    /**
-     * Check if user is company board member
-     */
-    public function isCompanyBoardMember()
-    {
-        return $this->role_id == self::ROLE_COMPANY_BM || $this->role_name === 'CompanyBM';
-    }
+    // /**
+    //  * Check if user is company board member
+    //  */
+    // public function isCompanyBoardMember()
+    // {
+    //     return $this->role_id == self::ROLE_COMPANY_BM || $this->role_name === 'CompanyBM';
+    // }
 
     /**
      * Check if user is company admin
