@@ -9,6 +9,8 @@ $currentRoute = Yii::$app->controller->route;
 $user = Yii::$app->user;
 
 // Get branch info (which uses the company model)
+$companyId = !$user->isGuest ? ($user->identity->company_id ?? null) : null;
+
 $branchId = Yii::$app->session->get('branch_id');
 $branchName = Yii::$app->session->get('branch_name');
 
@@ -147,6 +149,16 @@ function canAccessAny($permissions, $isSuperAdmin)
                    href="<?= Url::to(['/branch/dashboard', 'id' => $branchId]) ?>">
                     <span class="icon-bg"><i class="mdi mdi-view-dashboard menu-icon"></i></span>
                     <span class="menu-title">Dashboard</span>
+                </a>
+            </li>
+        <?php endif; ?>
+
+         <?php if (canAccessAny(['department.view', 'department.add'], $isSuperAdmin)): ?>
+            <li class="nav-item">
+                <a class="nav-link <?= strpos($currentRoute, 'departments/') === 0 ? 'active' : '' ?>"
+                   href="<?= Url::to(['/departments/all-departments', 'company_id' => $companyId]) ?>">
+                     <span class="icon-bg"><i class="mdi mdi-domain menu-icon"></i></span>
+                    <span class="menu-title">Our Departments</span>
                 </a>
             </li>
         <?php endif; ?>
