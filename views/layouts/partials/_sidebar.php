@@ -192,8 +192,8 @@ $canManageCompanyData = $companyId; // Both super admin and regular users if the
                     <ul class="nav flex-column sub-menu">
                         <!-- Groups -->
                         <li class="nav-item">
-                            <a class="nav-link <?= $currentRoute == 'group/all-groups' ? 'active' : '' ?>"
-                                href="<?= Url::to(['/group/all-groups']) ?>">
+                            <a class="nav-link <?= $currentRoute == 'group/add-group' ? 'active' : '' ?>"
+                                href="<?= Url::to(['/group/add-group']) ?>">
                                 Groups
                             </a>
                         </li>

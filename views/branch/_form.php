@@ -2,12 +2,13 @@
 
 use yii\helpers\Html;
 use yii\widgets\ActiveForm;
+use yii\helpers\ArrayHelper;
 
 /* @var $this yii\web\View */
 /* @var $model app\models\Company */
 /* @var $form yii\widgets\ActiveForm */
+/* @var $parentCompanyId int|null - passed from the create action */
 ?>
-
 
 <div class="company-form">
 
@@ -77,31 +78,25 @@ use yii\widgets\ActiveForm;
     <div class="row mb-2">
         <div class="col-md-6">
             <?= $form->field($model, 'group_id')->dropDownList(
-                \yii\helpers\ArrayHelper::map(\app\models\Group::find()->all(), 'id', 'name'),
+                ArrayHelper::map(\app\models\Group::find()->all(), 'id', 'name'),
                 [
                     'prompt' => 'Select Group',
-                    'disabled' => !empty($disableGroupSelect), // disable if coming from add group
+                    'disabled' => !empty($disableGroupSelect),
                 ]
             ) ?>
         </div>
 
-        <div class="col-md-6">
-            <?= $form->field($model, 'parent_id')->dropDownList(
-                \yii\helpers\ArrayHelper::map(\app\models\Company::find()->all(), 'id', 'name'),
-                ['prompt' => 'Select Parent Company (for Subsidiary)']
-            ) ?>
-        </div>
+        <?php if (empty($parentCompanyId)): ?>
+            <div class="col-md-6">
+                <?= $form->field($model, 'parent_id')->dropDownList(
+                    ArrayHelper::map(\app\models\Company::find()->all(), 'id', 'name'),
+                    ['prompt' => 'Select Parent Company (for Subsidiary)']
+                ) ?>
+            </div>
+        <?php else: ?>
+            <?= $form->field($model, 'parent_id')->hiddenInput(['value' => $parentCompanyId])->label(false) ?>
+        <?php endif; ?>
     </div>
-
-    <div class="row mb-2">
-        <div class="col-md-12">
-            <?= $form->field($model, 'memberIds')->listBox(
-                \yii\helpers\ArrayHelper::map(\app\models\User::find()->all(), 'id', 'username'),
-                ['multiple' => true, 'size' => 8]
-            ) ?>
-        </div>
-    </div>
-
 
     <div class="form-group d-flex gap-2">
         <?= Html::submitButton('Save Company', ['class' => 'btn btn-outline-primary']) ?>

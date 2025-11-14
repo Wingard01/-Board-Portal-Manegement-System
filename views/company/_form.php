@@ -93,17 +93,7 @@ use yii\widgets\ActiveForm;
         </div>
     </div>
 
-    <div class="row mb-2">
-        <div class="col-md-12">
-            <?= $form->field($model, 'memberIds')->listBox(
-                \yii\helpers\ArrayHelper::map(\app\models\User::find()->all(), 'id', 'username'),
-                ['multiple' => true, 'size' => 8]
-            ) ?>
-        </div>
-    </div>
-
-
-    <div class="form-group d-flex gap-2">
+   <div class="form-group d-flex gap-2">
         <?= Html::submitButton('Save Company', ['class' => 'btn btn-outline-primary']) ?>
         <?= Html::a('Cancel', ['index'], ['class' => 'btn btn-outline-secondary']) ?>
     </div>
