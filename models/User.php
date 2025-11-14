@@ -196,10 +196,6 @@ class User extends ActiveRecord implements IdentityInterface
     /**
      * Sets password hash from plain password
      */
-    public function setPassword($password)
-    {
-        $this->password_hash = Yii::$app->security->generatePasswordHash($password);
-    }
 
     /**
      * Generates a new auth key
@@ -215,16 +211,6 @@ class User extends ActiveRecord implements IdentityInterface
     public function generateAccessToken()
     {
         $this->access_token = Yii::$app->security->generateRandomString();
-    }
-
-    public function generatePasswordResetToken()
-    {
-        $this->password_reset_token = Yii::$app->security->generateRandomString() . '_' . time();
-    }
-
-    public function removePasswordResetToken()
-    {
-        $this->password_reset_token = null;
     }
 
     public function beforeSave($insert)
@@ -309,7 +295,18 @@ class User extends ActiveRecord implements IdentityInterface
     {
         return $this->company ? $this->company->name : null;
     }
-
+    public function setPassword($password)
+{
+    $this->password = Yii::$app->security->generatePasswordHash($password);
+}
+public function generatePasswordResetToken()
+{
+    $this->password_reset_token = Yii::$app->security->generateRandomString() . '_' . time();
+}
+public function removePasswordResetToken()
+{
+    $this->password_reset_token = null;
+}
     // Profile picture methods
    public function uploadProfilePicture($file)
     {
