@@ -85,18 +85,21 @@ $config = [
         ],
 
         /** 🟦 Mailer (Gmail SMTP) - CORRECTED **/
-        'mailer' => [
-            'class' => 'yii\swiftmailer\Mailer',
-            'useFileTransport' => false, // set true for testing (no real email)
-            'transport' => [
-                'class' => 'Swift_SmtpTransport',
-                'host' => 'smtp.gmail.com',
-                'username' => 'boardportal79@gmail.com',
-                'password' => 'zlkf ucdo lczj pjmp',
-                'port' => '587',
-                'encryption' => 'tls',
-            ],
-        ],
+           'mailer' => [
+          'class' => 'yii\swiftmailer\Mailer',
+          'useFileTransport' => false,
+          'transport' => [
+              'class' => 'Swift_SmtpTransport',
+              'host' => 'smtp.gmail.com',
+              'username' => 'boardportal79@gmail.com',
+              'password' => 'avkd kjnl jqkt ikil',
+              'port' => 587,
+              'encryption' => 'tls',
+          ],
+],
+
+
+
 
         /** 🟦 Custom Notification Mailer **/
         'notificationMailer' => [
