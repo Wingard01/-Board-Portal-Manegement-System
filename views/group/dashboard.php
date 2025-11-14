@@ -1,4 +1,9 @@
 <?php
+/**
+ * GROUP DASHBOARD
+ * Copy this section to: views/group/dashboard.php
+ */
+
 /* @var $this yii\web\View */
 /* @var $group app\models\Group */
 /* @var $stats array */
@@ -20,482 +25,441 @@ $this->title = $group->name . ' - Group Dashboard';
 $approved = isset($resolutionStats['approved']) ? $resolutionStats['approved'] : 0;
 $pending = isset($resolutionStats['pending']) ? $resolutionStats['pending'] : 0;
 $rejected = isset($resolutionStats['rejected']) ? $resolutionStats['rejected'] : 0;
-
-$css = <<<CSS
-.board-dashboard {
-    background: #f5f7fa;
-    min-height: 100vh;
-    padding-bottom: 2rem;
-}
-.stat-card {
-    background: white;
-    border-radius: 8px;
-    padding: 1.5rem;
-    margin-bottom: 1.5rem;
-    box-shadow: 0 2px 8px rgba(0,0,0,0.08);
-    transition: all 0.3s ease;
-    text-align: center;
-}
-.stat-card:hover {
-    transform: translateY(-4px);
-    box-shadow: 0 4px 16px rgba(0,0,0,0.12);
-}
-.stat-card h5 {
-    font-size: 0.95rem;
-    color: #2d3748;
-    font-weight: 600;
-    margin-bottom: 0.5rem;
-}
-.stat-card h2 {
-    font-size: 2.5rem;
-    font-weight: 700;
-    margin: 0.5rem 0;
-    color: #1a202c;
-}
-.stat-card p {
-    margin: 0.5rem 0 0 0;
-    color: #718096;
-    font-size: 0.9rem;
-}
-.stat-card h3 {
-    font-size: 1.25rem;
-    margin: 0.5rem 0 0 0;
-    font-weight: 600;
-    color: #2d3748;
-}
-.stat-icon {
-    width: 60px;
-    height: 60px;
-    border-radius: 50%;
-    display: flex;
-    align-items: center;
-    justify-content: center;
-    font-size: 1.75rem;
-    margin: 0 auto 1rem auto;
-}
-.stat-card.primary .stat-icon { background: #e6f2ff; color: #2c5282; }
-.stat-card.success .stat-icon { background: #e6f7ed; color: #2f855a; }
-.stat-card.warning .stat-icon { background: #fff8e6; color: #d69e2e; }
-.stat-card.info .stat-icon { background: #e6f7f7; color: #2c7a7b; }
-.stat-card.purple .stat-icon { background: #f3e6ff; color: #6b46c1; }
-.stat-card.danger .stat-icon { background: #ffe6e6; color: #c53030; }
-.card-section {
-    background: white;
-    border-radius: 12px;
-    padding: 1.5rem;
-    margin-bottom: 1.5rem;
-    box-shadow: 0 2px 12px rgba(0,0,0,0.06);
-}
-.card-section h4 {
-    font-size: 1.1rem;
-    font-weight: 700;
-    color: #2d3748;
-    margin-bottom: 1.5rem;
-    display: flex;
-    align-items: center;
-    gap: 0.5rem;
-}
-.company-card {
-    border-left: 4px solid #2c5282;
-    background: #f7fafc;
-    border-radius: 8px;
-    padding: 1.25rem;
-    margin-bottom: 1rem;
-    transition: all 0.3s ease;
-}
-.company-card:hover {
-    transform: translateX(6px);
-    box-shadow: 0 4px 16px rgba(44, 82, 130, 0.15);
-    background: white;
-}
-.company-card h5 {
-    color: #2c5282;
-    font-weight: 700;
-    margin-bottom: 0.75rem;
-    font-size: 1.1rem;
-}
-.btn-action {
-    padding: 0.5rem 1rem;
-    border-radius: 8px;
-    font-weight: 600;
-    font-size: 0.9rem;
-    transition: all 0.2s ease;
-}
-.btn-primary-custom {
-    background: #2c5282;
-    border: none;
-    color: white;
-}
-.btn-primary-custom:hover {
-    background: #1a365d;
-    transform: translateY(-2px);
-}
-.meeting-item, .action-item {
-    padding: 1rem;
-    margin-bottom: 1rem;
-    background: #f7fafc;
-    border-radius: 8px;
-    border-left: 3px solid #2f855a;
-    transition: all 0.2s ease;
-}
-.meeting-item:hover, .action-item:hover {
-    background: white;
-    box-shadow: 0 2px 8px rgba(0,0,0,0.08);
-}
-.meeting-item.urgent, .action-item.urgent {
-    border-left-color: #c53030;
-    background: #fff5f5;
-}
-.action-item {
-    border-left-color: #d69e2e;
-    background: #fffbf0;
-}
-.quick-link {
-    display: block;
-    padding: 0.9rem 1rem;
-    margin-bottom: 0.75rem;
-    background: #f7fafc;
-    border: 2px solid #e2e8f0;
-    border-radius: 8px;
-    color: #2d3748;
-    text-decoration: none;
-    transition: all 0.2s ease;
-    font-weight: 600;
-}
-.quick-link:hover {
-    background: white;
-    border-color: #2c5282;
-    color: #2c5282;
-    text-decoration: none;
-    transform: translateX(4px);
-    box-shadow: 0 2px 8px rgba(44, 82, 130, 0.15);
-}
-.quick-link i {
-    width: 24px;
-    margin-right: 10px;
-    color: #2c5282;
-}
-.badge-custom {
-    padding: 0.35rem 0.75rem;
-    border-radius: 6px;
-    font-weight: 600;
-    font-size: 0.75rem;
-}
-.list-group-item-custom {
-    border: none;
-    border-bottom: 1px solid #e2e8f0;
-    padding: 1rem 0;
-}
-.progress-custom {
-    height: 8px;
-    border-radius: 4px;
-    background: #e2e8f0;
-}
-CSS;
-$this->registerCss($css);
 ?>
 
-<div class="board-dashboard">
+<div class="site-index">
+    <div class="row" id="proBanner">
+        <div class="col-12">
+            <div id="bannerClose"></div>
+        </div>
+    </div>
     
-    <!-- Group Statistics -->
+    <!-- Quick Stats Row -->
     <div class="row">
-        <div class="col-xl-2 col-lg-4 col-md-6">
-            <div class="stat-card primary">
-                <div class="stat-icon">
-                    <i class="fas fa-building"></i>
+        <div class="col-xl-3 col-lg-6 col-sm-6 grid-margin stretch-card">
+            <div class="card">
+                <div class="card-body text-center">
+                    <h5 class="mb-2 text-dark font-weight-normal">Companies</h5>
+                    <h2 class="mb-4 text-dark font-weight-bold"><?= isset($stats['total_companies']) ? $stats['total_companies'] : 0 ?></h2>
+                    <div class="dashboard-progress dashboard-progress-1 d-flex align-items-center justify-content-center item-parent">
+                        <i class="mdi mdi-office-building icon-md absolute-center text-dark"></i>
+                    </div>
+                    <p class="mt-4 mb-0">Total Branches</p>
+                    <h3 class="mb-0 font-weight-bold mt-2 text-dark"><?= isset($stats['total_branches']) ? $stats['total_branches'] : 0 ?></h3>
                 </div>
-                <h5>Companies</h5>
-                <h2><?= isset($stats['total_companies']) ? $stats['total_companies'] : 0 ?></h2>
-                <p><?= isset($stats['total_branches']) ? $stats['total_branches'] : 0 ?> Branches</p>
             </div>
         </div>
-        <div class="col-xl-2 col-lg-4 col-md-6">
-            <div class="stat-card success">
-                <div class="stat-icon">
-                    <i class="fas fa-users"></i>
+        <div class="col-xl-3 col-lg-6 col-sm-6 grid-margin stretch-card">
+            <div class="card">
+                <div class="card-body text-center">
+                    <h5 class="mb-2 text-dark font-weight-normal">Board Members</h5>
+                    <h2 class="mb-4 text-dark font-weight-bold"><?= isset($stats['total_board_members']) ? $stats['total_board_members'] : 0 ?></h2>
+                    <div class="dashboard-progress dashboard-progress-1 d-flex align-items-center justify-content-center item-parent">
+                        <i class="mdi mdi-account-tie icon-md absolute-center text-dark"></i>
+                    </div>
+                    <p class="mt-4 mb-0">All Companies</p>
+                    <h3 class="mb-0 font-weight-bold mt-2 text-dark"><?= isset($stats['active_boards']) ? $stats['active_boards'] : 0 ?> Boards</h3>
                 </div>
-                <h5>Board Members</h5>
-                <h2><?= isset($stats['total_board_members']) ? $stats['total_board_members'] : 0 ?></h2>
-                <p>All companies</p>
             </div>
         </div>
-        <div class="col-xl-2 col-lg-4 col-md-6">
-            <div class="stat-card info">
-                <div class="stat-icon">
-                    <i class="fas fa-calendar-alt"></i>
+        <div class="col-xl-3 col-lg-6 col-sm-6 grid-margin stretch-card">
+            <div class="card">
+                <div class="card-body text-center">
+                    <h5 class="mb-2 text-dark font-weight-normal">Meetings</h5>
+                    <h2 class="mb-4 text-dark font-weight-bold"><?= isset($meetingStats['total']) ? $meetingStats['total'] : 0 ?></h2>
+                    <div class="dashboard-progress dashboard-progress-1 d-flex align-items-center justify-content-center item-parent">
+                        <i class="mdi mdi-calendar-multiple icon-md absolute-center text-dark"></i>
+                    </div>
+                    <p class="mt-4 mb-0">This Month</p>
+                    <h3 class="mb-0 font-weight-bold mt-2 text-dark"><?= isset($meetingStats['monthly']) ? $meetingStats['monthly'] : 0 ?></h3>
                 </div>
-                <h5>Meetings</h5>
-                <h2><?= isset($meetingStats['monthly']) ? $meetingStats['monthly'] : 0 ?></h2>
-                <p>This month</p>
             </div>
         </div>
-        <div class="col-xl-2 col-lg-4 col-md-6">
-            <div class="stat-card warning">
-                <div class="stat-icon">
-                    <i class="fas fa-file-alt"></i>
+        <div class="col-xl-3 col-lg-6 col-sm-6 grid-margin stretch-card">
+            <div class="card">
+                <div class="card-body text-center">
+                    <h5 class="mb-2 text-dark font-weight-normal">Pending Resolutions</h5>
+                    <h2 class="mb-4 text-dark font-weight-bold"><?= isset($resolutionStats['pending']) ? $resolutionStats['pending'] : 0 ?></h2>
+                    <div class="dashboard-progress dashboard-progress-1 d-flex align-items-center justify-content-center item-parent">
+                        <i class="mdi mdi-file-document icon-md absolute-center text-dark"></i>
+                    </div>
+                    <p class="mt-4 mb-0">Require Action</p>
+                    <h3 class="mb-0 font-weight-bold mt-2 text-dark"><?= isset($resolutionStats['urgent']) ? $resolutionStats['urgent'] : 0 ?> Urgent</h3>
                 </div>
-                <h5>Pending</h5>
-                <h2><?= isset($resolutionStats['pending']) ? $resolutionStats['pending'] : 0 ?></h2>
-                <p><?= isset($resolutionStats['urgent']) ? $resolutionStats['urgent'] : 0 ?> Urgent</p>
-            </div>
-        </div>
-        <div class="col-xl-2 col-lg-4 col-md-6">
-            <div class="stat-card purple">
-                <div class="stat-icon">
-                    <i class="fas fa-users-cog"></i>
-                </div>
-                <h5>Committees</h5>
-                <h2><?= isset($committeeStats['total']) ? $committeeStats['total'] : 0 ?></h2>
-                <p><?= isset($committeeStats['active']) ? $committeeStats['active'] : 0 ?> Active</p>
-            </div>
-        </div>
-        <div class="col-xl-2 col-lg-4 col-md-6">
-            <div class="stat-card danger">
-                <div class="stat-icon">
-                    <i class="fas fa-tasks"></i>
-                </div>
-                <h5>Active Tasks</h5>
-                <h2><?= isset($taskStats['active']) ? $taskStats['active'] : 0 ?></h2>
-                <p><?= isset($taskStats['completion_rate']) ? $taskStats['completion_rate'] : 0 ?>% Complete</p>
             </div>
         </div>
     </div>
 
-    <!-- Main Content -->
+    <!-- Main Dashboard Content -->
     <div class="row">
-        
-        <!-- Left Column: Companies & Meetings -->
         <div class="col-md-8">
-            
-            <!-- Quick Actions -->
-            <div class="card-section">
-                <h4><i class="fas fa-bolt"></i> Quick Actions</h4>
-                <div class="row">
-                    <div class="col-md-3 mb-3">
-                        <a href="<?= Url::to(['/meetings/create', 'group_id' => $group->id]) ?>" class="btn btn-primary-custom btn-block btn-action">
-                            <i class="fas fa-calendar-plus"></i><br>
-                            <small>Schedule Meeting</small>
-                        </a>
-                    </div>
-                    <div class="col-md-3 mb-3">
-                        <a href="<?= Url::to(['/boards/create', 'group_id' => $group->id]) ?>" class="btn btn-primary-custom btn-block btn-action">
-                            <i class="fas fa-users"></i><br>
-                            <small>Create Board</small>
-                        </a>
-                    </div>
-                    <div class="col-md-3 mb-3">
-                        <a href="<?= Url::to(['/company/add-subsidiary-company', 'group_id' => $group->id]) ?>" class="btn btn-primary-custom btn-block btn-action">
-                            <i class="fas fa-plus"></i><br>
-                            <small>Add Company</small>
-                        </a>
-                    </div>
-                    <div class="col-md-3 mb-3">
-                        <a href="<?= Url::to(['/group/index', 'group_id' => $group->id]) ?>" class="btn btn-primary-custom btn-block btn-action">
-                            <i class="fas fa-sitemap"></i><br>
-                            <small>View Hierarchy</small>
-                        </a>
+            <!-- Quick Actions Panel -->
+            <div class="card">
+                <div class="card-body">
+                    <h4 class="card-title mb-4">Quick Actions</h4>
+                    <div class="row">
+                        <div class="col-md-3 mb-3">
+                            <a href="<?= Url::to(['/meetings/create', 'group_id' => $group->id]) ?>" class="btn btn-primary btn-block p-3">
+                                <i class="mdi mdi-calendar-plus mr-2"></i>
+                                Schedule Meeting
+                            </a>
+                        </div>
+                        <div class="col-md-3 mb-3">
+                            <a href="<?= Url::to(['/boards/create', 'group_id' => $group->id]) ?>" class="btn btn-primary btn-block p-3">
+                                <i class="mdi mdi-account-multiple mr-2"></i>
+                                Create Board
+                            </a>
+                        </div>
+                        <div class="col-md-3 mb-3">
+                            <a href="<?= Url::to(['/company/add-subsidiary-company', 'group_id' => $group->id]) ?>" class="btn btn-primary btn-block p-3">
+                                <i class="mdi mdi-office-building-plus mr-2"></i>
+                                Add Company
+                            </a>
+                        </div>
+                        <div class="col-md-3 mb-3">
+                            <a href="<?= Url::to(['/group/index', 'group_id' => $group->id]) ?>" class="btn btn-primary btn-block p-3">
+                                <i class="mdi mdi-sitemap mr-2"></i>
+                                View Hierarchy
+                            </a>
+                        </div>
                     </div>
                 </div>
             </div>
 
-            <!-- Your Companies & Boards -->
-            <div class="card-section">
-                <h4><i class="fas fa-building"></i> Your Companies</h4>
-
-                <?php if (!empty($companies)): ?>
-                    <?php foreach ($companies as $company): ?>
-                        <div class="company-card">
-                            <div class="d-flex justify-content-between align-items-start">
-                                <div class="flex-grow-1">
-                                    <h5>
-                                        <?= Html::encode(isset($company['name']) ? $company['name'] : 'Unknown Company') ?>
-                                        <span class="badge badge-success badge-custom ml-2"><?= isset($company['status']) ? $company['status'] : 'Active' ?></span>
-                                    </h5>
-                                    <p class="mb-2 text-muted">
-                                        <small>
-                                            <strong>Branches:</strong> <?= isset($company['subsidiaries']) ? count($company['subsidiaries']) : 0 ?>
-                                        </small>
-                                    </p>
-                                    <div>
-                                        <?= Html::a('<i class="fas fa-tachometer-alt"></i> Dashboard', 
-                                            ['company/dashboard', 'id' => isset($company['id']) ? $company['id'] : ''], 
-                                            ['class' => 'btn btn-sm btn-primary-custom mr-2']) ?>
-                                        <?= Html::a('<i class="fas fa-users"></i> Board', 
-                                            ['boards/index', 'company_id' => isset($company['id']) ? $company['id'] : ''], 
-                                            ['class' => 'btn btn-sm btn-outline-secondary mr-2']) ?>
-                                    </div>
-                                </div>
-                            </div>
-                        </div>
-                    <?php endforeach; ?>
-                <?php else: ?>
-                    <p class="text-muted text-center py-3">No companies in this group yet.</p>
-                <?php endif; ?>
-            </div>
-
-            <!-- Upcoming Meetings & Pending Actions -->
-            <div class="row">
-                <div class="col-md-6">
-                    <div class="card-section">
-                        <div class="d-flex justify-content-between align-items-center mb-3">
-                            <h4 class="mb-0"><i class="fas fa-calendar-alt"></i> Upcoming Meetings</h4>
-                            <a href="<?= Url::to(['/meetings', 'group_id' => $group->id]) ?>" class="btn btn-sm btn-outline-primary">View All</a>
-                        </div>
-                        <?php if (!empty($upcomingMeetings)): ?>
-                            <?php foreach ($upcomingMeetings as $meeting): ?>
-                                <div class="meeting-item">
-                                    <strong><?= Html::encode($meeting->title) ?></strong><br>
-                                    <small class="text-muted">
-                                        <i class="far fa-calendar"></i> <?= Yii::$app->formatter->asDatetime($meeting->start_time) ?>
-                                    </small>
-                                    <div class="mt-2">
-                                        <a href="<?= Url::to(['/meetings/view', 'id' => $meeting->id]) ?>" class="btn btn-sm btn-outline-primary">View</a>
+            <!-- Your Companies -->
+            <div class="card mt-4">
+                <div class="card-body">
+                    <h4 class="card-title mb-4">Your Companies</h4>
+                    <div class="list-wrapper">
+                        <?php if (!empty($companies)): ?>
+                            <?php foreach ($companies as $company): ?>
+                                <div class="list-item border-bottom py-3">
+                                    <div class="d-flex justify-content-between align-items-start">
+                                        <div class="flex-grow-1">
+                                            <h6 class="mb-1 font-weight-bold">
+                                                <?= Html::encode(isset($company['name']) ? $company['name'] : 'Unknown Company') ?>
+                                                <span class="badge badge-success ml-2"><?= isset($company['status']) ? $company['status'] : 'Active' ?></span>
+                                            </h6>
+                                            <p class="mb-2 text-muted small">
+                                                <i class="mdi mdi-office-building mr-1"></i>
+                                                <strong>Branches:</strong> <?= isset($company['subsidiaries']) ? count($company['subsidiaries']) : 0 ?>
+                                            </p>
+                                            <div>
+                                                <?= Html::a('<i class="mdi mdi-view-dashboard"></i> Dashboard', 
+                                                    ['company/dashboard', 'id' => isset($company['id']) ? $company['id'] : ''], 
+                                                    ['class' => 'btn btn-sm btn-primary mr-2']) ?>
+                                                <?= Html::a('<i class="mdi mdi-account-group"></i> Board', 
+                                                    ['boards/index', 'company_id' => isset($company['id']) ? $company['id'] : ''], 
+                                                    ['class' => 'btn btn-sm btn-outline-secondary']) ?>
+                                            </div>
+                                        </div>
                                     </div>
                                 </div>
                             <?php endforeach; ?>
                         <?php else: ?>
-                            <p class="text-muted text-center py-3">No upcoming meetings</p>
+                            <div class="text-center py-3 text-muted">
+                                No companies in this group yet.
+                            </div>
                         <?php endif; ?>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Recent Activity & Meetings -->
+            <div class="row mt-4">
+                <div class="col-md-6">
+                    <div class="card">
+                        <div class="card-body">
+                            <div class="d-flex justify-content-between align-items-center mb-4">
+                                <h4 class="card-title mb-0">Upcoming Meetings</h4>
+                                <a href="<?= Url::to(['/meetings', 'group_id' => $group->id]) ?>" class="btn btn-sm btn-outline-primary">View All</a>
+                            </div>
+                            <div class="list-wrapper">
+                                <?php if (!empty($upcomingMeetings)): ?>
+                                    <?php foreach ($upcomingMeetings as $meeting): ?>
+                                        <div class="list-item border-bottom py-3">
+                                            <div class="d-flex justify-content-between align-items-center">
+                                                <div>
+                                                    <h6 class="mb-1"><?= Html::encode($meeting->title) ?></h6>
+                                                    <p class="mb-1 text-muted small">
+                                                        <i class="mdi mdi-calendar mr-1"></i>
+                                                        <?= Yii::$app->formatter->asDatetime($meeting->start_time) ?>
+                                                    </p>
+                                                    <?php if (isset($meeting->location)): ?>
+                                                        <p class="mb-1 text-muted small">
+                                                            <i class="mdi mdi-map-marker mr-1"></i>
+                                                            <?= Html::encode($meeting->location) ?>
+                                                        </p>
+                                                    <?php endif; ?>
+                                                    <span class="badge badge-primary">
+                                                        <?= ucfirst($meeting->status) ?>
+                                                    </span>
+                                                </div>
+                                                <a href="<?= Url::to(['/meetings/view', 'id' => $meeting->id]) ?>" class="btn btn-sm btn-outline-secondary">View</a>
+                                            </div>
+                                        </div>
+                                    <?php endforeach; ?>
+                                <?php else: ?>
+                                    <div class="text-center py-3 text-muted">
+                                        No upcoming meetings
+                                    </div>
+                                <?php endif; ?>
+                            </div>
+                        </div>
                     </div>
                 </div>
                 
                 <div class="col-md-6">
-                    <div class="card-section">
-                        <div class="d-flex justify-content-between align-items-center mb-3">
-                            <h4 class="mb-0"><i class="fas fa-tasks"></i> Pending Actions</h4>
-                            <a href="<?= Url::to(['/action-item/index', 'group_id' => $group->id]) ?>" class="btn btn-sm btn-outline-primary">View All</a>
-                        </div>
-                        <?php if (!empty($pendingActions)): ?>
-                            <?php foreach ($pendingActions as $action): ?>
-                                <div class="action-item <?= (isset($action->priority) && $action->priority === 'HIGH') ? 'urgent' : '' ?>">
-                                    <strong><?= Html::encode(isset($action->title) ? $action->title : (isset($action->description) ? $action->description : 'Unknown Action')) ?></strong><br>
-                                    <small class="text-muted">
-                                        <?php if (isset($action->due_date)): ?>
-                                            <i class="far fa-clock"></i> Due: <?= Yii::$app->formatter->asDate($action->due_date) ?>
-                                        <?php endif; ?>
-                                    </small>
-                                    <div class="mt-2">
-                                        <a href="<?= Url::to(['/action-item/update', 'id' => $action->id]) ?>" class="btn btn-sm btn-outline-primary">Update</a>
+                    <div class="card">
+                        <div class="card-body">
+                            <div class="d-flex justify-content-between align-items-center mb-4">
+                                <h4 class="card-title mb-0">Pending Actions</h4>
+                                <a href="<?= Url::to(['/action-item/index', 'group_id' => $group->id]) ?>" class="btn btn-sm btn-outline-primary">View All</a>
+                            </div>
+                            <div class="list-wrapper">
+                                <?php if (!empty($pendingActions)): ?>
+                                    <?php foreach ($pendingActions as $action): ?>
+                                        <div class="list-item border-bottom py-3">
+                                            <div class="d-flex justify-content-between align-items-center">
+                                                <div>
+                                                    <h6 class="mb-1"><?= Html::encode(isset($action->title) ? $action->title : (isset($action->description) ? $action->description : 'Unknown Action')) ?></h6>
+                                                    <?php if (isset($action->due_date)): ?>
+                                                        <p class="mb-1 text-muted small">
+                                                            <i class="mdi mdi-clock-outline mr-1"></i>
+                                                            Due: <?= Yii::$app->formatter->asDate($action->due_date) ?>
+                                                        </p>
+                                                    <?php endif; ?>
+                                                    <?php if (isset($action->priority)): ?>
+                                                        <span class="badge badge-<?= $action->priority === 'HIGH' ? 'danger' : ($action->priority === 'MEDIUM' ? 'warning' : 'secondary') ?>">
+                                                            <?= $action->priority ?>
+                                                        </span>
+                                                    <?php endif; ?>
+                                                </div>
+                                                <a href="<?= Url::to(['/action-item/update', 'id' => $action->id]) ?>" class="btn btn-sm btn-outline-primary">Update</a>
+                                            </div>
+                                        </div>
+                                    <?php endforeach; ?>
+                                <?php else: ?>
+                                    <div class="text-center py-3 text-muted">
+                                        No pending actions
                                     </div>
-                                </div>
-                            <?php endforeach; ?>
-                        <?php else: ?>
-                            <p class="text-muted text-center py-3">No pending actions</p>
-                        <?php endif; ?>
+                                <?php endif; ?>
+                            </div>
+                        </div>
                     </div>
                 </div>
             </div>
 
             <!-- Committee Performance -->
             <?php if (!empty($committeePerformance)): ?>
-            <div class="card-section">
-                <h4><i class="fas fa-chart-bar"></i> Committee Performance</h4>
-                <?php foreach ($committeePerformance as $committee): ?>
-                    <div class="d-flex justify-content-between align-items-center py-2 border-bottom">
-                        <span class="font-weight-medium">
-                            <?php 
-                            if (is_array($committee)) {
-                                echo Html::encode(isset($committee['name']) ? $committee['name'] : 'Unknown Committee');
-                            } else {
-                                echo Html::encode(isset($committee->name) ? $committee->name : 'Unknown Committee');
-                            }
-                            ?>
-                        </span>
-                        <div class="d-flex align-items-center">
-                            <div class="progress progress-custom mr-3" style="width: 120px;">
-                                <?php 
-                                $completionRate = 0;
-                                if (is_array($committee)) {
-                                    $completionRate = isset($committee['completion_rate']) ? $committee['completion_rate'] : 0;
-                                } else {
-                                    $completionRate = isset($committee->completion_rate) ? $committee->completion_rate : 0;
-                                }
-                                $progressClass = $completionRate >= 80 ? 'success' : ($completionRate >= 50 ? 'warning' : 'danger');
-                                ?>
-                                <div class="progress-bar bg-<?= $progressClass ?>" 
-                                     style="width: <?= $completionRate ?>%">
+            <div class="card mt-4">
+                <div class="card-body">
+                    <h4 class="card-title mb-4">Committee Performance</h4>
+                    <div class="list-wrapper">
+                        <?php foreach ($committeePerformance as $committee): ?>
+                            <div class="list-item border-bottom py-2">
+                                <div class="d-flex justify-content-between align-items-center">
+                                    <span class="font-weight-medium">
+                                        <?php 
+                                        if (is_array($committee)) {
+                                            echo Html::encode(isset($committee['name']) ? $committee['name'] : 'Unknown Committee');
+                                        } else {
+                                            echo Html::encode(isset($committee->name) ? $committee->name : 'Unknown Committee');
+                                        }
+                                        ?>
+                                    </span>
+                                    <div class="progress" style="width: 100px; height: 8px;">
+                                        <?php 
+                                        $completionRate = 0;
+                                        if (is_array($committee)) {
+                                            $completionRate = isset($committee['completion_rate']) ? $committee['completion_rate'] : 0;
+                                        } else {
+                                            $completionRate = isset($committee->completion_rate) ? $committee->completion_rate : 0;
+                                        }
+                                        $progressClass = $completionRate >= 80 ? 'success' : ($completionRate >= 50 ? 'warning' : 'danger');
+                                        ?>
+                                        <div class="progress-bar bg-<?= $progressClass ?>" 
+                                             role="progressbar" 
+                                             style="width: <?= $completionRate ?>%">
+                                        </div>
+                                    </div>
+                                    <small class="text-muted font-weight-bold"><?= $completionRate ?>%</small>
                                 </div>
                             </div>
-                            <strong style="min-width: 40px;"><?= $completionRate ?>%</strong>
-                        </div>
+                        <?php endforeach; ?>
                     </div>
-                <?php endforeach; ?>
+                </div>
             </div>
             <?php endif; ?>
-
         </div>
 
-        <!-- Right Column: Quick Links & Info -->
+        <!-- Right Sidebar -->
         <div class="col-md-4">
-            
-            <!-- Quick Links -->
-            <div class="card-section">
-                <h4><i class="fas fa-link"></i> Quick Links</h4>
-                <?= Html::a('<i class="fas fa-chart-bar"></i> Group Analytics', 
-                    ['analytics/group', 'group_id' => $group->id], ['class' => 'quick-link']) ?>
-                <?= Html::a('<i class="fas fa-file-invoice"></i> Financial Reports', 
-                    ['reports/financial', 'group_id' => $group->id], ['class' => 'quick-link']) ?>
-                <?= Html::a('<i class="fas fa-users"></i> Board Members', 
-                    ['board-members/index', 'group_id' => $group->id], ['class' => 'quick-link']) ?>
-                <?= Html::a('<i class="fas fa-folder-open"></i> Documents', 
-                    ['documents/index', 'group_id' => $group->id], ['class' => 'quick-link']) ?>
+            <!-- Meeting Calendar -->
+            <div class="card">
+                <div class="card-body">
+                    <h4 class="card-title mb-4">Meeting Calendar</h4>
+                    <div class="text-center p-3 border rounded bg-light">
+                        <h5 class="text-primary"><?= date('F Y') ?></h5>
+                        <div class="row text-center mt-3">
+                            <?php if (!empty($upcomingMeetings)): ?>
+                                <?php foreach (array_slice($upcomingMeetings, 0, 5) as $meeting): ?>
+                                    <div class="col-12 mb-2">
+                                        <div class="alert alert-info py-2 mb-1">
+                                            <small>
+                                                <strong><?= Yii::$app->formatter->asDate($meeting->start_time, 'php:d M') ?></strong> - 
+                                                <?= Html::encode($meeting->title) ?>
+                                            </small>
+                                        </div>
+                                    </div>
+                                <?php endforeach; ?>
+                            <?php else: ?>
+                                <div class="col-12">
+                                    <div class="alert alert-secondary py-2 mb-1">
+                                        No upcoming meetings
+                                    </div>
+                                </div>
+                            <?php endif; ?>
+                        </div>
+                    </div>
+                    <div class="mt-3">
+                        <a href="<?= Url::to(['/meetings', 'group_id' => $group->id]) ?>" class="btn btn-outline-primary btn-block">View All Meetings</a>
+                    </div>
+                </div>
             </div>
 
             <!-- Resolution Status -->
-            <div class="card-section">
-                <h4><i class="fas fa-chart-pie"></i> Resolution Status</h4>
-                <div class="text-center">
-                    <canvas id="resolutionChart" height="200"></canvas>
-                </div>
-                <div class="mt-3">
-                    <div class="row text-center">
-                        <div class="col-4">
-                            <span class="badge badge-success badge-custom">Approved</span>
-                            <h5 class="mt-2 mb-0"><?= $approved ?></h5>
-                        </div>
-                        <div class="col-4">
-                            <span class="badge badge-warning badge-custom">Pending</span>
-                            <h5 class="mt-2 mb-0"><?= $pending ?></h5>
-                        </div>
-                        <div class="col-4">
-                            <span class="badge badge-danger badge-custom">Rejected</span>
-                            <h5 class="mt-2 mb-0"><?= $rejected ?></h5>
+            <div class="card mt-4">
+                <div class="card-body">
+                    <h4 class="card-title mb-4">Resolution Status</h4>
+                    <div class="text-center">
+                        <canvas id="resolutionChart" height="200"></canvas>
+                    </div>
+                    <div class="mt-3 text-center">
+                        <div class="row">
+                            <div class="col-4">
+                                <span class="badge badge-success">Approved</span>
+                                <h5 class="mt-1"><?= $approved ?></h5>
+                            </div>
+                            <div class="col-4">
+                                <span class="badge badge-warning">Pending</span>
+                                <h5 class="mt-1"><?= $pending ?></h5>
+                            </div>
+                            <div class="col-4">
+                                <span class="badge badge-danger">Rejected</span>
+                                <h5 class="mt-1"><?= $rejected ?></h5>
+                            </div>
                         </div>
                     </div>
                 </div>
             </div>
 
-            <!-- Recent Notifications -->
-            <div class="card-section">
-                <h4><i class="fas fa-bell"></i> Recent Notifications</h4>
-                <div class="list-group list-group-flush">
-                    <div class="list-group-item-custom">
-                        <small class="text-muted">2 hours ago</small><br>
-                        <strong><?= Html::encode($group->name) ?></strong><br>
-                        <small>New meeting scheduled for next week</small>
+            <!-- Quick Links -->
+            <div class="card mt-4">
+                <div class="card-body">
+                    <h4 class="card-title mb-4">Quick Links</h4>
+                    <div class="list-wrapper">
+                        <a href="<?= Url::to(['analytics/group', 'group_id' => $group->id]) ?>" class="list-item border-bottom py-2 d-block text-dark">
+                            <i class="mdi mdi-chart-bar mr-2 text-primary"></i>
+                            Group Analytics
+                        </a>
+                        <a href="<?= Url::to(['reports/financial', 'group_id' => $group->id]) ?>" class="list-item border-bottom py-2 d-block text-dark">
+                            <i class="mdi mdi-file-chart mr-2 text-primary"></i>
+                            Financial Reports
+                        </a>
+                        <a href="<?= Url::to(['board-members/index', 'group_id' => $group->id]) ?>" class="list-item border-bottom py-2 d-block text-dark">
+                            <i class="mdi mdi-account-group mr-2 text-primary"></i>
+                            Board Members
+                        </a>
+                        <a href="<?= Url::to(['documents/index', 'group_id' => $group->id]) ?>" class="list-item py-2 d-block text-dark">
+                            <i class="mdi mdi-folder-open mr-2 text-primary"></i>
+                            Documents
+                        </a>
                     </div>
-                    <div class="list-group-item-custom">
-                        <small class="text-muted">5 hours ago</small><br>
-                        <strong>System Update</strong><br>
-                        <small>Quarterly reports are now available</small>
-                    </div>
-                    <div class="list-group-item-custom">
-                        <small class="text-muted">1 day ago</small><br>
-                        <strong>Board Portal</strong><br>
-                        <small>New features added to dashboard</small>
-                    </div>
-                </div>
-                <div class="text-center mt-3">
-                    <?= Html::a('View All →', ['notifications/index', 'group_id' => $group->id], ['class' => 'btn btn-outline-secondary btn-sm']) ?>
                 </div>
             </div>
-
         </div>
     </div>
 
+    <!-- Recent Documents -->
+    <div class="row mt-4">
+        <div class="col-12">
+            <div class="card">
+                <div class="card-body">
+                    <div class="d-flex justify-content-between align-items-center mb-4">
+                        <h4 class="card-title mb-0">Recent Documents</h4>
+                        <a href="<?= Url::to(['/documents', 'group_id' => $group->id]) ?>" class="btn btn-sm btn-outline-primary">View All</a>
+                    </div>
+                    <div class="table-responsive">
+                        <table class="table table-striped">
+                            <thead>
+                                <tr>
+                                    <th>Document Name</th>
+                                    <th>Type</th>
+                                    <th>Meeting</th>
+                                    <th>Uploaded</th>
+                                    <th>Actions</th>
+                                </tr>
+                            </thead>
+                            <tbody>
+                                <?php if (!empty($recentDocuments)): ?>
+                                    <?php foreach ($recentDocuments as $document): ?>
+                                        <tr>
+                                            <td>
+                                                <i class="mdi mdi-file-<?= $document->document_type === 'pdf' ? 'pdf' : ($document->document_type === 'word' ? 'word' : ($document->document_type === 'excel' ? 'excel' : 'file')) ?> mr-2 text-<?= $document->document_type === 'pdf' ? 'danger' : ($document->document_type === 'word' ? 'primary' : ($document->document_type === 'excel' ? 'success' : 'secondary')) ?>"></i>
+                                                <?= Html::encode($document->file_name) ?>
+                                            </td>
+                                            <td>
+                                                <span class="badge badge-<?= $document->document_type === 'pdf' ? 'danger' : ($document->document_type === 'word' ? 'primary' : ($document->document_type === 'excel' ? 'success' : 'secondary')) ?>">
+                                                    <?= strtoupper($document->document_type) ?>
+                                                </span>
+                                            </td>
+                                            <td><?= Html::encode($document->meeting->title ?? '-') ?></td>
+                                            <td><?= Yii::$app->formatter->asRelativeTime($document->created_at) ?></td>
+                                            <td>
+                                                <?php if (!empty($document->file_path)): ?>
+                                                    <a href="<?= Yii::$app->urlManager->createUrl(['documents/download', 'id' => $document->id]) ?>" 
+                                                       class="btn btn-sm btn-outline-primary" 
+                                                       title="Download Document"
+                                                       data-pjax="0">
+                                                        <i class="mdi mdi-download"></i>
+                                                    </a>
+                                                    <?php if (in_array(strtolower($document->file_type), ['pdf', 'jpg', 'jpeg', 'png', 'gif'])): ?>
+                                                        <a href="<?= Yii::$app->urlManager->createUrl(['documents/view-file', 'id' => $document->id]) ?>" 
+                                                           target="_blank" 
+                                                           class="btn btn-sm btn-outline-info"
+                                                           title="View Document"
+                                                           data-pjax="0">
+                                                            <i class="mdi mdi-eye"></i>
+                                                        </a>
+                                                    <?php endif; ?>
+                                                <?php else: ?>
+                                                    <span class="text-muted">No file available</span>
+                                                <?php endif; ?>
+                                            </td>
+                                        </tr>
+                                    <?php endforeach; ?>
+                                <?php else: ?>
+                                    <tr>
+                                        <td colspan="5" class="text-center text-muted py-4">
+                                            <i class="mdi mdi-file-document-off mdi-24px d-block mb-2"></i>
+                                            No documents uploaded yet.
+                                            <br>
+                                            <small><?= Html::a('Upload your first document', ['/documents/create', 'group_id' => $group->id], ['class' => 'text-primary']) ?></small>
+                                        </td>
+                                    </tr>
+                                <?php endif; ?>
+                            </tbody>
+                        </table>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
 </div>
 
 <?php
+// JavaScript for dashboard functionality
 $this->registerJs(<<<JS
 // Resolution chart
 var ctx = document.getElementById('resolutionChart').getContext('2d');
@@ -505,8 +469,8 @@ var resolutionChart = new Chart(ctx, {
         labels: ['Approved', 'Pending', 'Rejected'],
         datasets: [{
             data: [{$approved}, {$pending}, {$rejected}],
-            backgroundColor: ['#2f855a', '#d69e2e', '#c53030'],
-            borderWidth: 3,
+            backgroundColor: ['#28a745', '#ffc107', '#dc3545'],
+            borderWidth: 2,
             borderColor: '#fff'
         }]
     },
@@ -519,6 +483,21 @@ var resolutionChart = new Chart(ctx, {
         cutoutPercentage: 70
     }
 });
+
+// Close banner
+$('#bannerClose').click(function() {
+    $('#proBanner').slideUp();
+});
+
+// Add hover effects
+$('.list-item').hover(
+    function() {
+        $(this).css('background-color', '#f8f9fa');
+    },
+    function() {
+        $(this).css('background-color', '');
+    }
+);
 JS
 );
 ?>

@@ -1,5 +1,8 @@
 <?php
 use yii\helpers\Html;
+use yii\widgets\DetailView;
+use yii\grid\GridView;
+use yii\data\ArrayDataProvider;
 
 /* @var $this yii\web\View */
 /* @var $model app\models\Company */
@@ -8,266 +11,209 @@ $this->title = $model->name;
 $this->params['breadcrumbs'][] = ['label' => 'Companies', 'url' => ['index']];
 $this->params['breadcrumbs'][] = $this->title;
 
-$css = <<<CSS
-.company-view h4 {
-    font-size: 0.95rem;
-    font-weight: 600;
-    color: rgb(10, 12, 14);
-    margin: 0;
-    padding-top: 5px;
-    display: flex;
-    align-items: center;
-    gap: 6px;
-}
-.company-view .fa-building {
-    color: rgb(10, 12, 14);
-    font-size: 0.9rem;
-}
-
-/* Double line under header */
-.double-line {
-    border: 0;
-    border-top: 2px solid #1a73e8;
-    height: 2px;
-    margin: 8px 0 12px;
-    position: relative;
-}
-.double-line::after {
-    content: '';
-    display: block;
-    width: 100%;
-    border-top: 2px solid #1a73e8;
-    position: absolute;
-    top: 3px;
-    left: 0;
-}
-
-/* Buttons like index page */
-.btn-custom {
-    font-size: 0.90rem;
-    font-weight: 600;
-    padding: 6px 14px;
-    display: inline-flex;
-    align-items: center;
-    gap: 6px;
-}
-
-.btn-primary-custom {
-    background-color: #1a73e8;
-    border-color: #1a73e8;
-    color: #fff;
-}
-.btn-primary-custom:hover {
-    background-color: #155ab6;
-    border-color: #155ab6;
-}
-
-.btn-secondary-custom {
-    background-color: #fff;
-    border: 2px solid #1a73e8;
-    color: #1a73e8;
-}
-.btn-secondary-custom:hover {
-    background-color: #1a73e8;
-    color: #fff;
-}
-
-.btn-warning-custom {
-    background-color: #f59e0b;
-    border-color: #f59e0b;
-    color: #fff;
-}
-.btn-warning-custom:hover {
-    background-color: #d97706;
-    border-color: #d97706;
-}
-
-.btn-danger-custom {
-    background-color: #dc2626;
-    border-color: #dc2626;
-    color: #fff;
-}
-.btn-danger-custom:hover {
-    background-color: #b91c1c;
-    border-color: #b91c1c;
-}
-
-.detail-table {
-    width: 100%;
-    border-collapse: collapse;
-}
-
-.detail-table tr:nth-child(even) {
-    background-color: #f7f9fc; /* pale row color */
-}
-
-.detail-table td.label {
-    width: 400px;         /* increase label column width */
-    font-weight: 600;
-    color: #000;          /* label in black */
-    padding: 12px 20px 12px 15px;  /* top/right/bottom/left */
-    vertical-align: top;
-}
-
-.detail-table td.value {
-    padding: 12px 15px;
-    color: #0a0c0e;
-}
-
-.company-view .row > .col-md-6 {
-    position: relative;
-    padding-right: 2rem; /* give some space for the line */
-}
-
-.company-view .row > .col-md-6:first-child::after {
-    content: '';
-    position: absolute;
-    top: 0;
-    right: 0; /* place line at the edge of first column */
-    width: 0.5px; /* line thickness */
-    height: 100%;
-    background-color: #fff; /* subtle transparent line */
-}
-
-
-CSS;
-
-$this->registerCss($css);
+// Get branches safely
+$branches = $model->branches;
+$branchesCount = count($branches);
 ?>
 
 <div class="company-view">
 
-    <h4><i class="fa fa-building"></i> <?= Html::encode($this->title) ?></h4>
-    <hr class="double-line">
+    <!-- Header Section -->
+    <div class="row mb-4">
+        <div class="col-md-8">
+            <h1 class="h2"><?= Html::encode($this->title) ?></h1>
+            <?= Html::a('<i class="fas fa-arrow-left"></i> Back to Companies', ['index'], ['class' => 'btn btn-outline-secondary btn-sm']) ?>
+        </div>
+        <div class="col-md-4 text-end">
+            <div class="btn-group">
+                <?= Html::a('Update', ['update', 'id' => $model->id], ['class' => 'btn btn-outline-primary']) ?>
+                
+                <!-- Only show Add Branch button if this is not already a branch -->
+                <?php if ($model->parent_id === null): ?>
+                  <?= Html::a('Add New Branch', ['branch/add-branch', 'company_id' => $model->id], [
+        'class' => 'btn btn-primary w-100'
+    ])?>
+                <?php endif; ?>
+            </div>
+        </div>
+    </div>
 
-    <div class="mb-4 d-flex gap-2">
-
-        <?= Html::a('<i class="bi bi-arrow-left-circle-fill me-1"></i> Back to List', ['index'], ['class' => 'btn btn-secondary-custom btn-custom', 'encode' => false]) ?>
-
-        <?= Html::a(
-            '<i class="bi bi-pencil-square me-1"></i> Update',
-            ['update', 'id' => $model->id],
-            [
-                'class' => 'btn btn-warning-outline btn-custom',
-                'encode' => false,
-                'style' => '
-            background-color: #fff;
-            color: #f59e0b;
-            border: 2px solid #f59e0b;
-            font-weight: 600;
-            transition: all 0.3s ease;
-        ',
-                'onmouseover' => "this.style.backgroundColor='#f59e0b'; this.style.color='#fff';",
-                'onmouseout' => "this.style.backgroundColor='#fff'; this.style.color='#f59e0b';",
-            ]
-        ) ?>
-
-
-        <?php if (Yii::$app->user->can('company.delete')): ?>
-            <?= Html::a(
-                '<i class="bi bi-trash-fill me-1"></i> Delete',
-                ['delete', 'id' => $model->id],
-                [
-                    'class' => 'btn btn-danger-outline btn-custom',
-                    'encode' => false,
-                    'data' => [
-                        'confirm' => 'Are you sure you want to delete this company?',
-                        'method' => 'post',
+    <!-- Company Information Card -->
+    <div class="card mb-4">
+        <div class="card-header">
+            <h5 class="card-title mb-0">Company Information</h5>
+        </div>
+        <div class="card-body">
+            <?= DetailView::widget([
+                'model' => $model,
+                'attributes' => [
+                    'name',
+                    'registration_number',
+                    'tax_id',
+                    'industry',
+                    [
+                        'attribute' => 'headquarters',
+                        'visible' => $model->parent_id === null
                     ],
-                    'style' => '
-            background-color: #fff;
-            color: #dc2626;
-            border: 2px solid #dc2626;
-            font-weight: 600;
-            transition: all 0.3s ease;
-        ',
-                    'onmouseover' => "this.style.backgroundColor='#dc2626'; this.style.color='#fff';",
-                    'onmouseout' => "this.style.backgroundColor='#fff'; this.style.color='#dc2626';",
-                ]
-            ) ?>
+                    'contact_phone',
+                    'contact_email',
+                    'website',
+                    [
+                        'attribute' => 'status',
+                        'format' => 'raw',
+                        'value' => function($model) {
+                            return Html::tag('span', $model->status, [
+                                'class' => $model->status === 'Active' ? 'badge bg-success' : 'badge bg-danger'
+                            ]);
+                        }
+                    ],
+                    'size',
+                    'incorporation_date:date',
+                    [
+                        'attribute' => 'parent_id',
+                        'label' => 'Parent Company',
+                        'value' => function($model) {
+                            return $model->parentCompany ? $model->parentCompany->name : 'None';
+                        },
+                        'visible' => $model->parent_id !== null
+                    ],
+                    [
+                        'attribute' => 'group_id',
+                        'label' => 'Group',
+                        'value' => function($model) {
+                            return $model->group ? $model->group->name : 'None';
+                        },
+                        'visible' => $model->group_id !== null
+                    ],
+                    'description:ntext',
+                ],
+            ]) ?>
+        </div>
+    </div>
 
+    <!-- Governance Structure Cards -->
+    <div class="row mb-4">
+        <!-- Board Card -->
+        <div class="col-md-4">
+            <div class="card h-100">
+                <div class="card-header d-flex justify-content-between align-items-center">
+                    <h6 class="card-title mb-0">Board of Directors</h6>
+                    <span class="badge bg-primary">0</span>
+                </div>
+                <div class="card-body">
+                    <p class="card-text text-muted small">Governance and strategic oversight committee</p>
+                    <?= Html::a('Manage Board', ['#'], [
+                        'class' => 'btn btn-outline-primary w-100'
+                    ]) ?>
+                </div>
+            </div>
+        </div>
+
+        <!-- Committees Card -->
+        <div class="col-md-4">
+            <div class="card h-100">
+                <div class="card-header d-flex justify-content-between align-items-center">
+                    <h6 class="card-title mb-0">Committees</h6>
+                    <span class="badge bg-primary">0</span>
+                </div>
+                <div class="card-body">
+                    <p class="card-text text-muted small">Specialized governance committees</p>
+                    <?= Html::a('Manage Committees', ['#'], [
+                        'class' => 'btn btn-outline-success w-100'
+                    ]) ?>
+                </div>
+            </div>
+        </div>
+
+        <!-- Branches Card - Only show if this company can have branches -->
+        <?php if ($model->parent_id === null): ?>
+        <div class="col-md-4">
+            <div class="card h-100">
+                <div class="card-header d-flex justify-content-between align-items-center">
+                    <h6 class="card-title mb-0">Branches</h6>
+                    <span class="badge bg-info"><?= $branchesCount ?></span>
+                </div>
+                <div class="card-body">
+    <p class="card-text text-muted small">Operational branches and locations</p>
+     <?= Html::a('Add New Branch', ['branch/add-branch', 'company_id' => $model->id], [
+        'class' => 'btn btn-primary w-100'
+    ])?>
+</div>
+            </div>
+        </div>
         <?php endif; ?>
     </div>
 
-    <table class="detail-table">
-        <tr>
-            <td class="label" style="position: relative;">
-                Registration Number:
-                <span style="position: absolute; top:0; bottom:0; right:0; width:1px; background-color:#fff;"></span>
-            </td>
-            <td class="value"><?= Html::encode($model->registration_number) ?></td>
-        </tr>
-        <tr>
-            <td class="label" style="position: relative;">
-                Tax ID:
-                <span style="position: absolute; top:0; bottom:0; right:0; width:1px; background-color: #fff;"></span>
-            </td>
-            <td class="value"><?= Html::encode($model->tax_id) ?></td>
-        </tr>
-        <tr>
-            <td class="label" style="position: relative;">
-                Industry:
-                <span style="position: absolute; top:0; bottom:0; right:0; width:1px; background-color: #fff;"></span>
-            </td>
-            <td class="value"><?= Html::encode($model->industry) ?></td>
-        </tr>
-        <tr>
-            <td class="label" style="position: relative;">
-                Headquarters:
-                <span style="position: absolute; top:0; bottom:0; right:0; width:1px; background-color: #fff;"></span>
-            </td>
-            <td class="value"><?= Html::encode($model->headquarters) ?></td>
-        </tr>
-        <tr>
-            <td class="label" style="position: relative;">
-                Contact Phone:
-                <span style="position: absolute; top:0; bottom:0; right:0; width:1px; background-color: #fff;"></span>
-            </td>
-            <td class="value"><?= Html::encode($model->contact_phone) ?></td>
-        </tr>
-        <tr>
-            <td class="label" style="position: relative;">
-                Contact Email:
-                <span style="position: absolute; top:0; bottom:0; right:0; width:1px; background-color: #fff;"></span>
-            </td>
-            <td class="value"><?= Html::encode($model->contact_email) ?></td>
-        </tr>
-        <tr>
-            <td class="label" style="position: relative;">
-                Website:
-                <span style="position: absolute; top:0; bottom:0; right:0; width:1px; background-color: #fff;"></span>
-            </td>
-            <td class="value"><?= Html::encode($model->website) ?></td>
-        </tr>
-        <tr>
-            <td class="label" style="position: relative;">
-                Company Size:
-                <span style="position: absolute; top:0; bottom:0; right:0; width:1px; background-color: #fff;"></span>
-            </td>
-            <td class="value"><?= Html::encode($model->size) ?> employees</td>
-        </tr>
-        <tr>
-            <td class="label" style="position: relative;">
-                Incorporation Date:
-                <span style="position: absolute; top:0; bottom:0; right:0; width:1px; background-color: #fff;"></span>
-            </td>
-            <td class="value"><?= Html::encode($model->incorporation_date) ?></td>
-        </tr>
-        <tr>
-            <td class="label" style="position: relative;">
-                Status:
-                <span style="position: absolute; top:0; bottom:0; right:0; width:1px; background-color: #fff;"></span>
-            </td>
-            <td class="value"><?= Html::encode($model->status) ?></td>
-        </tr>
-        <tr>
-            <td class="label" style="position: relative;">
-                Description:
-                <span style="position: absolute; top:0; bottom:0; right:0; width:1px; background-color: #fff;"></span>
-            </td>
-            <td class="value"><?= Html::encode($model->description) ?></td>
-        </tr>
-    </table>
-
+    <!-- Branches List Section - Only show if this company has branches -->
+    <?php if ($model->parent_id === null && $branchesCount > 0): ?>
+    <div class="card">
+        <div class="card-header">
+            <h5 class="card-title mb-0">Current Branches</h5>
+        </div>
+        <div class="card-body">
+            <?= GridView::widget([
+                'dataProvider' => new ArrayDataProvider([
+                    'allModels' => $branches,
+                    'pagination' => false,
+                ]),
+                'layout' => "{items}",
+                'tableOptions' => ['class' => 'table table-striped'],
+                'columns' => [
+                    [
+                        'attribute' => 'name',
+                        'format' => 'raw',
+                        'value' => function($branch) {
+                            return Html::a($branch->name, ['view', 'id' => $branch->id], [
+                                'class' => 'fw-bold text-decoration-none'
+                            ]);
+                        }
+                    ],
+                    'headquarters:text:Location',
+                    'contact_phone',
+                    'contact_email',
+                    [
+                        'attribute' => 'status',
+                        'format' => 'raw',
+                        'value' => function($branch) {
+                            return Html::tag('span', $branch->status, [
+                                'class' => $branch->status === 'Active' ? 'badge bg-success' : 'badge bg-danger'
+                            ]);
+                        }
+                    ],
+                    [
+                        'class' => 'yii\grid\ActionColumn',
+                        'template' => '{view} {update}',
+                        'buttons' => [
+                            'view' => function($url, $branch) {
+                                return Html::a('<i class="fas fa-eye"></i>', $url, [
+                                    'class' => 'btn btn-sm btn-outline-primary',
+                                    'title' => 'View Branch'
+                                ]);
+                            },
+                            'update' => function($url, $branch) {
+                                return Html::a('<i class="fas fa-edit"></i>', $url, [
+                                    'class' => 'btn btn-sm btn-outline-secondary',
+                                    'title' => 'Edit Branch'
+                                ]);
+                            },
+                        ]
+                    ],
+                ],
+            ]) ?>
+        </div>
+    </div>
+    <?php elseif ($model->parent_id === null): ?>
+    <!-- Empty branches state -->
+    <div class="card">
+        <div class="card-body text-center py-5">
+            <i class="fas fa-building text-muted fa-3x mb-3"></i>
+            <h5 class="text-muted">No Branches Yet</h5>
+            <p class="text-muted">This company doesn't have any branches yet.</p>
+            <?= Html::a('Add First Branch', ['create', 'parent_id' => $model->id], [
+                'class' => 'btn btn-success'
+            ]) ?>
+        </div>
+    </div>
+    <?php endif; ?>
 
 </div>

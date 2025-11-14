@@ -47,11 +47,11 @@ class Company extends ActiveRecord
     public function rules()
     {
         return [
-
             [['name'], 'required'],
             [['description'], 'string'],
             [['size'], 'integer'],
             [['incorporation_date'], 'safe'],
+            [['parent_id', 'group_id'], 'integer'],
             [['name', 'industry'], 'string', 'max' => 100],
             [['registration_number', 'tax_id', 'contact_phone'], 'string', 'max' => 50],
             [['headquarters', 'logo'], 'string', 'max' => 255],
@@ -84,6 +84,8 @@ class Company extends ActiveRecord
             'size' => 'Company Size',
             'incorporation_date' => 'Incorporation Date',
             'status' => 'Status',
+            'parent_id' => 'Parent Company',
+            'group_id' => 'Group',
             'created_by' => 'Created By',
             'updated_by' => 'Updated By',
             'created_at' => 'Created At',
@@ -107,27 +109,50 @@ class Company extends ActiveRecord
         return $this->hasOne(User::class, ['id' => 'updated_by']);
     }
 
+    /**
+     * Get company members
+     */
     public function getMembers()
     {
         return $this->hasMany(\app\models\User::class, ['id' => 'user_id'])
             ->viaTable('company_members', ['company_id' => 'id']);
     }
 
+    /**
+     * Get company member records
+     */
     public function getCompanyMembers()
     {
         return $this->hasMany(\app\models\CompanyMember::class, ['company_id' => 'id']);
     }
 
+    /**
+     * Get the group this company belongs to
+     */
     public function getGroup()
     {
         return $this->hasOne(Group::class, ['id' => 'group_id']);
     }
 
+    /**
+     * Get all branches (child companies) of this company
+     */
+    public function getBranches()
+    {
+        return $this->hasMany(Company::class, ['parent_id' => 'id']);
+    }
+
+    /**
+     * Get the parent company (headquarters)
+     */
     public function getParentCompany()
     {
         return $this->hasOne(Company::class, ['id' => 'parent_id']);
     }
 
+    /**
+     * Get subsidiaries (alias for branches)
+     */
     public function getSubsidiaries()
     {
         return $this->hasMany(Company::class, ['parent_id' => 'id']);
