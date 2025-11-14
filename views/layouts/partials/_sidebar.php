@@ -455,6 +455,8 @@ $canManageCompanyData = $companyId; // Both super admin and regular users if the
                     </div>
                 </li>
             <?php endif; ?>
+
+            <!-- Planning Tools (Company Specific) -->
             <?php if (!$isSuperAdmin && $canManageCompanyData && canAccessAny(['planning-tool.view', 'planning-tool.create'], $isSuperAdmin)): ?>
                 <li class="nav-item">
                     <a class="nav-link <?= strpos($currentRoute, 'planning-tools/') === 0 ? 'active' : 'collapsed' ?>"
