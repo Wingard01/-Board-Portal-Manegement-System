@@ -6,11 +6,17 @@ use Yii;
 use yii\web\Controller;
 use yii\web\UploadedFile;
 use yii\web\NotFoundHttpException;
+use yii\web\Response;
 use yii\data\ActiveDataProvider;
 use yii\filters\VerbFilter;
 use yii\filters\AccessControl;
+use yii\helpers\ArrayHelper;
+use yii\helpers\Json;
 use app\models\Documents;
 use app\models\DocumentsSearch;
+use app\models\Meetings;
+use app\models\AgendaItems;
+use app\models\Company;
 
 class DocumentsController extends Controller
 {
@@ -65,54 +71,85 @@ class DocumentsController extends Controller
     /**
      * Creates a new document
      */
-    public function actionCreate()
-    {
-        $model = new Documents();
+ public function actionCreate()
+{
+    $model = new Documents();
 
-        if ($model->load(Yii::$app->request->post())) {
-            $model->file = UploadedFile::getInstance($model, 'file');
+    if ($model->load(Yii::$app->request->post())) {
 
-            if ($model->file) {
-                $this->handleFileUpload($model);
+        // Attach uploaded file
+        $model->file = UploadedFile::getInstance($model, 'file');
 
-                if ($model->save()) {
+        if ($model->file) {
+
+            // Create unique file name
+            $fileName = time() . '_' . $model->file->name;
+
+            // Correct server save path
+            $savePath = Yii::getAlias('@webroot/uploads/documents/' . $fileName);
+
+            // Save file in folder
+            if ($model->file->saveAs($savePath)) {
+
+                // Save only the file NAME in database
+                $model->file_name = $model->file->name;
+                $model->file_path = $fileName;  // store file name only
+
+                if ($model->save(false)) {
                     Yii::$app->session->setFlash('success', 'Document uploaded successfully.');
-                    return $this->redirect(['view', 'id' => $model->id]);
+                    return $this->redirect(['index']);
                 }
-            } else {
-                Yii::$app->session->setFlash('error', 'Please select a file to upload.');
             }
         }
 
-        return $this->render('create', ['model' => $model]);
+        Yii::$app->session->setFlash('error', 'Failed to upload document.');
     }
+
+    $companyList = ArrayHelper::map(Company::find()->all(), 'id', 'name');
+
+    return $this->render('create', [
+        'model'       => $model,
+        'companyList' => $companyList,
+    ]);
+}
 
     /**
      * Updates an existing document
      */
-    public function actionUpdate($id)
-    {
-        $model = $this->findModel($id);
-        $oldFilePath = $model->file_path;
+   public function actionUpdate($id)
+{
+    $model = $this->findModel($id);
 
-        if ($model->load(Yii::$app->request->post())) {
-            $model->file = UploadedFile::getInstance($model, 'file');
+    // Build company list for dropdown
+    $companies = Company::find()->orderBy(['parent_id' => SORT_ASC, 'name' => SORT_ASC])->all();
+    $companyList = [];
+    foreach ($companies as $company) {
+        $companyList[$company->id] = $company->getHierarchyDisplay();
+    }
 
-            if ($model->file) {
-                $this->handleFileUpload($model, $oldFilePath);
-            } else {
-                // Keep old file if no new file uploaded
-                $model->file_path = $oldFilePath;
-            }
+    if ($model->load(Yii::$app->request->post())) {
+        $model->file = UploadedFile::getInstance($model, 'file');
 
+        if ($model->file) {
             if ($model->save()) {
+                $this->handleFileUpload($model);
+                $model->save(false);
                 Yii::$app->session->setFlash('success', 'Document updated successfully.');
                 return $this->redirect(['view', 'id' => $model->id]);
+            } else {
+                Yii::$app->session->setFlash('error', 'Failed to update document: ' . Json::encode($model->errors));
             }
+        } else {
+            Yii::$app->session->setFlash('error', 'Please select a file.');
         }
-
-        return $this->render('update', ['model' => $model]);
     }
+
+    // Pass $companyList to the view
+    return $this->render('update', [
+        'model' => $model,
+        'companyList' => $companyList,
+    ]);
+}
 
     /**
      * Deletes an existing document
@@ -122,7 +159,7 @@ class DocumentsController extends Controller
         $model = $this->findModel($id);
         $uploadDir = Yii::getAlias('@webroot/uploads/documents/');
 
-        // Delete file
+        // Delete physical file
         if ($model->file_path && file_exists($uploadDir . $model->file_path)) {
             unlink($uploadDir . $model->file_path);
         }
@@ -137,7 +174,7 @@ class DocumentsController extends Controller
     }
 
     /**
-     * Preview or view a document inline in browser
+     * Preview or view a document inline
      */
     public function actionViewFile($id)
     {
@@ -145,29 +182,72 @@ class DocumentsController extends Controller
         $filePath = Yii::getAlias('@webroot/uploads/documents/' . $model->file_path);
 
         if (!file_exists($filePath)) {
-            throw new NotFoundHttpException('The requested file does not exist.');
+            throw new NotFoundHttpException('File does not exist.');
         }
 
         return Yii::$app->response->sendFile($filePath, $model->file_name, ['inline' => true]);
     }
 
     /**
-     * Force download a document
+     * Force download
      */
-    public function actionDownload($id)
+ public function actionDownload($id)
+{
+    $model = $this->findModel($id);
+    
+    // Build the full file path
+    $filePath = Yii::getAlias('@webroot/uploads/documents/' . $model->file_path);
+    
+
+    // Check if file exists
+    if (!file_exists($filePath)) {
+        Yii::$app->session->setFlash('error', 'File not found: ' . $model->file_name);
+        return $this->redirect(['index']);
+    }
+
+    // Check if file is readable
+    if (!is_readable($filePath)) {
+        Yii::$app->session->setFlash('error', 'File is not readable: ' . $model->file_name);
+        return $this->redirect(['index']);
+    }
+
+    // Send file for download
+    return Yii::$app->response->sendFile($filePath, $model->file_name, [
+        'inline' => false,
+        'mimeType' => mime_content_type($filePath) // Auto-detect MIME type
+    ]);
+}
+
+    /**
+     * AJAX: Get meetings by company_id
+     */
+    public function actionGetMeetings($company_id)
     {
-        $model = $this->findModel($id);
-        $filePath = Yii::getAlias('@webroot/uploads/documents/' . $model->file_path);
+        Yii::$app->response->format = Response::FORMAT_JSON;
 
-        if (!file_exists($filePath)) {
-            throw new NotFoundHttpException('The requested file does not exist.');
-        }
-
-        return Yii::$app->response->sendFile($filePath, $model->file_name, ['inline' => false]);
+        return Meetings::find()
+            ->where(['company_id' => $company_id])
+            ->select(['id', 'title'])
+            ->asArray()
+            ->all();
     }
 
     /**
-     * Finds the Documents model based on ID
+     * AJAX: Get agenda items by meeting_id
+     */
+    public function actionGetAgendaItems($meeting_id)
+    {
+        Yii::$app->response->format = Response::FORMAT_JSON;
+
+        return AgendaItems::find()
+            ->where(['meeting_id' => $meeting_id])
+            ->select(['id', 'title'])
+            ->asArray()
+            ->all();
+    }
+
+    /**
+     * Find document model
      */
     protected function findModel($id)
     {
@@ -175,11 +255,11 @@ class DocumentsController extends Controller
             return $model;
         }
 
-        throw new NotFoundHttpException('The requested document does not exist.');
+        throw new NotFoundHttpException('Document not found.');
     }
 
     /**
-     * Handles file upload and deletion of old file if needed
+     * Handle file upload
      */
     protected function handleFileUpload($model, $oldFilePath = null)
     {
@@ -191,12 +271,13 @@ class DocumentsController extends Controller
         }
 
         if ($model->file->saveAs($uploadDir . $fileName)) {
+
             $model->file_path = $fileName;
             $model->file_name = $model->file->baseName . '.' . $model->file->extension;
             $model->file_type = $model->file->extension;
             $model->file_size = $model->file->size;
 
-            // Delete old file if updating
+            // delete previous file if updating
             if ($oldFilePath && file_exists($uploadDir . $oldFilePath)) {
                 unlink($uploadDir . $oldFilePath);
             }

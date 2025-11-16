@@ -9,7 +9,7 @@ use yii\behaviors\BlameableBehavior;
 
 class Company extends ActiveRecord
 {
-
+    
     public $memberIds = [];
 
     /**
@@ -156,5 +156,155 @@ class Company extends ActiveRecord
     public function getSubsidiaries()
     {
         return $this->hasMany(Company::class, ['parent_id' => 'id']);
+    }
+
+    /**
+     * Display company name with hierarchy
+     * Shows: Group → Company → Branch structure
+     */
+    public function getHierarchyDisplay()
+    {
+        $prefix = '';
+        $name = $this->name;
+        
+        // If this is a branch (has parent_id)
+        if ($this->parent_id) {
+            $prefix = '└── ';
+            
+            // Get parent company name
+            if ($this->parentCompany) {
+                // Show as: "└── Kenya Branch (under Service Cops Limited)"
+                return $prefix . $this->name;
+            }
+        } else {
+            // If it's a main company (not a branch)
+            if ($this->group_id && $this->group) {
+                // Show group name with company
+                // Example: "Service Cops Limited (SERVICE COPS GROUP)"
+                return $this->name;
+            }
+        }
+        
+        return $name;
+    }
+
+    /**
+     * Get full hierarchy path as string
+     * Example: "SERVICE COPS GROUP → Service Cops Limited → Kenya Branch"
+     */
+    public function getFullHierarchyPath()
+    {
+        $path = [$this->name];
+        
+        // Add parent company if this is a branch
+        if ($this->parent_id && $this->parentCompany) {
+            array_unshift($path, $this->parentCompany->name);
+            
+            // Add group if parent has one
+            if ($this->parentCompany->group_id && $this->parentCompany->group) {
+                array_unshift($path, $this->parentCompany->group->name);
+            }
+        } elseif ($this->group_id && $this->group) {
+            // This is a main company, add its group
+            array_unshift($path, $this->group->name);
+        }
+        
+        return implode(' → ', $path);
+    }
+
+    /**
+     * Get hierarchy level 
+     * 0 = Group level
+     * 1 = Company level (no parent)
+     * 2 = Branch level (has parent)
+     */
+    public function getHierarchyLevel()
+    {
+        if ($this->parent_id) {
+            return 2; // Branch
+        }
+        return 1; // Main company
+    }
+
+    /**
+     * Check if this is a branch (has parent company)
+     */
+    public function isBranch()
+    {
+        return $this->parent_id !== null;
+    }
+
+    /**
+     * Check if this is a parent company (has branches)
+     */
+    public function isParentCompany()
+    {
+        return $this->getBranches()->count() > 0;
+    }
+
+    /**
+     * Get display name with group info
+     * For dropdowns and listings
+     */
+    public function getDisplayName()
+    {
+        if ($this->parent_id && $this->parentCompany) {
+            // Branch: show "└── Kenya Branch (Service Cops Limited)"
+            return '└── ' . $this->name . ' (' . $this->parentCompany->name . ')';
+        } elseif ($this->group_id && $this->group) {
+            // Company: show "Service Cops Limited (SERVICE COPS GROUP)"
+            return $this->name . ' (' . $this->group->name . ')';
+        }
+        
+        return $this->name;
+    }
+
+    /**
+     * Get all companies and branches for dropdown
+     * Organized by group
+     */
+    public static function getHierarchicalList()
+    {
+        $list = [];
+        
+        // Get all groups
+        $groups = \app\models\Group::find()->orderBy(['name' => SORT_ASC])->all();
+        
+        foreach ($groups as $group) {
+            // Get companies in this group
+            $companies = self::find()
+                ->where(['group_id' => $group->id, 'parent_id' => null])
+                ->orderBy(['name' => SORT_ASC])
+                ->all();
+            
+            foreach ($companies as $company) {
+                // Add the main company
+                $list[$company->id] = $company->name . ' (' . $group->name . ')';
+                
+                // Add its branches
+                $branches = $company->branches;
+                foreach ($branches as $branch) {
+                    $list[$branch->id] = '  └── ' . $branch->name;
+                }
+            }
+        }
+        
+        // Get companies without a group (if any)
+        $orphanCompanies = self::find()
+            ->where(['group_id' => null, 'parent_id' => null])
+            ->orderBy(['name' => SORT_ASC])
+            ->all();
+        
+        foreach ($orphanCompanies as $company) {
+            $list[$company->id] = $company->name;
+            
+            // Add its branches
+            $branches = $company->branches;
+            foreach ($branches as $branch) {
+                $list[$branch->id] = '  └── ' . $branch->name;
+            }
+        }
+        
+        return $list;
     }
 }
