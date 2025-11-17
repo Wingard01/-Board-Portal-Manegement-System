@@ -646,7 +646,7 @@ $canManageCompanyData = $companyId; // Both super admin and regular users if the
                     <div class="collapse <?= $reportsOpen ?>" id="reports-collapse">
                         <ul class="nav flex-column sub-menu">
                             <li class="nav-item">
-                                <a class="nav-link <?= $currentRoute == 'reports/attendance' ? 'active' : '' ?>" href="<?= Url::to(['/reports/attendance']) ?>">Attendance</a>
+                                <a class="nav-link <?= $currentRoute == 'reports/index' ? 'active' : '' ?>" href="<?= Url::to(['/reports/index']) ?>">All Reports</a>
                             </li>
                             <li class="nav-item">
                                 <a class="nav-link <?= $currentRoute == 'reports/resolutions' ? 'active' : '' ?>" href="<?= Url::to(['/reports/resolutions']) ?>">Resolutions</a>

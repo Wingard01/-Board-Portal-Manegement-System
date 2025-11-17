@@ -143,5 +143,44 @@ public function getMembers()
     return $this->hasMany(DepartmentMembers::class, ['department_id' => 'id'])
                 ->with('user'); // assuming each member has a user relation
 }
+/**
+ * Calculate department performance score
+ * You can customize this based on your actual performance metrics
+ */
+public function getPerformanceScore()
+{
+    // This is a sample calculation - replace with your actual performance metrics
+    $score = 75; // Base score
+    
+    // Example factors that could affect performance:
+    // - Number of completed projects
+    // - Employee satisfaction
+    // - Budget utilization
+    // - Meeting deadlines
+    
+    // For now, return a sample score based on member count
+    $memberCount = count($this->members);
+    if ($memberCount > 0) {
+        $score = min(100, 70 + ($memberCount * 2));
+    }
+    
+    return $score;
+}
 
+/**
+ * Get performance score with color class
+ */
+public function getPerformanceColor()
+{
+    $score = $this->getPerformanceScore();
+    return $score >= 80 ? 'success' : ($score >= 60 ? 'warning' : 'danger');
+}
+
+/**
+ * Get performance score as percentage string
+ */
+public function getPerformancePercentage()
+{
+    return $this->getPerformanceScore() . '%';
+}
 }
