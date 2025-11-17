@@ -158,7 +158,22 @@ class SiteController extends Controller
         return $this->redirect($dashboards[0]['dashboard']);
     }
     
-
+    public function actionTestCompanies()
+    {
+        if (Yii::$app->user->isGuest) {
+            return $this->redirect(['site/index']);
+        }
+    
+        $user = Yii::$app->user->identity;
+    
+        $companies = $user->companies; // should return an array of Company models
+    
+        echo "<pre>";
+        print_r($companies);
+        echo "</pre>";
+        exit;
+    }
+    
     /* ---------------------------
      * 4. Dashboard (Main after login)
      * --------------------------- */
