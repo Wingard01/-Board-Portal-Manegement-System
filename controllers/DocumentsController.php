@@ -17,6 +17,7 @@ use app\models\DocumentsSearch;
 use app\models\Meetings;
 use app\models\AgendaItems;
 use app\models\Company;
+use app\components\NotificationService; 
 
 class DocumentsController extends Controller
 {
@@ -31,7 +32,7 @@ class DocumentsController extends Controller
                 'rules' => [
                     [
                         'allow' => true,
-                        'roles' => ['@'], // Only logged-in users
+                        'roles' => ['@'],
                     ],
                 ],
             ],
@@ -71,85 +72,92 @@ class DocumentsController extends Controller
     /**
      * Creates a new document
      */
- public function actionCreate()
-{
-    $model = new Documents();
+    public function actionCreate()
+    {
+        $model = new Documents();
 
-    if ($model->load(Yii::$app->request->post())) {
+        if ($model->load(Yii::$app->request->post())) {
 
-        // Attach uploaded file
-        $model->file = UploadedFile::getInstance($model, 'file');
+            // Attach uploaded file
+            $model->file = UploadedFile::getInstance($model, 'file');
 
-        if ($model->file) {
+            if ($model->file) {
 
-            // Create unique file name
-            $fileName = time() . '_' . $model->file->name;
+                // Create unique file name
+                $fileName = time() . '_' . $model->file->name;
 
-            // Correct server save path
-            $savePath = Yii::getAlias('@webroot/uploads/documents/' . $fileName);
+                // Correct server save path
+                $savePath = Yii::getAlias('@webroot/uploads/documents/' . $fileName);
 
-            // Save file in folder
-            if ($model->file->saveAs($savePath)) {
+                // Save file in folder
+                if ($model->file->saveAs($savePath)) {
 
-                // Save only the file NAME in database
-                $model->file_name = $model->file->name;
-                $model->file_path = $fileName;  // store file name only
+                    // Save only the file NAME in database
+                    $model->file_name = $model->file->name;
+                    $model->file_path = $fileName;
 
-                if ($model->save(false)) {
-                    Yii::$app->session->setFlash('success', 'Document uploaded successfully.');
-                    return $this->redirect(['index']);
+                    if ($model->save(false)) {
+                        
+                        // ✅ Send notifications after document is saved
+                        $this->sendDocumentNotifications($model, 'created');
+                        
+                        Yii::$app->session->setFlash('success', 'Document uploaded successfully.');
+                        return $this->redirect(['index']);
+                    }
                 }
             }
+
+            Yii::$app->session->setFlash('error', 'Failed to upload document.');
         }
 
-        Yii::$app->session->setFlash('error', 'Failed to upload document.');
+        $companyList = ArrayHelper::map(Company::find()->all(), 'id', 'name');
+
+        return $this->render('create', [
+            'model'       => $model,
+            'companyList' => $companyList,
+        ]);
     }
-
-    $companyList = ArrayHelper::map(Company::find()->all(), 'id', 'name');
-
-    return $this->render('create', [
-        'model'       => $model,
-        'companyList' => $companyList,
-    ]);
-}
 
     /**
      * Updates an existing document
      */
-   public function actionUpdate($id)
-{
-    $model = $this->findModel($id);
+    public function actionUpdate($id)
+    {
+        $model = $this->findModel($id);
 
-    // Build company list for dropdown
-    $companies = Company::find()->orderBy(['parent_id' => SORT_ASC, 'name' => SORT_ASC])->all();
-    $companyList = [];
-    foreach ($companies as $company) {
-        $companyList[$company->id] = $company->getHierarchyDisplay();
-    }
-
-    if ($model->load(Yii::$app->request->post())) {
-        $model->file = UploadedFile::getInstance($model, 'file');
-
-        if ($model->file) {
-            if ($model->save()) {
-                $this->handleFileUpload($model);
-                $model->save(false);
-                Yii::$app->session->setFlash('success', 'Document updated successfully.');
-                return $this->redirect(['view', 'id' => $model->id]);
-            } else {
-                Yii::$app->session->setFlash('error', 'Failed to update document: ' . Json::encode($model->errors));
-            }
-        } else {
-            Yii::$app->session->setFlash('error', 'Please select a file.');
+        // Build company list for dropdown
+        $companies = Company::find()->orderBy(['parent_id' => SORT_ASC, 'name' => SORT_ASC])->all();
+        $companyList = [];
+        foreach ($companies as $company) {
+            $companyList[$company->id] = $company->getHierarchyDisplay();
         }
-    }
 
-    // Pass $companyList to the view
-    return $this->render('update', [
-        'model' => $model,
-        'companyList' => $companyList,
-    ]);
-}
+        if ($model->load(Yii::$app->request->post())) {
+            $model->file = UploadedFile::getInstance($model, 'file');
+
+            if ($model->file) {
+                if ($model->save()) {
+                    $this->handleFileUpload($model);
+                    $model->save(false);
+                    
+                    // ✅ Send notifications after document is updated
+                    $this->sendDocumentNotifications($model, 'updated');
+                    
+                    Yii::$app->session->setFlash('success', 'Document updated successfully.');
+                    return $this->redirect(['view', 'id' => $model->id]);
+                } else {
+                    Yii::$app->session->setFlash('error', 'Failed to update document: ' . Json::encode($model->errors));
+                }
+            } else {
+                Yii::$app->session->setFlash('error', 'Please select a file.');
+            }
+        }
+
+        return $this->render('update', [
+            'model' => $model,
+            'companyList' => $companyList,
+        ]);
+    }
 
     /**
      * Deletes an existing document
@@ -191,32 +199,27 @@ class DocumentsController extends Controller
     /**
      * Force download
      */
- public function actionDownload($id)
-{
-    $model = $this->findModel($id);
-    
-    // Build the full file path
-    $filePath = Yii::getAlias('@webroot/uploads/documents/' . $model->file_path);
-    
+    public function actionDownload($id)
+    {
+        $model = $this->findModel($id);
+        
+        $filePath = Yii::getAlias('@webroot/uploads/documents/' . $model->file_path);
 
-    // Check if file exists
-    if (!file_exists($filePath)) {
-        Yii::$app->session->setFlash('error', 'File not found: ' . $model->file_name);
-        return $this->redirect(['index']);
+        if (!file_exists($filePath)) {
+            Yii::$app->session->setFlash('error', 'File not found: ' . $model->file_name);
+            return $this->redirect(['index']);
+        }
+
+        if (!is_readable($filePath)) {
+            Yii::$app->session->setFlash('error', 'File is not readable: ' . $model->file_name);
+            return $this->redirect(['index']);
+        }
+
+        return Yii::$app->response->sendFile($filePath, $model->file_name, [
+            'inline' => false,
+            'mimeType' => mime_content_type($filePath)
+        ]);
     }
-
-    // Check if file is readable
-    if (!is_readable($filePath)) {
-        Yii::$app->session->setFlash('error', 'File is not readable: ' . $model->file_name);
-        return $this->redirect(['index']);
-    }
-
-    // Send file for download
-    return Yii::$app->response->sendFile($filePath, $model->file_name, [
-        'inline' => false,
-        'mimeType' => mime_content_type($filePath) // Auto-detect MIME type
-    ]);
-}
 
     /**
      * AJAX: Get meetings by company_id
@@ -244,6 +247,40 @@ class DocumentsController extends Controller
             ->select(['id', 'title'])
             ->asArray()
             ->all();
+    }
+
+    /**
+     * ✅ NEW: Send document notifications
+     */
+    private function sendDocumentNotifications($document, $action = 'created')
+    {
+        try {
+            $uploaderId = Yii::$app->user->id;
+            
+            // Check if document is related to a meeting
+            if ($document->meeting_id) {
+                $meeting = Meetings::findOne($document->meeting_id);
+                
+                if ($meeting) {
+                    // Document is for a meeting (board papers)
+                    if ($action === 'created') {
+                        NotificationService::notifyPapersUploaded($meeting, $uploaderId);
+                    } else {
+                        NotificationService::notifyPapersUpdated($meeting, $uploaderId);
+                    }
+                    
+                    Yii::info("Meeting document notification sent for meeting {$meeting->id}", __METHOD__);
+                    return;
+                }
+            }
+            
+            // Document is standalone (not for a meeting)
+            NotificationService::notifyStandaloneDocumentUploaded($document, $uploaderId, $action);
+            Yii::info("Standalone document notification sent for document {$document->id}", __METHOD__);
+            
+        } catch (\Exception $e) {
+            Yii::error("Failed to send document notifications: " . $e->getMessage(), __METHOD__);
+        }
     }
 
     /**
@@ -277,7 +314,6 @@ class DocumentsController extends Controller
             $model->file_type = $model->file->extension;
             $model->file_size = $model->file->size;
 
-            // delete previous file if updating
             if ($oldFilePath && file_exists($uploadDir . $oldFilePath)) {
                 unlink($uploadDir . $oldFilePath);
             }

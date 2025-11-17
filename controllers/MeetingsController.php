@@ -248,7 +248,7 @@ class MeetingsController extends CompanyBaseController
     {
         Yii::$app->response->format = Response::FORMAT_JSON;
 
-        try {
+        try {/*  */
             $meeting = $this->findModel($id);
             $participantCount = MeetingParticipants::find()->where(['meeting_id' => $meeting->id])->count();
 
