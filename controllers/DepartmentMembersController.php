@@ -239,12 +239,12 @@ class DepartmentMembersController extends CompanyBaseController
     }
     public function getUser()
 {
-    return $this->hasOne(User::class, ['id' => 'user_id']);
+    return $this->hasOne(Users::class, ['id' => 'user_id']);
 }
 
 public function getDepartment()
 {
-    return $this->hasOne(Department::class, ['id' => 'department_id']);
+    return $this->hasOne(Departments::class, ['id' => 'department_id']);
 }
 
 }

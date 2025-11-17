@@ -72,38 +72,51 @@ class CommitteesController extends Controller
     /**
      * Create a new committee
      */
-    public function actionCreate()
-    {
-        $model = new Committees();
-        $user = Yii::$app->user->identity;
+public function actionCreate()
+{
+    $model = new Committees();
+    $user = Yii::$app->user->identity;
 
-        // Set company_id automatically for non-superadmins
+    // Set company_id automatically for non-superadmins
+    if ($user->role_id != 1) {
+        $model->company_id = $user->company_id;
+    }
+
+    // Determine company_id to pass to view
+    $company_id = $model->company_id ?? Yii::$app->session->get('company_id');
+
+    // Company name for display
+    $companyName = $user->company ? $user->company->name : 'Unknown Company';
+
+    // Departments for dropdown (filtered by company if not superadmin)
+    $departmentsQuery = Departments::find();
+    if ($user->role_id != 1) {
+        $departmentsQuery->where(['company_id' => $user->company_id]);
+    }
+    $departments = \yii\helpers\ArrayHelper::map($departmentsQuery->all(), 'id', 'name');
+
+    if ($model->load(Yii::$app->request->post())) {
+        // Ensure company_id is set for non-superadmins
         if ($user->role_id != 1) {
             $model->company_id = $user->company_id;
         }
-
-        // Company name for display
-        $companyName = $user->company ? $user->company->name : 'Unknown Company';
-
-        // Departments for dropdown (filtered by company if not superadmin)
-        $departmentsQuery = Departments::find();
-        if ($user->role_id != 1) {
-            $departmentsQuery->where(['company_id' => $user->company_id]);
-        }
-        $departments = ArrayHelper::map($departmentsQuery->all(), 'id', 'name');
-
-        if ($model->load(Yii::$app->request->post()) && $model->save()) {
+        
+        if ($model->save()) {
             Yii::$app->session->setFlash('success', 'Committee created successfully.');
             return $this->redirect(['index']);
+        } else {
+            Yii::$app->session->setFlash('error', 'Failed to create committee. Please check your input.');
         }
-
-        return $this->render('create', [
-            'model' => $model,
-            'companyName' => $companyName,
-            'departments' => $departments,
-            'isSuperAdmin' => ($user->role_id == 1),
-        ]);
     }
+
+    return $this->render('create', [
+        'model' => $model,
+        'companyName' => $companyName,
+        'departments' => $departments,
+        'isSuperAdmin' => ($user->role_id == 1),
+        'company_id' => $company_id, // ✅ Correct variable name
+    ]);
+}
 
     /**
      * Update an existing committee

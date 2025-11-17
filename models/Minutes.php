@@ -3,66 +3,42 @@
 namespace app\models;
 
 use Yii;
+use yii\web\UploadedFile;
 
-/**
- * This is the model class for table "minutes".
- *
- * @property int $id
- * @property int $meeting_id
- * @property string $content
- * @property string|null $status
- * @property int|null $created_by
- * @property int|null $approved_by
- * @property string|null $created_at
- * @property string|null $updated_at
- *
- * @property Users $approvedBy
- * @property Users $createdBy
- * @property Meetings $meeting
- */
 class Minutes extends \yii\db\ActiveRecord
 {
-
-
     /**
-     * {@inheritdoc}
+     * @var UploadedFile
      */
+    public $documentFile;
+
     public static function tableName()
     {
         return 'minutes';
     }
 
-    /**
-     * {@inheritdoc}
-     */
     public function rules()
     {
         return [
-            [['created_by', 'approved_by'], 'default', 'value' => null],
-            [['status'], 'default', 'value' => 'draft'],
             [['meeting_id', 'content'], 'required'],
-            [['meeting_id', 'created_by', 'approved_by'], 'default', 'value' => null],
             [['meeting_id', 'created_by', 'approved_by'], 'integer'],
             [['content'], 'string'],
             [['created_at', 'updated_at'], 'safe'],
             [['status'], 'string', 'max' => 20],
-            [['meeting_id'], 'unique'],
+            [['file_path'], 'string', 'max' => 255],
+            [['documentFile'], 'file', 'skipOnEmpty' => true, 'extensions' => ['pdf', 'doc', 'docx', 'txt']],
             [['meeting_id'], 'exist', 'skipOnError' => true, 'targetClass' => Meetings::class, 'targetAttribute' => ['meeting_id' => 'id']],
-            [['created_by'], 'exist', 'skipOnError' => true, 'targetClass' => Users::class, 'targetAttribute' => ['created_by' => 'id']],
-            [['approved_by'], 'exist', 'skipOnError' => true, 'targetClass' => Users::class, 'targetAttribute' => ['approved_by' => 'id']],
         ];
     }
 
-    /**
-     * {@inheritdoc}
-     */
     public function attributeLabels()
     {
         return [
             'id' => 'ID',
-            'meeting_id' => 'Meeting ID',
+            'meeting_id' => 'Meeting',
             'content' => 'Content',
             'status' => 'Status',
+            'file_path' => 'Document File',
             'created_by' => 'Created By',
             'approved_by' => 'Approved By',
             'created_at' => 'Created At',
@@ -70,34 +46,36 @@ class Minutes extends \yii\db\ActiveRecord
         ];
     }
 
-    /**
-     * Gets query for [[ApprovedBy]].
-     *
-     * @return \yii\db\ActiveQuery
-     */
+    public function getMeeting()
+    {
+        return $this->hasOne(Meetings::class, ['id' => 'meeting_id']);
+    }
+
+    public function getCreatedBy()
+    {
+        return $this->hasOne(Users::class, ['id' => 'created_by']);
+    }
+
     public function getApprovedBy()
     {
         return $this->hasOne(Users::class, ['id' => 'approved_by']);
     }
 
     /**
-     * Gets query for [[CreatedBy]].
-     *
-     * @return \yii\db\ActiveQuery
+     * Handle file upload and save the path.
      */
-    public function getCreatedBy()
+    public function uploadDocument()
     {
-        return $this->hasOne(Users::class, ['id' => 'created_by']);
-    }
+        if ($this->documentFile) {
+            $fileName = 'minutes_' . time() . '.' . $this->documentFile->extension;
+            $uploadPath = Yii::getAlias('@webroot/uploads/minutes/');
 
-    /**
-     * Gets query for [[Meeting]].
-     *
-     * @return \yii\db\ActiveQuery
-     */
-    public function getMeeting()
-    {
-        return $this->hasOne(Meetings::class, ['id' => 'meeting_id']);
-    }
+            if (!is_dir($uploadPath)) {
+                mkdir($uploadPath, 0775, true);
+            }
 
+            $this->documentFile->saveAs($uploadPath . $fileName);
+            $this->file_path = 'uploads/minutes/' . $fileName;
+        }
+    }
 }

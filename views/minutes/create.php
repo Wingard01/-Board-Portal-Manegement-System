@@ -12,6 +12,7 @@ $this->title = 'Add Minutes for: ' . $meeting->title;
     <?php $form = ActiveForm::begin(); ?>
 
     <?= $form->field($model, 'content')->textarea(['rows' => 6, 'placeholder' => 'Enter meeting minutes here...']) ?>
+    
 
     <?= $form->field($model, 'status')->dropDownList([
         'draft' => 'Draft',

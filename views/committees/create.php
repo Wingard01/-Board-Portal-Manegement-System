@@ -5,6 +5,7 @@ use yii\helpers\Html;
 /* @var $model app\models\Committee */
 /* @var $companyName string */
 /* @var $departments array */
+/* @var $company_id int */ // ✅ Add this
 
 $this->title = 'Add Committee';
 $this->params['breadcrumbs'][] = ['label' => 'Committees', 'url' => ['index']];
@@ -41,12 +42,10 @@ $this->params['breadcrumbs'][] = $this->title;
 }
 
 /* Make all form labels bold */
-    label {
-        font-weight: 700;
-        /* or 600 if you want slightly lighter bold */
-        color: #4b4a4aff;
-        /* ensure good contrast */
-    }
+label {
+    font-weight: 700;
+    color: #4b4a4aff;
+}
 
 .form-header i { font-size: 1.1rem; color: rgb(10, 12, 14); }
 .icon-circle {
@@ -87,11 +86,12 @@ textarea.form-control { height: auto !important; min-height: 100px; }
             <!-- Render shared _form.php -->
             <?= $this->render('_form', [
                 'model' => $model,
-                'companyName' => $companyName,
+                'company_id' => $company_id, // ✅ Fix variable name here
                 'departments' => $departments,
+                'companyName' => $companyName,
+                'isSuperAdmin' => $isSuperAdmin,
             ]) ?>
 
         </div>
     </div>
 </div>
-

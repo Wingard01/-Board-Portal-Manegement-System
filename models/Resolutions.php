@@ -3,6 +3,8 @@
 namespace app\models;
 
 use Yii;
+use yii\behaviors\TimestampBehavior;
+use yii\db\Expression;
 
 /**
  * This is the model class for table "resolutions".
@@ -12,6 +14,7 @@ use Yii;
  * @property int|null $agenda_item_id
  * @property string $resolution_text
  * @property string|null $status
+ * @property int|null $priority
  * @property int|null $created_by
  * @property int|null $approved_by
  * @property string|null $created_at
@@ -24,26 +27,31 @@ use Yii;
  */
 class Resolutions extends \yii\db\ActiveRecord
 {
-
-
-    /**
-     * {@inheritdoc}
-     */
     public static function tableName()
     {
         return 'resolutions';
     }
 
-    /**
-     * {@inheritdoc}
-     */
+    public function behaviors()
+    {
+        return [
+            [
+                'class' => TimestampBehavior::class,
+                'value' => new Expression('NOW()'),
+                'attributes' => [
+                    self::EVENT_BEFORE_INSERT => ['created_at', 'updated_at'],
+                    self::EVENT_BEFORE_UPDATE => ['updated_at'],
+                ],
+            ],
+        ];
+    }
+
     public function rules()
     {
         return [
             [['agenda_item_id', 'created_by', 'approved_by'], 'default', 'value' => null],
             [['status'], 'default', 'value' => 'proposed'],
             [['meeting_id', 'resolution_text'], 'required'],
-            [['meeting_id', 'agenda_item_id', 'created_by', 'approved_by'], 'default', 'value' => null],
             [['meeting_id', 'agenda_item_id', 'created_by', 'approved_by'], 'integer'],
             [['resolution_text'], 'string'],
             [['created_at', 'updated_at'], 'safe'],
@@ -55,17 +63,15 @@ class Resolutions extends \yii\db\ActiveRecord
         ];
     }
 
-    /**
-     * {@inheritdoc}
-     */
     public function attributeLabels()
     {
         return [
             'id' => 'ID',
-            'meeting_id' => 'Meeting ID',
-            'agenda_item_id' => 'Agenda Item ID',
+            'meeting_id' => 'Meeting',
+            'agenda_item_id' => 'Agenda Item',
             'resolution_text' => 'Resolution Text',
             'status' => 'Status',
+            'priority' => 'Priority',
             'created_by' => 'Created By',
             'approved_by' => 'Approved By',
             'created_at' => 'Created At',
@@ -73,44 +79,23 @@ class Resolutions extends \yii\db\ActiveRecord
         ];
     }
 
-    /**
-     * Gets query for [[AgendaItem]].
-     *
-     * @return \yii\db\ActiveQuery
-     */
     public function getAgendaItem()
     {
         return $this->hasOne(AgendaItems::class, ['id' => 'agenda_item_id']);
     }
 
-    /**
-     * Gets query for [[ApprovedBy]].
-     *
-     * @return \yii\db\ActiveQuery
-     */
     public function getApprovedBy()
     {
         return $this->hasOne(Users::class, ['id' => 'approved_by']);
     }
 
-    /**
-     * Gets query for [[CreatedBy]].
-     *
-     * @return \yii\db\ActiveQuery
-     */
     public function getCreatedBy()
     {
         return $this->hasOne(Users::class, ['id' => 'created_by']);
     }
 
-    /**
-     * Gets query for [[Meeting]].
-     *
-     * @return \yii\db\ActiveQuery
-     */
     public function getMeeting()
     {
         return $this->hasOne(Meetings::class, ['id' => 'meeting_id']);
     }
-
 }

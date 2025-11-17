@@ -41,7 +41,7 @@ $this->params['breadcrumbs'][] = $this->title;
                                 <td><?= Html::encode($u->role_name) ?></td>
                                 <td><?= Html::encode($u->phone_number) ?></td>
                                 <td>
-                                    <?= Html::a('<i class="fas fa-edit"></i>', ['edit-group-users', 'id' => $u->id, 'group_id' => $group_id], ['class' => 'btn btn-sm btn-outline-primary']) ?>
+                                    <?= Html::a('<i class="fas fa-edit"></i>', ['edit-group-user', 'id' => $u->id, 'group_id' => $group_id], ['class' => 'btn btn-sm btn-outline-primary']) ?>
                                     <?= Html::a('<i class="fas fa-trash"></i>', ['delete-group-user', 'id' => $u->id, 'group_id' => $group_id], [
                                         'class' => 'btn btn-sm btn-outline-primary',
                                         'data' => [

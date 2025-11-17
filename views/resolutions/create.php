@@ -2,7 +2,7 @@
 use yii\helpers\Html;
 use yii\widgets\ActiveForm;
 
-$this->title = 'Add Resolution';
+$this->title = $model->isNewRecord ? 'Add Resolution' : 'Update Resolution';
 ?>
 
 <div class="container mt-4">
@@ -26,9 +26,15 @@ $this->title = 'Add Resolution';
         'rejected' => 'Rejected',
     ]) ?>
 
+    <!-- Priority Dropdown -->
+    <?= $form->field($model, 'priority')->dropDownList([
+        'Normal' => 'Normal',
+        'Urgent' => 'Urgent',
+    ]) ?>
+
     <div class="form-group mt-3">
         <?= Html::submitButton('Save Resolution', ['class' => 'btn btn-success']) ?>
-        <?= Html::a('Cancel', ['index', 'meeting_id' => $meeting->id], ['class' => 'btn btn-secondary']) ?>
+        <?= Html::a('Cancel', ['meetings/view', 'id' => $meeting->id], ['class' => 'btn btn-secondary']) ?>
     </div>
 
     <?php ActiveForm::end(); ?>

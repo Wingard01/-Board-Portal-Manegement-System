@@ -1,80 +1,65 @@
 <?php
-use app\models\Departments;
 use yii\helpers\Html;
 use yii\widgets\ActiveForm;
+use app\models\Committees;
 
 /* @var $this yii\web\View */
-/* @var $model app\models\Committee */
+/* @var $model app\models\Committees */
 /* @var $form yii\widgets\ActiveForm */
-/* @var $companyName string */
+/* @var $company_id int */
 /* @var $departments array */
-
-$user = Yii::$app->user->identity;
-
-// Get company name for current user
-$companyName = $user->company ? $user->company->name : '';
-
-// Get departments for dropdown (example)
-$departments = Departments::find()
-    ->where(['company_id' => $user->company_id])
-    ->select(['name', 'id'])
-    ->indexBy('id')
-    ->column();
+/* @var $companyName string */
+/* @var $isSuperAdmin bool */
 ?>
 
-<div class="committee-form">
+<?php $form = ActiveForm::begin(); ?>
 
-    <?php $form = ActiveForm::begin(['options' => ['enctype' => 'multipart/form-data']]); ?>
-
-    <!-- Row 1: Company (readonly) + Committee Name -->
-    <div class="row mb-2">
-        <div class="col-md-6">
-            <?= $form->field($model, 'company_id')->textInput([
-                'value' => $companyName,
-                'readonly' => true,
-                'class' => 'form-control'
-            ])->label('Company') ?>
+<?php if ($isSuperAdmin): ?>
+    <?= $form->field($model, 'company_id')->dropDownList(
+        \yii\helpers\ArrayHelper::map(
+            \app\models\Company::find()->all(), 
+            'id', 
+            'name'
+        ),
+        ['prompt' => 'Select Company', 'class' => 'form-select']
+    ) ?>
+<?php else: ?>
+    <!-- Display company as read-only for regular users -->
+    <div class="form-group">
+        <label class="control-label">Company</label>
+        <div class="form-control" style="background-color: #f8f9fa; height: 32px;">
+            <?= Html::encode($companyName) ?>
         </div>
-
-        <div class="col-md-6">
-            <?= $form->field($model, 'name')->textInput([
-                'maxlength' => true,
-                'placeholder' => 'Enter committee name'
-            ]) ?>
-        </div>
+        <small class="form-text text-muted">Your committee will be associated with your company.</small>
+        <?= $form->field($model, 'company_id')->hiddenInput(['value' => $company_id])->label(false) ?>
     </div>
+<?php endif; ?>
 
-    <!-- Row 2: Department + Status -->
-    <div class="row mb-2">
-        <div class="col-md-6">
-            <?= $form->field($model, 'department_id')->dropDownList(
-                $departments,
-                ['prompt' => 'Select Department', 'class' => 'form-select']
-            ) ?>
-        </div>
+<?= $form->field($model, 'name')->textInput([
+    'maxlength' => true, 
+    'placeholder' => 'Enter committee name',
+    'class' => 'form-control'
+]) ?>
 
-        <div class="col-md-6">
-            <?= $form->field($model, 'status')->dropDownList([
-                'Active' => 'Active',
-                'Inactive' => 'Inactive',
-            ], ['prompt' => 'Select Status', 'class' => 'form-select']) ?>
-        </div>
-    </div>
+<?= $form->field($model, 'department_id')->dropDownList(
+    $departments,
+    ['prompt' => 'Select Department', 'class' => 'form-select']
+) ?>
 
-    <!-- Row 3: Description -->
-    <div class="mb-3">
-        <?= $form->field($model, 'description')->textarea([
-            'rows' => 3,
-            'placeholder' => 'Describe the committee’s responsibilities, roles, and objectives...'
-        ]) ?>
-    </div>
+<?= $form->field($model, 'description')->textarea([
+    'rows' => 4, 
+    'placeholder' => 'Enter committee description',
+    'class' => 'form-control'
+]) ?>
 
-    <!-- Row 4: Buttons -->
-    <div class="form-group d-flex gap-2">
-        <?= Html::submitButton($model->isNewRecord ? 'Save Committee' : 'Update Committee', ['class' => 'btn btn-outline-primary']) ?>
-        <?= Html::a('Cancel', ['index'], ['class' => 'btn btn-outline-secondary']) ?>
-    </div>
+<?= $form->field($model, 'status')->dropDownList(
+    Committees::getStatusOptions(),
+    ['prompt' => 'Select Status', 'class' => 'form-select']
+) ?>
 
-    <?php ActiveForm::end(); ?>
-
+<div class="form-group d-flex">
+    <?= Html::submitButton('Save Committee', ['class' => 'btn btn-success']) ?>
+    <?= Html::a('Cancel', ['index'], ['class' => 'btn btn-secondary']) ?>
 </div>
+
+<?php ActiveForm::end(); ?>

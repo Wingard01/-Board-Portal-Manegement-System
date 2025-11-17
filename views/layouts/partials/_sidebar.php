@@ -280,7 +280,7 @@ $canManageCompanyData = $companyId; // Both super admin and regular users if the
         <?php if (!$isSuperAdmin && $canManageCompanyData): ?>
 
             <!-- Departments (Company Specific) -->
-            <?php if (canAccessAny(['department.view', 'department.create'], $isSuperAdmin)): ?>
+            <?php if (canAccessAny(['department.view', 'department.add'], $isSuperAdmin)): ?>
                 <li class="nav-item">
                     <a class="nav-link <?= strpos($currentRoute, 'departments/') === 0 ? 'active' : '' ?>"
                         href="<?= Url::to(['/departments/all-departments', 'company_id' => $companyId]) ?>">
@@ -306,8 +306,8 @@ $canManageCompanyData = $companyId; // Both super admin and regular users if the
                         <ul class="nav flex-column sub-menu">
                             <?php if (canAccess('committee.create', $isSuperAdmin)): ?>
                                 <li class="nav-item">
-                                    <a class="nav-link <?= $currentRoute == 'committees/add' ? 'active' : '' ?>"
-                                        href="<?= Url::to(['/committees/add', 'company_id' => $companyId]) ?>">Add Committee</a>
+                                    <a class="nav-link <?= $currentRoute == 'committees/create' ? 'active' : '' ?>"
+                                        href="<?= Url::to(['/committees/create', 'company_id' => $companyId]) ?>">Add Committee</a>
                                 </li>
                             <?php endif; ?>
 
@@ -624,7 +624,7 @@ $canManageCompanyData = $companyId; // Both super admin and regular users if the
                     <div class="collapse <?= $reportsOpen ?>" id="reports-collapse">
                         <ul class="nav flex-column sub-menu">
                             <li class="nav-item">
-                                <a class="nav-link <?= $currentRoute == 'reports/attendance' ? 'active' : '' ?>" href="<?= Url::to(['/reports/attendance']) ?>">Attendance</a>
+                                <a class="nav-link <?= $currentRoute == 'reports/index' ? 'active' : '' ?>" href="<?= Url::to(['/reports/index']) ?>">All Reports</a>
                             </li>
                             <li class="nav-item">
                                 <a class="nav-link <?= $currentRoute == 'reports/resolutions' ? 'active' : '' ?>" href="<?= Url::to(['/reports/resolutions']) ?>">Resolutions</a>
