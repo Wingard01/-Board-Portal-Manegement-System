@@ -687,30 +687,32 @@ $canManageCompanyData = $companyId; // Both super admin and regular users if the
                     </a>
                 </li>
             <?php endif; ?>
+
+
             <!-- User Management -->
-            <?php if (canAccessAny(['user.view', 'user.create'], $isSuperAdmin)): ?>
+            <!-- < ?php if (canAccessAny(['user.view', 'user.create'], $isSuperAdmin)): ?>
                 <li class="nav-item">
-                    <a class="nav-link <?= $userMgmtOpen ? '' : 'collapsed' ?>"
+                    <a class="nav-link < ?= $userMgmtOpen ? '' : 'collapsed' ?>"
                         data-toggle="collapse"
                         href="#user-mgmt-collapse"
-                        aria-expanded="<?= $userMgmtOpen ? 'true' : 'false' ?>"
+                        aria-expanded="< ?= $userMgmtOpen ? 'true' : 'false' ?>"
                         aria-controls="user-mgmt-collapse">
                         <span class="icon-bg"><i class="mdi mdi-account-settings menu-icon"></i></span>
                         <span class="menu-title">User Management</span>
                         <i class="menu-arrow"></i>
                     </a>
-                    <div class="collapse <?= $userMgmtOpen ?>" id="user-mgmt-collapse">
+                    <div class="collapse < ?= $userMgmtOpen ?>" id="user-mgmt-collapse">
                         <ul class="nav flex-column sub-menu">
                             <li class="nav-item">
-                                <a class="nav-link <?= $currentRoute == 'users/add-user' ? 'active' : '' ?>" href="<?= Url::to(['/users/add-user']) ?>">Add User</a>
+                                <a class="nav-link < ?= $currentRoute == 'users/add-user' ? 'active' : '' ?>" href="<?= Url::to(['/users/add-user']) ?>">Add User</a>
                             </li>
                             <li class="nav-item">
-                                <a class="nav-link <?= $currentRoute == 'users/all-users' ? 'active' : '' ?>" href="<?= Url::to(['/users/all-users']) ?>">All Users</a>
+                                <a class="nav-link < ?= $currentRoute == 'users/all-users' ? 'active' : '' ?>" href="<?= Url::to(['/users/all-users']) ?>">All Users</a>
                             </li>
                         </ul>
                     </div>
                 </li>
-            <?php endif; ?>
+            < ?php endif; ?> -->
 
             <!-- System Settings -->
             <?php if (canAccess('settings.view', $isSuperAdmin)): ?>
