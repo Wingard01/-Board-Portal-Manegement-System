@@ -5,8 +5,9 @@ namespace app\controllers;
 use app\models\Boards;
 use Yii;
 use yii\web\NotFoundHttpException;
+use app\controllers\ScopedBaseController;
 
-class BoardsController extends CompanyBaseController
+class BoardsController extends ScopedBaseController
 {
     public function actionCreate()
     {
@@ -14,29 +15,48 @@ class BoardsController extends CompanyBaseController
     }
 
     public function actionAdd()
-    {
-        $model = new Boards();
-    
-        // Automatically set the company_id for regular (non-superadmin) users
-        if (!Yii::$app->user->identity->isSuperAdmin()) {
-            $companyId = Yii::$app->session->get('company_id');
-            $model->company_id = $companyId; // assign their company directly
-        }
-    
-        if ($model->load(Yii::$app->request->post())) {
-            if (!Yii::$app->user->identity->isSuperAdmin()) {
-                // Enforce correct company_id (to prevent tampering)
-                $model->company_id = Yii::$app->session->get('company_id');
-            }
-    
-            if ($model->save()) {
-                Yii::$app->session->setFlash('success', 'Board created successfully.');
-                return $this->redirect(['index']);
-            }
-        }
-    
-        return $this->render('add', ['model' => $model]);
+{
+    $model = new Boards();
+
+    // Determine user context
+    $context = \app\components\UserContextHelper::getCurrentContext();
+
+    // Branches cannot create boards
+    if ($context['type'] === 'branch') {
+        Yii::$app->session->setFlash('error', 'Branches cannot create boards.');
+        return $this->redirect(['index']);
     }
+
+    // Check if a board already exists for this company or group
+    if ($context['type'] === 'company') {
+        $exists = Boards::find()->where(['company_id' => $context['id']])->exists();
+        if ($exists) {
+            Yii::$app->session->setFlash('warning', 'This company already has a board.');
+            return $this->redirect(['index']);
+        }
+        $model->company_id = $context['id'];
+    }
+
+    if ($context['type'] === 'group') {
+        $exists = Boards::find()->where(['group_id' => $context['id']])->exists();
+        if ($exists) {
+            Yii::$app->session->setFlash('warning', 'This group already has a board.');
+            return $this->redirect(['index']);
+        }
+        $model->group_id = $context['id'];
+    }
+
+    // Load post data
+    if ($model->load(Yii::$app->request->post()) && $model->save()) {
+        Yii::$app->session->setFlash('success', 'Board created successfully.');
+        return $this->redirect(['index']);
+    }
+
+    return $this->render('add', [
+        'model' => $model,
+    ]);
+}
+
     
 
 

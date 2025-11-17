@@ -379,4 +379,14 @@ public function scenarios()
 }
 
 
+public function isBranch(): bool
+{
+    if (!$this->company_id) {
+        return false;
+    }
+
+    $company = \app\models\Company::findOne($this->company_id);
+    return $company && $company->parent_id !== null;
+}
+
 }

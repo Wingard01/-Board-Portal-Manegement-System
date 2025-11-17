@@ -1,11 +1,15 @@
 <?php
+
 use yii\helpers\Html;
 use yii\grid\GridView;
 use app\models\Boards;
 use Yii;
 
-$this->title = 'Boards';
+$this->title = 'The Board';
 $this->params['breadcrumbs'][] = $this->title;
+
+$board = $dataProvider->getModels()[0] ?? null; // get first board or null
+
 
 $css = <<<CSS
 .board-index h4 {
@@ -89,26 +93,39 @@ $this->registerCss($css);
             <div class="float-right">
                 <?php
                 $companyId = Yii::$app->user->identity->company_id;
-                $boardExists = Boards::find()->where(['company_id' => $companyId])->exists();
+                $boardExists = \app\models\Boards::find()->where(['company_id' => $companyId])->exists();
                 ?>
 
                 <?php if (Yii::$app->user->identity->isSuperAdmin()): ?>
                     <?= Html::a('<i class="fa fa-plus"></i>&nbsp;&nbsp;Add Board', ['add'], ['class' => 'btn btn-primary']) ?>
                 <?php else: ?>
                     <?php if (!$boardExists): ?>
-                        <?= Html::a('<i class="fa fa-plus"></i>&nbsp;&nbsp;Add Board', ['add'], ['class' => 'btn btn-primary']) ?>
-                    <?php else: ?>
-                        <div class="alert alert-warning mb-0 py-1 px-2 d-inline-block" style="font-size: 0.85rem;">
-                            You already have a board created.
-                        </div>
+                        <?= Html::a(
+                            '<i class="fa fa-plus"></i>&nbsp;&nbsp;Add Board',
+                            ['add', 'company_id' => Yii::$app->user->identity->company_id],
+                            ['class' => 'btn btn-primary']
+                        ) ?>
+                        <!-- <div class="alert alert-warning mb-0 py-1 px-2 d-inline-block" style="font-size: 0.85rem;">
+                A board already exists.
+            </div> -->
                     <?php endif; ?>
                 <?php endif; ?>
 
-                <!-- Always visible Add Members button -->
-                <?= Html::a('<i class="fa fa-users"></i>&nbsp;&nbsp;Add Board Members', ['board-members/add'], [
-                    'class' => 'btn btn-primary ml-2'
-                ]) ?>
+                <!-- Add Members button only if a board exists -->
+                <?php if ($boardExists && $board): ?>
+                    <?= Html::a(
+                        '<i class="fa fa-users"></i>&nbsp;&nbsp;Add Board Members',
+                        [
+                            'board-members/add',
+                            'board_id' => $board->id,
+                            'company_id' => $board->company_id
+                        ],
+                        ['class' => 'btn btn-primary ml-2']
+                    ) ?>
+                <?php endif; ?>
+
             </div>
+
         </div>
     </div>
 
