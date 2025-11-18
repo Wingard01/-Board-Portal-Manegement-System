@@ -199,9 +199,25 @@ $this->registerCss($css);
                     'class' => 'yii\grid\ActionColumn',
                     'template' => '{view} {download} {update} {delete}',
                     'buttons' => [
-                        'view' => fn($url, $model) => Html::a('<i class="fas fa-eye"></i>', ['view', 'id' => $model->id], ['class' => 'action-icon', 'title' => 'View']),
-                        'download' => fn($url, $model) => Html::a('<i class="fas fa-download"></i>', ['download-file', 'id' => $model->id], ['class' => 'action-icon', 'title' => 'Download']),
-                        'update' => fn($url, $model) => Html::a('<i class="fas fa-edit"></i>', ['update', 'id' => $model->id], ['class' => 'action-icon', 'title' => 'Edit']),
+                        'view' => fn($url, $model) => Html::a('<i class="fas fa-eye"></i>', ['view', 'id' => $model->id], [
+                            'class' => 'action-icon',
+                            'title' => 'View'
+                        ]),
+                        'download' => fn($url, $model) => Html::a(
+                            '<i class="fas fa-download"></i>',
+                            Yii::getAlias('@web') . '/' . $model->file_path,
+                            [
+                                'class' => 'action-icon',
+                                'title' => 'Download',
+                                'data-pjax' => '0',
+                                'target' => '_blank',
+                                'encode' => false
+                            ]
+                        ),
+                        'update' => fn($url, $model) => Html::a('<i class="fas fa-edit"></i>', ['update', 'id' => $model->id], [
+                            'class' => 'action-icon',
+                            'title' => 'Edit'
+                        ]),
                         'delete' => fn($url, $model) => Html::a('<i class="fas fa-trash"></i>', ['delete', 'id' => $model->id], [
                             'class' => 'action-icon',
                             'data' => ['confirm' => 'Are you sure?', 'method' => 'post'],

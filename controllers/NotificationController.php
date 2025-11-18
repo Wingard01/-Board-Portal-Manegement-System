@@ -11,19 +11,13 @@ use app\components\NotificationService;
 
 class NotificationController extends Controller
 {
-    /**
-     * @inheritdoc
-     */
     public function behaviors()
     {
         return [
             'access' => [
                 'class' => AccessControl::class,
                 'rules' => [
-                    [
-                        'allow' => true,
-                        'roles' => ['@'],
-                    ],
+                    ['allow' => true, 'roles' => ['@']],
                 ],
             ],
             'verbs' => [
@@ -37,7 +31,7 @@ class NotificationController extends Controller
     }
 
     /**
-     * Get notifications as JSON (for AJAX requests)
+     * Get notifications as JSON
      */
     public function actionGetNotifications()
     {
@@ -45,28 +39,30 @@ class NotificationController extends Controller
         
         $notifications = NotificationService::getRecentNotifications(Yii::$app->user->id, 10);
         $unreadCount = NotificationService::getUnreadCount(Yii::$app->user->id);
-
+        
         return [
             'success' => true,
             'unreadCount' => $unreadCount,
             'notifications' => array_map(function($notification) {
                 return [
                     'id' => $notification->id,
-                    'type' => $notification->type,
+                    'type' => $notification->notification_type,
                     'title' => $notification->title,
                     'message' => $notification->message,
-                    'link' => $notification->link,
+                    'link' => $notification->action_url,
                     'isRead' => (bool)$notification->is_read,
                     'timeAgo' => $notification->getTimeAgo(),
                     'iconClass' => $notification->getIconClass(),
                     'bgClass' => $notification->getBgClass(),
+                    'companyName' => $notification->company ? $notification->company->name : null,
+                    'boardName' => $notification->board ? $notification->board->name : null,
                 ];
             }, $notifications),
         ];
     }
 
     /**
-     * Mark a single notification as read
+     * Mark notification as read
      */
     public function actionMarkRead($id)
     {
@@ -76,11 +72,9 @@ class NotificationController extends Controller
             'id' => $id,
             'user_id' => Yii::$app->user->id
         ]);
-
+        
         if ($notification) {
             $notification->markAsRead();
-            
-            // Return updated count
             $unreadCount = NotificationService::getUnreadCount(Yii::$app->user->id);
             
             return [
@@ -88,12 +82,12 @@ class NotificationController extends Controller
                 'unreadCount' => $unreadCount
             ];
         }
-
+        
         return ['success' => false, 'message' => 'Notification not found'];
     }
 
     /**
-     * Mark all notifications as read
+     * Mark all as read
      */
     public function actionMarkAllRead()
     {
@@ -108,15 +102,16 @@ class NotificationController extends Controller
     }
 
     /**
-     * View all notifications page
+     * View all notifications
      */
     public function actionIndex()
     {
         $notifications = Notification::find()
             ->where(['user_id' => Yii::$app->user->id])
+            ->with(['company', 'board', 'committee'])
             ->orderBy(['created_at' => SORT_DESC])
             ->all();
-
+        
         return $this->render('index', [
             'notifications' => $notifications,
         ]);

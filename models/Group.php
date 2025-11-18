@@ -1,5 +1,4 @@
 <?php
-
 namespace app\models;
 
 use Yii;
@@ -71,4 +70,7 @@ class Group extends \yii\db\ActiveRecord
 {
     return $this->hasOne(\app\models\Group::class, ['id' => 'group_id']);
 }
+
+
 }
+
