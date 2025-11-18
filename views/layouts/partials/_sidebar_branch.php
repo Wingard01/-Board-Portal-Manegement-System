@@ -146,7 +146,7 @@ function canAccessAny($permissions, $isSuperAdmin)
         <?php if (canAccess('dashboard.view', $isSuperAdmin)): ?>
             <li class="nav-item">
                 <a class="nav-link <?= $currentRoute == 'branch/dashboard' ? 'active' : '' ?>"
-                   href="<?= Url::to(['/branch/dashboard', 'id' => $branchId]) ?>">
+                    href="<?= Url::to(['/branch/dashboard', 'id' => $branchId]) ?>">
                     <span class="icon-bg"><i class="mdi mdi-view-dashboard menu-icon"></i></span>
                     <span class="menu-title">Dashboard</span>
                 </a>
@@ -171,22 +171,24 @@ function canAccessAny($permissions, $isSuperAdmin)
                     <span class="icon-bg"><i class="mdi mdi-account-group menu-icon"></i></span>
                     <span class="menu-title">Boards</span><i class="menu-arrow"></i>
                 </a>
-                <div class="collapse <?= $boardOpen ?>" id="board-collapse">
+                <div class="collapse < ?= $boardOpen ?>" id="board-collapse">
                     <ul class="nav flex-column sub-menu">
-                        <li class="nav-item"><a class="nav-link" href="<?= Url::to(['/boards/add', 'company_id' => $branchId]) ?>">Add Board</a></li>
-                        <li class="nav-item"><a class="nav-link" href="<?= Url::to(['/boards/index', 'company_id' => $branchId]) ?>">View Boards</a></li>
+                        <li class="nav-item"><a class="nav-link" href="< ?= Url::to(['/boards/add', 'company_id' => $branchId]) ?>">Add Board</a></li>
+                        <li class="nav-item"><a class="nav-link" href="< ?= Url::to(['/boards/index', 'company_id' => $branchId]) ?>">View Boards</a></li>
                     </ul>
                 </div>
             </li>
-        <?php endif; ?>
+        <?php endif; ?> 
 
         <!-- Committees -->
         <?php if (canAccessAny(['committee.view', 'committee.create'], $isSuperAdmin)): ?>
             <li class="nav-item">
                 <a class="nav-link <?= $committeeOpen ? '' : 'collapsed' ?>" data-toggle="collapse"
-                   href="#committee-collapse" aria-expanded="<?= $committeeOpen ? 'true' : 'false' ?>">
+                    href="#committee-mgmt-collapse" aria-expanded="<?= $committeeOpen ? 'true' : 'false' ?>"
+                    aria-controls="committee-mgmt-collapse">
                     <span class="icon-bg"><i class="mdi mdi-account-multiple menu-icon"></i></span>
-                    <span class="menu-title">Committees</span><i class="menu-arrow"></i>
+                    <span class="menu-title">Our Committees</span>
+                    <i class="menu-arrow"></i>
                 </a>
                 <div class="collapse <?= $committeeOpen ?>" id="committee-collapse">
                     <ul class="nav flex-column sub-menu">
@@ -201,7 +203,7 @@ function canAccessAny($permissions, $isSuperAdmin)
         <?php if (canAccessAny(['meeting.view', 'meeting.create'], $isSuperAdmin)): ?>
             <li class="nav-item">
                 <a class="nav-link <?= $meetingOpen ? '' : 'collapsed' ?>" data-toggle="collapse"
-                   href="#meeting-collapse" aria-expanded="<?= $meetingOpen ? 'true' : 'false' ?>">
+                    href="#meeting-collapse" aria-expanded="<?= $meetingOpen ? 'true' : 'false' ?>">
                     <span class="icon-bg"><i class="mdi mdi-calendar-multiple menu-icon"></i></span>
                     <span class="menu-title">Meetings</span><i class="menu-arrow"></i>
                 </a>
@@ -214,52 +216,87 @@ function canAccessAny($permissions, $isSuperAdmin)
             </li>
         <?php endif; ?>
 
-        <!-- Documents -->
-        <?php if (canAccessAny(['documents.view', 'documents.create'], $isSuperAdmin)): ?>
+        <!-- Calendar (Branch Specific) -->
+        <?php if (canAccess('calendar.view', $isSuperAdmin)): ?>
             <li class="nav-item">
-                <a class="nav-link <?= $documentsOpen ? '' : 'collapsed' ?>" data-toggle="collapse"
-                   href="#documents-collapse" aria-expanded="<?= $documentsOpen ? 'true' : 'false' ?>">
-                    <span class="icon-bg"><i class="mdi mdi-folder-multiple menu-icon"></i></span>
-                    <span class="menu-title">Documents</span><i class="menu-arrow"></i>
+                <a class="nav-link <?= $currentRoute == 'calendar/index' ? 'active' : '' ?>"
+                    href="<?= Url::to(['/calendar/index', 'company_id' => $branchId]) ?>">
+                    <span class="icon-bg"><i class="mdi mdi-calendar menu-icon"></i></span>
+                    <span class="menu-title">Our Calendar</span>
                 </a>
-                <div class="collapse <?= $documentsOpen ?>" id="documents-collapse">
-                    <ul class="nav flex-column sub-menu">
-                        <li class="nav-item"><a class="nav-link" href="<?= Url::to(['/documents/create', 'company_id' => $branchId]) ?>">Upload Document</a></li>
-                        <li class="nav-item"><a class="nav-link" href="<?= Url::to(['/documents/index', 'company_id' => $branchId]) ?>">View Documents</a></li>
-                    </ul>
-                </div>
             </li>
         <?php endif; ?>
 
-        <!-- Reports -->
+        <!-- Reports (Branch Specific) -->
         <?php if (canAccess('reports.view', $isSuperAdmin)): ?>
             <li class="nav-item">
-                <a class="nav-link <?= $reportsOpen ? '' : 'collapsed' ?>" data-toggle="collapse"
-                   href="#reports-collapse" aria-expanded="<?= $reportsOpen ? 'true' : 'false' ?>">
+                <a class="nav-link <?= $reportsOpen ? '' : 'collapsed' ?>"
+                    data-toggle="collapse"
+                    href="#reports-collapse"
+                    aria-expanded="<?= $reportsOpen ? 'true' : 'false' ?>"
+                    aria-controls="reports-collapse">
                     <span class="icon-bg"><i class="mdi mdi-chart-bar menu-icon"></i></span>
-                    <span class="menu-title">Reports</span><i class="menu-arrow"></i>
+                    <span class="menu-title">Our Reports</span>
+                    <i class="menu-arrow"></i>
                 </a>
                 <div class="collapse <?= $reportsOpen ?>" id="reports-collapse">
                     <ul class="nav flex-column sub-menu">
-                        <li class="nav-item"><a class="nav-link" href="<?= Url::to(['/reports/attendance', 'company_id' => $branchId]) ?>">Attendance</a></li>
-                        <li class="nav-item"><a class="nav-link" href="<?= Url::to(['/reports/resolutions', 'company_id' => $branchId]) ?>">Resolutions</a></li>
+                        <li class="nav-item">
+                            <a class="nav-link <?= $currentRoute == 'reports/attendance' ? 'active' : '' ?>"
+                                href="<?= Url::to(['/reports/attendance', 'company_id' => $branchId]) ?>">Attendance</a>
+                        </li>
+                        <li class="nav-item">
+                            <a class="nav-link <?= $currentRoute == 'reports/resolutions' ? 'active' : '' ?>"
+                                href="<?= Url::to(['/reports/resolutions', 'company_id' => $branchId]) ?>">Resolutions</a>
+                        </li>
+                        <li class="nav-item">
+                            <a class="nav-link <?= $currentRoute == 'reports/performance' ? 'active' : '' ?>"
+                                href="<?= Url::to(['/reports/performance', 'company_id' => $branchId]) ?>">Performance</a>
+                        </li>
                     </ul>
                 </div>
             </li>
         <?php endif; ?>
 
-        <!-- Users -->
-        <?php if (canAccessAny(['user.view', 'user.create', 'role.view'], $isSuperAdmin)): ?>
+        <!-- Action Items (Branch Specific) -->
+        <?php if (canAccess('action.view', $isSuperAdmin)): ?>
             <li class="nav-item">
-                <a class="nav-link <?= $userMgmtOpen ? '' : 'collapsed' ?>" data-toggle="collapse"
-                   href="#user-collapse" aria-expanded="<?= $userMgmtOpen ? 'true' : 'false' ?>">
-                    <span class="icon-bg"><i class="mdi mdi-account-cog menu-icon"></i></span>
-                    <span class="menu-title">User Management</span><i class="menu-arrow"></i>
+                <a class="nav-link <?= $currentRoute == 'action-items/index' ? 'active' : '' ?>"
+                    href="<?= Url::to(['/action-items/index', 'company_id' => $branchId]) ?>">
+                    <span class="icon-bg"><i class="mdi mdi-checkbox-marked-circle-outline menu-icon"></i></span>
+                    <span class="menu-title">Action Items</span>
                 </a>
-                <div class="collapse <?= $userMgmtOpen ?>" id="user-collapse">
+            </li>
+        <?php endif; ?>
+
+        <!-- Planning Tools (Branch Specific) -->
+        <?php if (!$isSuperAdmin && canAccessAny(['planning-tool.view', 'planning-tool.create'], $isSuperAdmin)): ?>
+            <li class="nav-item">
+                <a class="nav-link <?= strpos($currentRoute, 'planning-tools/') === 0 ? 'active' : 'collapsed' ?>"
+                    data-toggle="collapse"
+                    href="#planning-tools-collapse"
+                    aria-expanded="<?= strpos($currentRoute, 'planning-tools/') === 0 ? 'true' : 'false' ?>"
+                    aria-controls="planning-tools-collapse">
+                    <span class="icon-bg"><i class="mdi mdi-calendar-check menu-icon"></i></span>
+                    <span class="menu-title">Planning Tools</span>
+                    <i class="menu-arrow"></i>
+                </a>
+                <div class="collapse <?= strpos($currentRoute, 'planning-tools/') === 0 ? 'show' : '' ?>" id="planning-tools-collapse">
                     <ul class="nav flex-column sub-menu">
-                        <li class="nav-item"><a class="nav-link" href="<?= Url::to(['/users/index', 'company_id' => $branchId]) ?>">View Users</a></li>
-                        <li class="nav-item"><a class="nav-link" href="<?= Url::to(['/roles/index', 'company_id' => $branchId]) ?>">Roles</a></li>
+                        <?php if (canAccess('planning-tool.create', $isSuperAdmin)): ?>
+                            <li class="nav-item">
+                                <a class="nav-link <?= $currentRoute == 'planning-tools/add' ? 'active' : '' ?>"
+                                    href="<?= Url::to(['/planning-tools/create', 'company_id' => $branchId]) ?>">
+                                    Add Planning Tool
+                                </a>
+                            </li>
+                        <?php endif; ?>
+                        <li class="nav-item">
+                            <a class="nav-link <?= $currentRoute == 'planning-tools/all' ? 'active' : '' ?>"
+                                href="<?= Url::to(['/planning-tools/index', 'company_id' => $branchId]) ?>">
+                                View Planning Tools
+                            </a>
+                        </li>
                     </ul>
                 </div>
             </li>

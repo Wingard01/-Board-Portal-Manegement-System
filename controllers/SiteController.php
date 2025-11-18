@@ -158,7 +158,22 @@ class SiteController extends Controller
         return $this->redirect($dashboards[0]['dashboard']);
     }
     
-
+    public function actionTestCompanies()
+    {
+        if (Yii::$app->user->isGuest) {
+            return $this->redirect(['site/index']);
+        }
+    
+        $user = Yii::$app->user->identity;
+    
+        $companies = $user->companies; // should return an array of Company models
+    
+        echo "<pre>";
+        print_r($companies);
+        echo "</pre>";
+        exit;
+    }
+    
     /* ---------------------------
      * 4. Dashboard (Main after login)
      * --------------------------- */
@@ -286,44 +301,46 @@ public function actionSelectCompany()
      * 8. Password Reset Flow
      * --------------------------- */
     public function actionRequestPasswordReset()
-    {
-        $this->layout = 'mainlog';
-        $model = new PasswordResetRequestForm();
+{
+    $model = new PasswordResetRequestForm();
 
-        if (Yii::$app->request->isAjax && $model->load(Yii::$app->request->post())) {
-            Yii::$app->response->format = Response::FORMAT_JSON;
-            return ActiveForm::validate($model);
-        }
-
-        if ($model->load(Yii::$app->request->post()) && $model->validate()) {
-            if ($model->sendEmail()) {
-                Yii::$app->session->setFlash('success', 'Check your email for reset instructions.');
-                return $this->redirect(['site/reset-password']);
-            }
+    if ($model->load(Yii::$app->request->post()) && $model->validate()) {
+        if ($model->sendEmail()) {
+            Yii::$app->session->setFlash('success', 'Check your email for further instructions.');
+            return $this->goHome();
+        } else {
             Yii::$app->session->setFlash('error', 'Unable to send reset email.');
         }
-
-        return $this->render('requestPasswordResetToken', ['model' => $model]);
     }
 
-    public function actionResetPassword($token = null)
-    {
-        $this->layout = 'mainlog';
+    return $this->render('requestPasswordResetToken', [
+        'model' => $model,
+    ]);
+}
+public function actionResetPassword($token)
+{
+    try {
+        // Pass the token directly to the form constructor
+        $model = new \app\models\ResetPasswordForm($token);
+    } catch (\InvalidArgumentException $e) {
+        throw new \yii\web\BadRequestHttpException($e->getMessage());
+    }
 
-        try {
-            $model = new ResetPasswordForm($token);
-        } catch (\InvalidArgumentException $e) {
-            Yii::$app->session->setFlash('error', $e->getMessage());
-            return $this->redirect(['site/request-password-reset']);
-        }
-
-        if ($model->load(Yii::$app->request->post()) && $model->validate() && $model->resetPassword()) {
-            Yii::$app->session->setFlash('success', 'Password successfully reset. You can now login.');
+    if ($model->load(Yii::$app->request->post()) && $model->validate()) {
+        if ($model->resetPassword()) {
+            Yii::$app->session->setFlash('success', 'Your password has been successfully reset.');
             return $this->redirect(['site/login']);
+        } else {
+            Yii::$app->session->setFlash('error', 'Unable to save the new password. Please try again.');
         }
-
-        return $this->render('resetPassword', ['model' => $model]);
     }
+
+    return $this->render('resetPassword', [
+        'model' => $model,
+    ]);
+}
+
+
 
     /* ---------------------------
      * 9. Utility Functions

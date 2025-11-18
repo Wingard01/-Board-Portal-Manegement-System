@@ -99,4 +99,15 @@ class BoardMembers extends \yii\db\ActiveRecord
         $role = Yii::$app->authManager->getRole($this->role);
         return $role ? $role->description : null;
     }
+
+    public function actionGetUserRole($id)
+    {
+        $user = \app\models\User::findOne($id);
+        if ($user) {
+            return $user->role_name; 
+        }
+        return '';
+    }
+    
+
 }

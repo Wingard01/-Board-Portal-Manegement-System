@@ -1,4 +1,5 @@
 <?php
+
 use yii\helpers\Html;
 use yii\grid\GridView;
 use Yii;
@@ -100,9 +101,15 @@ $this->registerCss($css);
         </div>
         <div class="col">
             <div class="float-right">
-                <?php if (Yii::$app->user->can('board-member.create')): ?>
-                    <?= Html::a('<i class="fa fa-plus"></i>&nbsp;&nbsp;Add Member', ['add'], ['class' => 'btn btn-primary']) ?>
-                <?php endif; ?>
+                <?= Html::a(
+                    '<i class="fa fa-plus"></i>&nbsp;&nbsp;Add Member',
+                    ['add', 'board_id' => $boardId],  // pass board_id here
+                    [
+                        'class' => 'btn btn-primary',
+                        'id' => 'btn-add-board-member',
+                    ]
+                ) ?>
+
 
                 <!-- Always visible Add Board Members button -->
                 <!-- < ?= Html::a('<i class="fa fa-users" style="color:white;"></i>&nbsp;&nbsp;Add Board Members', ['board-members/add'], [
@@ -126,58 +133,69 @@ $this->registerCss($css);
                     'header' => '<div class="th-flex"><i class="fas fa-chess-board"></i> Board</div>',
                     'headerOptions' => ['style' => 'text-align:left;'],
                     'value' => function ($model) {
-                return $model->board ? Html::encode($model->board->name) : 'N/A';
-            },
+                        return $model->board ? Html::encode($model->board->name) : 'N/A';
+                    },
                 ],
                 [
                     'attribute' => 'user.username',
                     'header' => '<div class="th-flex"><i class="fas fa-user"></i> Member</div>',
                     'headerOptions' => ['style' => 'text-align:left;'],
                     'value' => function ($model) {
-                return $model->user ? Html::encode($model->user->username) : 'N/A';
-            },
+                        return $model->user ? Html::encode($model->user->username) : 'N/A';
+                    },
                 ],
                 [
                     'attribute' => 'role',
                     'header' => '<div class="th-flex"><i class="fas fa-id-badge"></i> Role</div>',
                     'headerOptions' => ['style' => 'text-align:left;'],
                 ],
-                [
-                    'attribute' => 'joined_at',
-                    'header' => '<div class="th-flex"><i class="fas fa-calendar-alt"></i> Joined</div>',
-                    'headerOptions' => ['style' => 'text-align:left;'],
-                    'format' => ['date', 'php:d M Y'],
-                ],
+                // [
+                //     'attribute' => 'joined_at',
+                //     'header' => '<div class="th-flex"><i class="fas fa-calendar-alt"></i> Joined</div>',
+                //     'headerOptions' => ['style' => 'text-align:left;'],
+                //     'format' => ['date', 'php:d M Y'],
+                // ],
                 [
                     'class' => 'yii\grid\ActionColumn',
-                    'template' => '{update} {delete}',
+                    'template' => '{view} {update} {delete}',
                     'buttons' => [
+                        'view' => function ($url, $model) {
+                            return Html::a(
+                                '<i class="fas fa-eye"></i>',
+                                ['view', 'id' => $model->id],
+                                [
+                                    'title' => 'View',
+                                    'class' => 'action-icon',
+                                ]
+                            );
+                        },
                         'update' => function ($url, $model) {
-                    if (Yii::$app->user->can('board-member.update')) {
-                        return Html::a('<i class="fas fa-edit"></i>', ['edit', 'id' => $model->id], [
-                            'title' => 'Edit',
-                            'class' => 'action-icon',
-                        ]);
-                    }
-                    return '';
-                },
+                            if (Yii::$app->user->can('board-member.update')) {
+                                return Html::a('<i class="fas fa-edit"></i>', ['edit', 'id' => $model->id], [
+                                    'title' => 'Edit',
+                                    'class' => 'action-icon',
+                                ]);
+                            }
+                            return '';
+                        },
                         'delete' => function ($url, $model) {
-                    if (Yii::$app->user->can('board-member.delete')) {
-                        return Html::a('<i class="fas fa-trash"></i>', ['delete', 'id' => $model->id], [
-                            'title' => 'Delete',
-                            'class' => 'action-icon',
-                            'data' => [
-                                'confirm' => 'Are you sure you want to remove this member?',
-                                'method' => 'post',
-                            ],
-                        ]);
-                    }
-                    return '';
-                },
+                            if (Yii::$app->user->can('board-member.delete')) {
+                                return Html::a('<i class="fas fa-trash"></i>', ['delete', 'id' => $model->id], [
+                                    'title' => 'Delete',
+                                    'class' => 'action-icon',
+                                    'data' => [
+                                        'confirm' => 'Are you sure you want to remove this member?',
+                                        'method' => 'post',
+                                    ],
+                                ]);
+                            }
+                            return '';
+                        },
                     ],
                     'header' => '<div class="th-flex"><i class="fas fa-cog"></i> Actions</div>',
                     'headerOptions' => ['style' => 'text-align:left;'],
                 ],
+
             ],
             'emptyText' => '<div class="empty-message">No board members found.</div>',
         ]); ?>

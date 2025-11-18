@@ -394,6 +394,19 @@ $companyList = \yii\helpers\ArrayHelper::map($companies, 'id', 'name');
                 padding: 20px;
             }
         }
+        .illustration-container {
+    display: flex;
+    justify-content: center;
+    align-items: center;     
+    flex: 1;                 
+    margin-top: 20px;      
+}
+
+.login_image {
+    max-width: 100%;
+    height: auto;
+}
+
     </style>
 </head>
 
@@ -431,27 +444,15 @@ $companyList = \yii\helpers\ArrayHelper::map($companies, 'id', 'name');
                         </svg>
                     </div>
                     <p class="title">Board Portal</p>
-                    <div class="features">
-                        <div class="feature-item">
-                            <i class="fas fa-shield-alt"></i>
-                            <span>Access confidential meeting materials and collaborate securely on board documents</span>
-                        </div>
-                        <div class="feature-item">
-                            <i class="fas fa-search"></i>
-                            <span>Remote Governance and Voting Tools</span>
-                        </div>
-                        <div class="feature-item">
-                            <i class="fas fa-users"></i>
-                            <span>Role-based access control</span>
-                        </div>
-                    </div>
+                    
                 </div>
-                <div>
-                    <?= Html::img('images/password_reset.png', [
-                        'alt' => 'Illustration',
-                        'class' => 'login_image',
-                    ]) ?>
-                </div>
+                                 <div class="illustration-container">
+                     <?= Html::img('images/password_reset.png', [
+                         'alt' => 'Illustration',
+                         'class' => 'login_image',
+                     ]) ?>
+                 </div>
+
             </div>
 
             <!-- Right Panel (Login Form) -->
