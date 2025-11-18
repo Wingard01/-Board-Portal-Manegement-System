@@ -204,16 +204,18 @@ $this->registerCss($css);
                             'title' => 'View'
                         ]),
                         'download' => fn($url, $model) => Html::a(
-                            '<i class="fas fa-download"></i>',
-                            Yii::getAlias('@web') . '/' . $model->file_path,
-                            [
-                                'class' => 'action-icon',
-                                'title' => 'Download',
-                                'data-pjax' => '0',
-                                'target' => '_blank',
-                                'encode' => false
-                            ]
-                        ),
+    '<i class="fas fa-download"></i>',
+    Yii::getAlias('@web') . '/uploads/documents/' . $model->file_path,
+    [
+        'class' => 'action-icon',
+        'title' => 'Download',
+        'data-pjax' => '0',
+        'target' => '_blank',
+         'download' => $model->file_path,
+        'encode' => false
+    ]
+),
+
                         'update' => fn($url, $model) => Html::a('<i class="fas fa-edit"></i>', ['update', 'id' => $model->id], [
                             'class' => 'action-icon',
                             'title' => 'Edit'

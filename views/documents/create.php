@@ -85,7 +85,7 @@ $this->params['breadcrumbs'][] = $this->title;
                 <hr class="double-line">
 
                 <!-- Render the form -->
-                <!-- Render the form -->
+                
 <?= $this->render('_form', [
     'model' => $model,
     'companyList' => $companyList

@@ -26,18 +26,22 @@ $this->registerCss("
     .form-section h5 {
         margin-top: 0;
         margin-bottom: 15px;
-        color: #495057;
+        color: #495057;b
         font-weight: 600;
     }
 ");
 
-// Get initial meetings and agenda items if model has values
+// Determine company context
+$user = Yii::$app->user->identity;
+$companyId = $user->role === 'superadmin' ? ($model->company_id ?? null) : $user->company_id;
+
+// Load meetings and agenda items based on company
 $meetingsList = [];
 $agendaItemsList = [];
 
-if (!$model->isNewRecord && $model->company_id) {
+if (!$model->isNewRecord && $companyId) {
     $meetingsList = ArrayHelper::map(
-        Meetings::find()->where(['company_id' => $model->company_id])->all(),
+        Meetings::find()->where(['company_id' => $companyId])->all(),
         'id',
         'title'
     );
@@ -51,19 +55,18 @@ if (!$model->isNewRecord && $model->meeting_id) {
     );
 }
 
+// JS URLs
 $this->registerJs("
-// URLs for AJAX calls
 var getMeetingsUrl = '" . Url::to(['documents/get-meetings']) . "';
 var getAgendaItemsUrl = '" . Url::to(['documents/get-agenda-items']) . "';
 
-// When company changes, load meetings
+// When company changes (only for super admin)
 $('#documents-company_id').change(function() {
     var companyId = $(this).val();
-    
-    // Clear dependent dropdowns
+
     $('#documents-meeting_id').html('<option value=\"\">Select Meeting</option>');
     $('#documents-agenda_item_id').html('<option value=\"\">Select Agenda Item (optional)</option>');
-    
+
     if (companyId) {
         $.ajax({
             url: getMeetingsUrl,
@@ -87,10 +90,9 @@ $('#documents-company_id').change(function() {
 // When meeting changes, load agenda items
 $('#documents-meeting_id').change(function() {
     var meetingId = $(this).val();
-    
-    // Clear agenda items dropdown
+
     $('#documents-agenda_item_id').html('<option value=\"\">Select Agenda Item (optional)</option>');
-    
+
     if (meetingId) {
         $.ajax({
             url: getAgendaItemsUrl,
@@ -115,25 +117,19 @@ $('#documents-meeting_id').change(function() {
 
 <div class="document-form">
     <?php $form = ActiveForm::begin(['options' => ['enctype' => 'multipart/form-data']]); ?>
-    
-    <!-- Organization Hierarchy Section -->
-    <div class="form-section">
-        <h5><i class="fas fa-sitemap"></i> Organization Hierarchy</h5>
-        <div class="row">
-            <div class="col-md-12">
-                <?= $form->field($model, 'company_id')->dropDownList(
-                    $companyList,
-                    [
-                        'prompt' => 'Select Company/Branch',
-                        'id' => 'documents-company_id'
-                    ]
-                )->label('Company/Branch') ?>
-                <small class="form-text text-muted">
-                    Select the company or branch this document belongs to
-                </small>
-            </div>
+
+    <!-- Company Section (Super Admin Only) -->
+    <?php if ($user->role === 'super_admin'): ?>
+        <div class="form-section">
+            <h5><i class="fas fa-sitemap"></i> Company/Branch</h5>
+            <?= $form->field($model, 'company_id')->dropDownList(
+                $companyList,
+                ['prompt' => 'Select Company/Branch', 'id' => 'documents-company_id']
+            )->label('Company/Branch') ?>
         </div>
-    </div>
+    <?php else: ?>
+        <?= $form->field($model, 'company_id')->hiddenInput(['value' => $user->company_id])->label(false) ?>
+    <?php endif; ?>
 
     <!-- Meeting Context Section -->
     <div class="form-section">
@@ -142,19 +138,13 @@ $('#documents-meeting_id').change(function() {
             <div class="col-md-6">
                 <?= $form->field($model, 'meeting_id')->dropDownList(
                     $meetingsList,
-                    [
-                        'prompt' => 'Select Meeting',
-                        'id' => 'documents-meeting_id'
-                    ]
+                    ['prompt' => 'Select Meeting', 'id' => 'documents-meeting_id']
                 ) ?>
             </div>
             <div class="col-md-6">
                 <?= $form->field($model, 'agenda_item_id')->dropDownList(
                     $agendaItemsList,
-                    [
-                        'prompt' => 'Select Agenda Item (optional)',
-                        'id' => 'documents-agenda_item_id'
-                    ]
+                    ['prompt' => 'Select Agenda Item (optional)', 'id' => 'documents-agenda_item_id']
                 ) ?>
             </div>
         </div>
@@ -178,10 +168,7 @@ $('#documents-meeting_id').change(function() {
                         'Presentation' => 'Presentation',
                         'Other' => 'Other',
                     ],
-                    [
-                        'prompt' => 'Select Document Type',
-                        'id' => 'documents-document_type'
-                    ]
+                    ['prompt' => 'Select Document Type', 'id' => 'documents-document_type']
                 ) ?>
             </div>
             <div class="col-md-6">

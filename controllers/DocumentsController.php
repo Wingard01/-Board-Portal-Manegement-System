@@ -73,91 +73,90 @@ class DocumentsController extends Controller
      * Creates a new document
      */
     public function actionCreate()
-    {
-        $model = new Documents();
+{
+    $model = new Documents();
+    $user = Yii::$app->user->identity;
 
-        if ($model->load(Yii::$app->request->post())) {
-
-            // Attach uploaded file
-            $model->file = UploadedFile::getInstance($model, 'file');
-
-            if ($model->file) {
-
-                // Create unique file name
-                $fileName = time() . '_' . $model->file->name;
-
-                // Correct server save path
-                $savePath = Yii::getAlias('@webroot/uploads/documents/' . $fileName);
-
-                // Save file in folder
-                if ($model->file->saveAs($savePath)) {
-
-                    // Save only the file NAME in database
-                    $model->file_name = $model->file->name;
-                    $model->file_path = $fileName;
-
-                    if ($model->save(false)) {
-                        
-                        // ✅ Send notifications after document is saved
-                        $this->sendDocumentNotifications($model, 'created');
-                        
-                        Yii::$app->session->setFlash('success', 'Document uploaded successfully.');
-                        return $this->redirect(['index']);
-                    }
-                }
-            }
-
-            Yii::$app->session->setFlash('error', 'Failed to upload document.');
-        }
-
+    // Build company list for super admin
+    $companyList = [];
+    if ($user->role === 'superadmin') {
         $companyList = ArrayHelper::map(Company::find()->all(), 'id', 'name');
-
-        return $this->render('create', [
-            'model'       => $model,
-            'companyList' => $companyList,
-        ]);
     }
 
+    if ($model->load(Yii::$app->request->post())) {
+        $model->file = UploadedFile::getInstance($model, 'file');
+
+        // Auto-assign company for regular users
+        if ($user->role !== 'super_admin') {
+            $model->company_id = $user->company_id;
+        }
+
+        if ($model->file) {
+            $fileName = time() . '_' . $model->file->name;
+            $savePath = Yii::getAlias('@webroot/uploads/documents/' . $fileName);
+
+            if ($model->file->saveAs($savePath)) {
+                $model->file_name = $model->file->name;
+                $model->file_path = $fileName;
+
+                if ($model->save(false)) {
+                    $this->sendDocumentNotifications($model, 'created');
+                    Yii::$app->session->setFlash('success', 'Document uploaded successfully.');
+                    return $this->redirect(['index']);
+                }
+            }
+        }
+
+        Yii::$app->session->setFlash('error', 'Failed to upload document.');
+    }
+
+    return $this->render('create', [
+        'model'       => $model,
+        'companyList' => $companyList,
+    ]);
+}
+
+    
     /**
      * Updates an existing document
      */
     public function actionUpdate($id)
-    {
-        $model = $this->findModel($id);
+{
+    $model = $this->findModel($id);
+    $user = Yii::$app->user->identity;
 
-        // Build company list for dropdown
-        $companies = Company::find()->orderBy(['parent_id' => SORT_ASC, 'name' => SORT_ASC])->all();
-        $companyList = [];
-        foreach ($companies as $company) {
-            $companyList[$company->id] = $company->getHierarchyDisplay();
-        }
-
-        if ($model->load(Yii::$app->request->post())) {
-            $model->file = UploadedFile::getInstance($model, 'file');
-
-            if ($model->file) {
-                if ($model->save()) {
-                    $this->handleFileUpload($model);
-                    $model->save(false);
-                    
-                    // ✅ Send notifications after document is updated
-                    $this->sendDocumentNotifications($model, 'updated');
-                    
-                    Yii::$app->session->setFlash('success', 'Document updated successfully.');
-                    return $this->redirect(['view', 'id' => $model->id]);
-                } else {
-                    Yii::$app->session->setFlash('error', 'Failed to update document: ' . Json::encode($model->errors));
-                }
-            } else {
-                Yii::$app->session->setFlash('error', 'Please select a file.');
-            }
-        }
-
-        return $this->render('update', [
-            'model' => $model,
-            'companyList' => $companyList,
-        ]);
+    // Build company list for super admin only
+    $companyList = [];
+    if ($user->role === 'superadmin') {
+        $companyList = ArrayHelper::map(Company::find()->all(), 'id', 'name');
     }
+
+    if ($model->load(Yii::$app->request->post())) {
+        $model->file = UploadedFile::getInstance($model, 'file');
+
+        // Prevent regular users from changing company
+        if ($user->role !== 'superadmin') {
+            $model->company_id = $user->company_id;
+        }
+
+        if ($model->file) {
+            $this->handleFileUpload($model, $model->file_path);
+        }
+
+        if ($model->save(false)) {
+            $this->sendDocumentNotifications($model, 'updated');
+            Yii::$app->session->setFlash('success', 'Document updated successfully.');
+            return $this->redirect(['view', 'id' => $model->id]);
+        } else {
+            Yii::$app->session->setFlash('error', 'Failed to update document.');
+        }
+    }
+
+    return $this->render('update', [
+        'model'       => $model,
+        'companyList' => $companyList,
+    ]);
+}
 
     /**
      * Deletes an existing document
@@ -224,16 +223,22 @@ class DocumentsController extends Controller
     /**
      * AJAX: Get meetings by company_id
      */
-    public function actionGetMeetings($company_id)
-    {
-        Yii::$app->response->format = Response::FORMAT_JSON;
+    public function actionGetMeetings($company_id = null)
+{
+    Yii::$app->response->format = Response::FORMAT_JSON;
+    $user = Yii::$app->user->identity;
 
-        return Meetings::find()
-            ->where(['company_id' => $company_id])
-            ->select(['id', 'title'])
-            ->asArray()
-            ->all();
+    // For regular users, ignore the company_id parameter
+    if ($user->role !== 'superadmin') {
+        $company_id = $user->company_id;
     }
+
+    return Meetings::find()
+        ->where(['company_id' => $company_id])
+        ->select(['id', 'title'])
+        ->asArray()
+        ->all();
+}
 
     /**
      * AJAX: Get agenda items by meeting_id
