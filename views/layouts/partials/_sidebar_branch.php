@@ -178,7 +178,7 @@ function canAccessAny($permissions, $isSuperAdmin)
                     </ul>
                 </div>
             </li>
-        < ?php endif; ?> -->
+        <?php endif; ?> 
 
         <!-- Committees -->
         <?php if (canAccessAny(['committee.view', 'committee.create'], $isSuperAdmin)): ?>

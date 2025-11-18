@@ -155,24 +155,44 @@ $this->registerCss($css);
                         return Yii::$app->formatter->asDatetime($model->created_at);
                     }
                 ],
-                [
-                    'attribute' => 'createdBy.username',
-                    'header' => '<div class="th-flex"><i class="fas fa-user"></i> Created By</div>',
-                    'headerOptions' => ['style' => 'text-align:left;'],
-                    'value' => function ($model) {
-                        return $model->createdBy ? Html::encode($model->createdBy->username) : 'N/A';
-                    }
-                ],
+                // [
+                //     'attribute' => 'createdBy.username',
+                //     'header' => '<div class="th-flex"><i class="fas fa-user"></i> Created By</div>',
+                //     'headerOptions' => ['style' => 'text-align:left;'],
+                //     'value' => function ($model) {
+                //         return $model->createdBy ? Html::encode($model->createdBy->username) : 'N/A';
+                //     }
+                // ],
                 [
                     'class' => 'yii\grid\ActionColumn',
-                    'template' => '{update} {delete}',
+                    'template' => '{members} {update} {delete}',
                     'buttons' => [
+                
+                        'members' => function ($url, $model) {
+                            $membersExist = \app\models\BoardMembers::find()
+                                ->where(['board_id' => $model->id])
+                                ->exists();
+                
+                            if ($membersExist) {
+                                return Html::a(
+                                    '<i class="fa fa-users"></i>',
+                                    ['board-members/index', 'board_id' => $model->id],
+                                    [
+                                        'title' => 'View Board Members',
+                                        'class' => 'action-icon',
+                                    ]
+                                );
+                            }
+                            return '';
+                        },
+                
                         'update' => function ($url, $model) {
                             return Html::a('<i class="fas fa-edit"></i>', ['edit', 'id' => $model->id], [
                                 'title' => 'Edit',
                                 'class' => 'action-icon',
                             ]);
                         },
+                
                         'delete' => function ($url, $model) {
                             return Html::a('<i class="fas fa-trash"></i>', ['delete', 'id' => $model->id], [
                                 'title' => 'Delete',
@@ -187,6 +207,7 @@ $this->registerCss($css);
                     'header' => '<div class="th-flex"><i class="fas fa-cog"></i> Actions</div>',
                     'headerOptions' => ['style' => 'text-align:left;'],
                 ],
+                
             ],
         ]); ?>
     </div>

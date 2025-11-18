@@ -208,7 +208,7 @@ $canManageCompanyData = $companyId; // Both super admin and regular users if the
         <!-- COMPANY MANAGEMENT (Different views for Super Admin vs Regular Users) -->
 
         <!-- Board Management (Company Specific) -->
-        <?php if (canAccessAny(['board.view', 'board.create'], $isSuperAdmin)): ?>
+        <?php if (!$isSuperAdmin && canAccessAny(['board.view', 'board.create'])): ?>
             <li class="nav-item">
                 <a class="nav-link <?= $currentRoute == 'boards/index' ? 'active' : '' ?>"
                     href="<?= Url::to(['/boards/index', 'company_id' => $companyId]) ?>">
@@ -217,6 +217,7 @@ $canManageCompanyData = $companyId; // Both super admin and regular users if the
                 </a>
             </li>
         <?php endif; ?>
+
 
 
         <!-- User Management (Company Specific) -->
@@ -238,7 +239,7 @@ $canManageCompanyData = $companyId; // Both super admin and regular users if the
                             <li class="nav-item">
                                 <a class="nav-link <?= $currentRoute == 'users/create' ? 'active' : '' ?>"
                                     href="<?= Url::to(['/users/create', 'company_id' => $companyId]) ?>">
-                                    Add User
+                                    Manage Users
                                 </a>
                             </li>
                         <?php endif; ?>

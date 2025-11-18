@@ -1,7 +1,9 @@
 <?php
+
 namespace app\controllers;
 
 use Yii;
+use yii\data\ActiveDataProvider;
 use yii\web\Controller;
 use yii\web\NotFoundHttpException;
 use yii\web\ForbiddenHttpException;
@@ -22,31 +24,41 @@ class BoardMembersController extends ScopedBaseController
 
     public function actionIndex()
     {
+        // Base query with board join
         $query = BoardMembers::find()->joinWith(['board b']);
 
-        $user = Yii::$app->user->identity;
+        // Get user context (from ScopedBaseController)
+        $ctx = $this->context;
 
-        if (!$user->isSuperAdmin()) {
-            $companyId = $this->getUserCompanyId();
-            $query->andWhere(['b.company_id' => $companyId]);
+        if ($ctx['type'] !== 'superadmin') {
+            if ($ctx['type'] === 'company' || $ctx['type'] === 'branch') {
+                $query->andWhere(['b.company_id' => $ctx['id']]);
+            } elseif ($ctx['type'] === 'group') {
+                $query->andWhere(['b.group_id' => $ctx['id']]);
+            }
         }
+
+        // Get first board ID in the current context to prefill "Add Member"
+        $boardQuery = \app\models\Boards::find();
+        if ($ctx['type'] === 'company' || $ctx['type'] === 'branch') {
+            $boardQuery->andWhere(['company_id' => $ctx['id']]);
+        } elseif ($ctx['type'] === 'group') {
+            $boardQuery->andWhere(['group_id' => $ctx['id']]);
+        }
+        $boardId = $boardQuery->select('id')->scalar(); // returns first board ID or null
 
         $dataProvider = new ActiveDataProvider([
             'query' => $query,
-            'pagination' => [
-                'pageSize' => 20,
-            ],
-            'sort' => [
-                'defaultOrder' => [
-                    'joined_at' => SORT_DESC,
-                ],
-            ],
+            'pagination' => ['pageSize' => 20],
+            'sort' => ['defaultOrder' => ['joined_at' => SORT_DESC]],
         ]);
 
         return $this->render('index', [
             'dataProvider' => $dataProvider,
+            'boardId' => $boardId, // pass board ID to view
         ]);
     }
+
 
 
     /**
@@ -55,63 +67,61 @@ class BoardMembersController extends ScopedBaseController
     public function actionAdd()
     {
         $model = new BoardMembers();
-    
+
         // Determine user context
         $context = UserContextHelper::getCurrentContext();
-    
-        $userCompany = null;
-        $userGroup = null;
-    
-        if ($context['type'] === 'company') {
-            $userCompany = $context['id'];
-        } elseif ($context['type'] === 'group') {
-            $userGroup = $context['id'];
-        }
-    
-        // Fetch users dropdown scoped to context and exclude 'bm' role
-        $usersQuery = Users::find();
-        if ($userCompany) {
-            $usersQuery->andWhere(['company_id' => $userCompany]);
-        } elseif ($userGroup) {
-            $usersQuery->andWhere(['group_id' => $userGroup]);
-        }
-    
-        // Exclude users who already have 'bm' role
-        $usersQuery->leftJoin('auth_assignment aa', 'aa.user_id::bigint = users.id')
-                   ->andWhere(['or', ['aa.item_name' => null], ['<>', 'aa.item_name', 'bm']]);
-    
-        $users = $usersQuery->select(['username', 'id'])->indexBy('id')->column();
-    
-        // Fetch boards dropdown scoped to context
+        $userCompany = $context['type'] === 'company' ? $context['id'] : null;
+        $userGroup   = $context['type'] === 'group' ? $context['id'] : null;
+
+        // Boards scoped to context
         $boardsQuery = Boards::find();
         if ($userCompany) {
             $boardsQuery->andWhere(['company_id' => $userCompany]);
         } elseif ($userGroup) {
             $boardsQuery->andWhere(['group_id' => $userGroup]);
         }
-    
         $boards = $boardsQuery->select(['name', 'id'])->indexBy('id')->column();
-    
-        // Roles dropdown
-        $roles = ['chair' => 'Chair', 'member' => 'Member', 'secretary' => 'Secretary'];
-    
+
+        // Prefill board_id if only one board exists
+        if (count($boards) === 1) {
+            $model->board_id = key($boards);
+        }
+
+        // Users dropdown scoped to context, exclude existing 'bm' role
+        $usersQuery = Users::find();
+        if ($userCompany) {
+            $usersQuery->andWhere(['company_id' => $userCompany]);
+        } elseif ($userGroup) {
+            $usersQuery->andWhere(['group_id' => $userGroup]);
+        }
+        $usersQuery->leftJoin('auth_assignment aa', 'aa.user_id::bigint = users.id')
+            ->andWhere(['or', ['aa.item_name' => null], ['<>', 'aa.item_name', 'bm']]);
+        $users = $usersQuery->select(['username', 'id'])->indexBy('id')->column();
+
         // Load POST and save
         if ($model->load(Yii::$app->request->post()) && $model->save()) {
             Yii::$app->session->setFlash('success', 'Board member added successfully.');
             return $this->redirect(['index']);
         }
-    
+
         return $this->render('add', [
             'model' => $model,
-            'users' => $users,
             'boards' => $boards,
-            'roles' => $roles,
+            'users' => $users,
         ]);
     }
-    
-    
-    
-    
+
+
+
+
+    public function actionGetUserRole($id)
+    {
+        Yii::$app->response->format = \yii\web\Response::FORMAT_RAW;
+        $user = \app\models\User::findOne($id);
+        return $user ? $user->role_name : '';
+    }
+
+
 
 
 
@@ -122,26 +132,41 @@ class BoardMembersController extends ScopedBaseController
     {
         $model = $this->findModel($id);
         $user = Yii::$app->user->identity;
-        $companyId = $this->getUserCompanyId();
-
-        // Ensure company admin cannot edit other company's member
-        if (!$user->isSuperAdmin() && $model->board->company_id != $companyId) {
-            throw new \yii\web\ForbiddenHttpException('You are not allowed to edit this board member.');
+    
+        // Get context from ScopedBaseController
+        $ctx = $this->context;
+    
+        // Determine company_id from context
+        $companyId = null;
+        if ($ctx['type'] === 'company' || $ctx['type'] === 'branch') {
+            $companyId = $ctx['id'];
+        } elseif ($ctx['type'] === 'group') {
+            $companyId = $ctx['id'];
         }
-
+    
+        // SuperAdmin can edit anything; others restricted
+        if (!$user->isSuperAdmin()) {
+            if ($model->board->company_id != $companyId) {
+                throw new ForbiddenHttpException('You are not allowed to edit this board member.');
+            }
+        }
+    
         if ($model->load(Yii::$app->request->post()) && $model->save()) {
-            // Update role
-            if ($model->role) {
+    
+            // Update role if needed
+            if (!empty($model->role)) {
                 Yii::$app->authManager->revokeAll($model->user_id);
                 $role = Yii::$app->authManager->getRole($model->role);
                 if ($role) {
                     Yii::$app->authManager->assign($role, $model->user_id);
                 }
             }
+    
             Yii::$app->session->setFlash('success', 'Board member updated successfully.');
             return $this->redirect(['index']);
         }
-
+    
+        // Dropdowns
         if ($user->isSuperAdmin()) {
             $boards = Boards::find()->select(['name', 'id'])->indexBy('id')->column();
             $users = Users::find()->select(['username', 'id'])->indexBy('id')->column();
@@ -149,18 +174,18 @@ class BoardMembersController extends ScopedBaseController
             $boards = Boards::find()
                 ->where(['company_id' => $companyId])
                 ->select(['name', 'id'])->indexBy('id')->column();
-
+    
             $users = Users::find()
                 ->where(['company_id' => $companyId])
                 ->select(['username', 'id'])->indexBy('id')->column();
         }
-
+    
         $roles = AuthItem::find()
             ->where(['type' => 1])
             ->select(['name', 'name'])
             ->indexBy('name')
             ->column();
-
+    
         return $this->render('edit', [
             'model' => $model,
             'boards' => $boards,
@@ -168,8 +193,41 @@ class BoardMembersController extends ScopedBaseController
             'roles' => $roles,
         ]);
     }
+    
 
-
+    public function actionView($id)
+    {
+        $model = $this->findModel($id);
+    
+        // Permission check based on ScopedBaseController context
+        $ctx = $this->context;
+    
+        // Non-superadmin users must only view board members in their scope
+        if ($ctx['type'] !== 'superadmin') {
+    
+            $allowedCompany = null;
+    
+            if ($ctx['type'] === 'company' || $ctx['type'] === 'branch') {
+                $allowedCompany = $ctx['id'];
+            } elseif ($ctx['type'] === 'group') {
+                $allowedCompany = $ctx['id'];
+            }
+    
+            // block access if outside their company/group/branch
+            if (
+                $model->board &&
+                $model->board->company_id != $allowedCompany &&
+                $model->board->group_id != $allowedCompany
+            ) {
+                throw new ForbiddenHttpException('You are not allowed to view this board member.');
+            }
+        }
+    
+        return $this->render('view', [
+            'model' => $model,
+        ]);
+    }
+    
     /**
      * Delete a board member
      */
