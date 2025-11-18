@@ -199,14 +199,20 @@ $this->registerCss($css);
             <td class="label">File:</td>
             <td class="value">
                 <?php if ($model->file_path): ?>
-                    <?= Html::a('<i class="bi bi-download me-1"></i> Download File', [$model->file_path], [
-                        'class' => 'btn btn-success-outline btn-custom',
-                        'target' => '_blank',
-                        'encode' => false
-                    ]) ?>
-                <?php else: ?>
-                    <span class="text-muted">No File Available</span>
-                <?php endif; ?>
+    <?= Html::a(
+        '<i class="bi bi-download me-1"></i> Download File',
+        Yii::getAlias('@web') . '/uploads/documents/' . $model->file_path,
+        [
+            'class' => 'btn btn-success-outline btn-custom',
+            'target' => '_blank',
+            'download' => $model->file_path, // optional: forces download
+            'encode' => false
+        ]
+    ) ?>
+<?php else: ?>
+    <span class="text-muted">No File Available</span>
+<?php endif; ?>
+
             </td>
         </tr>
     </table>

@@ -11,56 +11,44 @@ use yii\data\ActiveDataProvider;
 use yii\filters\VerbFilter;
 use yii\filters\AccessControl;
 use yii\helpers\ArrayHelper;
-use yii\helpers\Json;
 use app\models\Documents;
 use app\models\DocumentsSearch;
 use app\models\Meetings;
 use app\models\AgendaItems;
 use app\models\Company;
-use app\components\NotificationService; 
+use app\components\NotificationService;
 
 class DocumentsController extends Controller
 {
-    /**
-     * Behaviors for access control and HTTP verbs
-     */
     public function behaviors()
     {
         return [
             'access' => [
                 'class' => AccessControl::class,
                 'rules' => [
-                    [
-                        'allow' => true,
-                        'roles' => ['@'],
-                    ],
+                    ['allow' => true, 'roles' => ['@']],
                 ],
             ],
             'verbs' => [
                 'class' => VerbFilter::class,
-                'actions' => [
-                    'delete' => ['POST'],
-                ],
+                'actions' => ['delete' => ['POST']],
             ],
         ];
     }
 
     /**
-     * Lists all documents
+     * Documents list
      */
     public function actionIndex()
     {
         $searchModel = new DocumentsSearch();
         $dataProvider = $searchModel->search(Yii::$app->request->queryParams);
 
-        return $this->render('index', [
-            'searchModel' => $searchModel,
-            'dataProvider' => $dataProvider,
-        ]);
+        return $this->render('index', compact('searchModel', 'dataProvider'));
     }
 
     /**
-     * Displays a single document
+     * View single document
      */
     public function actionView($id)
     {
@@ -70,118 +58,109 @@ class DocumentsController extends Controller
     }
 
     /**
-     * Creates a new document
+     * Create a document
      */
     public function actionCreate()
-{
-    $model = new Documents();
-    $user = Yii::$app->user->identity;
+    {
+        $model = new Documents();
+        $user = Yii::$app->user->identity;
 
-    // Build company list for super admin
-    $companyList = [];
-    if ($user->role === 'superadmin') {
-        $companyList = ArrayHelper::map(Company::find()->all(), 'id', 'name');
-    }
+        $companyList = ($user->role === 'superadmin')
+            ? ArrayHelper::map(Company::find()->all(), 'id', 'name')
+            : [];
 
-    if ($model->load(Yii::$app->request->post())) {
-        $model->file = UploadedFile::getInstance($model, 'file');
+        if ($model->load(Yii::$app->request->post())) {
 
-        // Auto-assign company for regular users
-        if ($user->role !== 'super_admin') {
-            $model->company_id = $user->company_id;
-        }
+            $model->file = UploadedFile::getInstance($model, 'file');
 
-        if ($model->file) {
-            $fileName = time() . '_' . $model->file->name;
-            $savePath = Yii::getAlias('@webroot/uploads/documents/' . $fileName);
+            // Auto-assign company for non-superadmin
+            if ($user->role !== 'superadmin') {
+                $model->company_id = $user->company_id;
+            }
 
-            if ($model->file->saveAs($savePath)) {
-                $model->file_name = $model->file->name;
-                $model->file_path = $fileName;
+            // File uploaded?
+            if ($model->file) {
+                $fileName = time() . '_' . $model->file->name;
+                $path = Yii::getAlias('@webroot/uploads/documents/' . $fileName);
 
-                if ($model->save(false)) {
-                    $this->sendDocumentNotifications($model, 'created');
-                    Yii::$app->session->setFlash('success', 'Document uploaded successfully.');
-                    return $this->redirect(['index']);
+                if ($model->file->saveAs($path)) {
+                    $model->file_path = $fileName;
+                    $model->file_name = $model->file->name;
+                } else {
+                    Yii::$app->session->setFlash('error', 'File upload failed.');
+                    return $this->redirect(['create']);
                 }
+            }
+
+            if ($model->save(false)) {
+                $this->sendDocumentNotifications($model, 'created');
+                Yii::$app->session->setFlash('success', 'Document uploaded successfully.');
+                return $this->redirect(['index']);
             }
         }
 
-        Yii::$app->session->setFlash('error', 'Failed to upload document.');
+        return $this->render('create', compact('model', 'companyList'));
     }
 
-    return $this->render('create', [
-        'model'       => $model,
-        'companyList' => $companyList,
-    ]);
-}
-
-    
     /**
-     * Updates an existing document
+     * Update document
      */
     public function actionUpdate($id)
-{
-    $model = $this->findModel($id);
-    $user = Yii::$app->user->identity;
+    {
+        $model = $this->findModel($id);
+        $user = Yii::$app->user->identity;
 
-    // Build company list for super admin only
-    $companyList = [];
-    if ($user->role === 'superadmin') {
-        $companyList = ArrayHelper::map(Company::find()->all(), 'id', 'name');
-    }
+        $companyList = ($user->role === 'superadmin')
+            ? ArrayHelper::map(Company::find()->all(), 'id', 'name')
+            : [];
 
-    if ($model->load(Yii::$app->request->post())) {
-        $model->file = UploadedFile::getInstance($model, 'file');
+        $oldFilePath = $model->file_path;
 
-        // Prevent regular users from changing company
-        if ($user->role !== 'superadmin') {
-            $model->company_id = $user->company_id;
-        }
+        if ($model->load(Yii::$app->request->post())) {
 
-        if ($model->file) {
-            $this->handleFileUpload($model, $model->file_path);
-        }
+            $model->file = UploadedFile::getInstance($model, 'file');
 
-        if ($model->save(false)) {
-            $this->sendDocumentNotifications($model, 'updated');
-            Yii::$app->session->setFlash('success', 'Document updated successfully.');
-            return $this->redirect(['view', 'id' => $model->id]);
-        } else {
+            if ($user->role !== 'superadmin') {
+                $model->company_id = $user->company_id;
+            }
+
+            // Only upload new file if selected
+            if ($model->file) {
+                $this->handleFileUpload($model, $oldFilePath);
+            }
+
+            if ($model->save(false)) {
+                $this->sendDocumentNotifications($model, 'updated');
+                Yii::$app->session->setFlash('success', 'Document updated successfully.');
+                return $this->redirect(['view', 'id' => $model->id]);
+            }
+
             Yii::$app->session->setFlash('error', 'Failed to update document.');
         }
+
+        return $this->render('update', compact('model', 'companyList'));
     }
 
-    return $this->render('update', [
-        'model'       => $model,
-        'companyList' => $companyList,
-    ]);
-}
-
     /**
-     * Deletes an existing document
+     * Delete document
      */
     public function actionDelete($id)
     {
         $model = $this->findModel($id);
-        $uploadDir = Yii::getAlias('@webroot/uploads/documents/');
+        $path = Yii::getAlias('@webroot/uploads/documents/');
 
-        // Delete physical file
-        if ($model->file_path && file_exists($uploadDir . $model->file_path)) {
-            unlink($uploadDir . $model->file_path);
+        if ($model->file_path && file_exists($path . $model->file_path)) {
+            unlink($path . $model->file_path);
         }
 
-        if ($model->delete()) {
-            Yii::$app->session->setFlash('success', 'Document deleted successfully.');
-        } else {
-            Yii::$app->session->setFlash('error', 'Failed to delete document.');
-        }
+        $model->delete();
+        Yii::$app->session->setFlash('success', 'Document deleted.');
 
         return $this->redirect(['index']);
     }
 
     /**
-     * Preview or view a document inline
+     * View file inline
      */
     public function actionViewFile($id)
     {
@@ -196,52 +175,49 @@ class DocumentsController extends Controller
     }
 
     /**
-     * Force download
+     * Download (FIXED)
      */
     public function actionDownload($id)
     {
         $model = $this->findModel($id);
-        
         $filePath = Yii::getAlias('@webroot/uploads/documents/' . $model->file_path);
 
+        // 🔥 FIX: Check if file exists before downloading
         if (!file_exists($filePath)) {
             Yii::$app->session->setFlash('error', 'File not found: ' . $model->file_name);
             return $this->redirect(['index']);
         }
 
-        if (!is_readable($filePath)) {
-            Yii::$app->session->setFlash('error', 'File is not readable: ' . $model->file_name);
-            return $this->redirect(['index']);
-        }
+        // 🔥 FIX: Avoid mime_content_type crash
+        $mimeType = @mime_content_type($filePath) ?: 'application/octet-stream';
 
         return Yii::$app->response->sendFile($filePath, $model->file_name, [
             'inline' => false,
-            'mimeType' => mime_content_type($filePath)
+            'mimeType' => $mimeType,
         ]);
     }
 
     /**
-     * AJAX: Get meetings by company_id
+     * AJAX meetings by company
      */
     public function actionGetMeetings($company_id = null)
-{
-    Yii::$app->response->format = Response::FORMAT_JSON;
-    $user = Yii::$app->user->identity;
+    {
+        Yii::$app->response->format = Response::FORMAT_JSON;
 
-    // For regular users, ignore the company_id parameter
-    if ($user->role !== 'superadmin') {
-        $company_id = $user->company_id;
+        $user = Yii::$app->user->identity;
+        if ($user->role !== 'superadmin') {
+            $company_id = $user->company_id;
+        }
+
+        return Meetings::find()
+            ->where(['company_id' => $company_id])
+            ->select(['id', 'title'])
+            ->asArray()
+            ->all();
     }
 
-    return Meetings::find()
-        ->where(['company_id' => $company_id])
-        ->select(['id', 'title'])
-        ->asArray()
-        ->all();
-}
-
     /**
-     * AJAX: Get agenda items by meeting_id
+     * AJAX agenda items
      */
     public function actionGetAgendaItems($meeting_id)
     {
@@ -255,72 +231,64 @@ class DocumentsController extends Controller
     }
 
     /**
-     * ✅ NEW: Send document notifications
+     * Notifications
      */
-    private function sendDocumentNotifications($document, $action = 'created')
+    private function sendDocumentNotifications($document, $action)
     {
         try {
-            $uploaderId = Yii::$app->user->id;
-            
-            // Check if document is related to a meeting
+            $userId = Yii::$app->user->id;
+
+            // Meeting related document
             if ($document->meeting_id) {
                 $meeting = Meetings::findOne($document->meeting_id);
-                
                 if ($meeting) {
-                    // Document is for a meeting (board papers)
-                    if ($action === 'created') {
-                        NotificationService::notifyPapersUploaded($meeting, $uploaderId);
-                    } else {
-                        NotificationService::notifyPapersUpdated($meeting, $uploaderId);
-                    }
-                    
-                    Yii::info("Meeting document notification sent for meeting {$meeting->id}", __METHOD__);
+                    $action === 'created'
+                        ? NotificationService::notifyPapersUploaded($meeting, $userId)
+                        : NotificationService::notifyPapersUpdated($meeting, $userId);
                     return;
                 }
             }
-            
-            // Document is standalone (not for a meeting)
-            NotificationService::notifyStandaloneDocumentUploaded($document, $uploaderId, $action);
-            Yii::info("Standalone document notification sent for document {$document->id}", __METHOD__);
-            
+
+            // Standalone document
+            $action === 'created'
+                ? NotificationService::notifyDocumentCreated($document, $userId)
+                : NotificationService::notifyDocumentUpdated($document, $userId);
+
         } catch (\Exception $e) {
-            Yii::error("Failed to send document notifications: " . $e->getMessage(), __METHOD__);
+            Yii::error('Notification error: ' . $e->getMessage());
         }
     }
 
     /**
-     * Find document model
+     * Find model
      */
     protected function findModel($id)
     {
-        if (($model = Documents::findOne($id)) !== null) {
+        if ($model = Documents::findOne($id)) {
             return $model;
         }
-
         throw new NotFoundHttpException('Document not found.');
     }
 
     /**
-     * Handle file upload
+     * File upload handling
      */
     protected function handleFileUpload($model, $oldFilePath = null)
     {
-        $fileName = time() . '_' . $model->file->baseName . '.' . $model->file->extension;
-        $uploadDir = Yii::getAlias('@webroot/uploads/documents/');
+        $fileName = time() . '_' . $model->file->name;
+        $path = Yii::getAlias('@webroot/uploads/documents/' . $fileName);
 
-        if (!is_dir($uploadDir)) {
-            mkdir($uploadDir, 0777, true);
+        if (!is_dir(dirname($path))) {
+            mkdir(dirname($path), 0777, true);
         }
 
-        if ($model->file->saveAs($uploadDir . $fileName)) {
-
+        if ($model->file->saveAs($path)) {
             $model->file_path = $fileName;
-            $model->file_name = $model->file->baseName . '.' . $model->file->extension;
-            $model->file_type = $model->file->extension;
-            $model->file_size = $model->file->size;
+            $model->file_name = $model->file->name;
 
-            if ($oldFilePath && file_exists($uploadDir . $oldFilePath)) {
-                unlink($uploadDir . $oldFilePath);
+            if ($oldFilePath) {
+                $old = Yii::getAlias('@webroot/uploads/documents/' . $oldFilePath);
+                if (file_exists($old)) unlink($old);
             }
         }
     }
