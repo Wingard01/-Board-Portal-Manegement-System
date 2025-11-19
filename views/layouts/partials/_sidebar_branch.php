@@ -268,6 +268,22 @@ function canAccessAny($permissions, $isSuperAdmin)
                 </a>
             </li>
         <?php endif; ?>
+         <!-- Users -->
+        <?php if (canAccessAny(['user.view', 'user.create', 'role.view'], $isSuperAdmin)): ?>
+            <li class="nav-item">
+                <a class="nav-link <?= $userMgmtOpen ? '' : 'collapsed' ?>" data-toggle="collapse"
+                   href="#user-collapse" aria-expanded="<?= $userMgmtOpen ? 'true' : 'false' ?>">
+                    <span class="icon-bg"><i class="mdi mdi-account-cog menu-icon"></i></span>
+                    <span class="menu-title">User Management</span><i class="menu-arrow"></i>
+                </a>
+                <div class="collapse <?= $userMgmtOpen ?>" id="user-collapse">
+                    <ul class="nav flex-column sub-menu">
+                        <li class="nav-item"><a class="nav-link" href="<?= Url::to(['/users/index', 'company_id' => $branchId]) ?>">View Users</a></li>
+                        <li class="nav-item"><a class="nav-link" href="<?= Url::to(['/roles/index', 'company_id' => $branchId]) ?>">Roles</a></li>
+                    </ul>
+                </div>
+            </li>
+        <?php endif; ?>
 
         <!-- Planning Tools (Branch Specific) -->
         <?php if (!$isSuperAdmin && canAccessAny(['planning-tool.view', 'planning-tool.create'], $isSuperAdmin)): ?>
