@@ -477,10 +477,10 @@ $canManageCompanyData = $companyId; // Both super admin and regular users if the
                     <div class="collapse <?= $companyOpen ?>" id="company-mgmt-collapse">
                         <ul class="nav flex-column sub-menu">
                             <li class="nav-item">
-                                <a class="nav-link <?= $currentRoute == 'company/add-choice' ? 'active' : '' ?>" href="<?= Url::to(['/company/add-choice']) ?>">Add Company</a>
+                                <a class="nav-link <?= $currentRoute == 'group/all-groups' ? 'active' : '' ?>" href="<?= Url::to(['/group/all-groups']) ?>">Group</a>
                             </li>
                             <li class="nav-item">
-                                <a class="nav-link <?= $currentRoute == 'company/all-companies-menu' ? 'active' : '' ?>" href="<?= Url::to(['/company/all-companies-menu']) ?>">All Companies</a>
+                                <a class="nav-link <?= $currentRoute == 'company/index' ? 'active' : '' ?>" href="<?= Url::to(['/company/index']) ?>">Single Company</a>
                             </li>
                         </ul>
                     </div>
