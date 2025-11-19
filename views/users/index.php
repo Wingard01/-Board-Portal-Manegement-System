@@ -7,225 +7,225 @@ use yii\grid\GridView;
 /* @var $currentUser app\models\Users */
 
 $this->title = 'Company Users';
+
+// Custom CSS (same style as board-index)
+$css = <<<CSS
+.user-index h4 {
+    font-size: 0.95rem;
+    font-weight: 600;
+    color: rgb(10, 12, 14);
+    margin: 0;
+    padding-top: 5px;
+    display: flex;
+    align-items: center;
+    gap: 6px;
+}
+.user-index .fa-users {
+    color: rgb(10, 12, 14);
+    font-size: 0.9rem;
+}
+
+/* Buttons */
+.user-index .btn.btn-primary {
+    background-color: #1a73e8 !important;
+    border-color: #1a73e8 !important;
+    font-size: 0.9rem !important;
+    font-weight: 600 !important;
+    padding: 6px 14px !important;
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+}
+.user-index .btn.btn-primary:hover {
+    background-color: #155ab6 !important;
+    border-color: #155ab6 !important;
+}
+
+/* Action icons */
+.user-index .action-icon {
+    color: #1a73e8 !important;
+    font-size: 13px !important;
+    margin: 0 4px !important;
+    padding: 0 !important;
+    transition: color 0.2s ease;
+}
+.user-index .action-icon:hover {
+    color: #155ab6 !important;
+}
+
+/* Table headers */
+.th-flex {
+    display: flex;
+    align-items: center;
+    gap: 4px;
+}
+
+/* Card wrapper */
+.shadow-card {
+    background: #fff;
+    border-radius: 0.5rem;
+    box-shadow: 0 2px 10px rgba(0,0,0,0.05);
+    padding: 1rem 1.25rem;
+}
+CSS;
+
+$this->registerCss($css);
 ?>
 
-<style>
-    
-.search-wrapper {
-    position: relative;
-    max-width: 300px;
-}
+<div class="user-index shadow-card">
 
-.search-wrapper input {
-    width: 100%;
-    padding: 4px 12px 4px 28px;
-    border-radius: 6px;
-    border: 1px solid #ccc;
-    height: 32px;
-}
-
-.search-wrapper .fa-search {
-    position: absolute;
-    top: 50%;
-    left: 8px;
-    transform: translateY(-50%);
-    color: #6c757d;
-    pointer-events: none;
-}
-
-.search-wrapper button {
-    position: absolute;
-    top: 50%;
-    right: 0;
-    transform: translateY(-50%);
-    height: 32px;
-    border: none;
-    background: transparent;
-    padding: 0 8px;
-    cursor: pointer;
-    color: #1a73e8;
-}
-
-    </style>
-
-<div class="container-fluid py-4">
-    <div class="d-flex justify-content-between align-items-center mb-4">
-        <div>
-            <h4 class="fw-bold text-primary mb-1"><i class="mdi mdi-account-group me-2"></i>Company Users</h4>
-            <p class="text-muted mb-0">Manage users within your company</p>
+    <div class="row mb-2">
+        <div class="col">
+            <h4><i class="fa fa-users"></i><?= Html::encode($this->title) ?></h4>
         </div>
-        <?php if (Yii::$app->user->can('user.create')): ?>
-            <?= Html::a('<i class="mdi mdi-account-plus me-2"></i> Add User', ['create'], ['class' => 'btn btn-primary']) ?>
-        <?php endif; ?>
+
+        <div class="col">
+            <div class="float-right">
+                <?php if (Yii::$app->user->can('user.create')): ?>
+                    <?= Html::a('<i class="fa fa-user-plus"></i> Add User', ['create'], ['class' => 'btn btn-primary']) ?>
+                <?php endif; ?>
+            </div>
+        </div>
     </div>
 
-    <div class="card shadow-sm border-0 rounded-3">
-        <div class="card-body p-0">
-            <?= GridView::widget([
-                'dataProvider' => $dataProvider,
-                'tableOptions' => ['class' => 'table table-hover table-striped mb-0'],
-                'layout' => "{items}\n<div class='p-3'>{pager}{summary}</div>",
-                'columns' => [
-                    ['class' => 'yii\grid\SerialColumn', 'header' => '#'],
-                    
-                    // Username
-                    [
-                        'attribute' => 'username',
-                        'headerOptions' => ['class' => 'fw-bold'],
-                        'contentOptions' => ['class' => 'fw-semibold'],
-                    ],
-                    
-                    // Email
-                    [
-                        'attribute' => 'email',
-                        'headerOptions' => ['class' => 'fw-bold'],
-                    ],
-                    
-                    // Phone Number
-                    [
-                        'attribute' => 'phone_number',
-                        'headerOptions' => ['class' => 'fw-bold'],
-                        'value' => function($model) {
-                            return $model->phone_number ?: '-';
-                        },
-                    ],
-                    
-                    // Residence
-                    [
-                        'attribute' => 'residence',
-                        'headerOptions' => ['class' => 'fw-bold'],
-                        'value' => function($model) {
-                            return $model->residence ?: '-';
-                        },
-                    ],
-                    
-                    // Home District
-                    [
-                        'attribute' => 'home_district',
-                        'headerOptions' => ['class' => 'fw-bold'],
-                        'value' => function($model) {
-                            return $model->home_district ?: '-';
-                        },
-                    ],
-                    
-                    // NIN
-                    [
-                        'attribute' => 'nin',
-                        'header' => 'NIN',
-                        'headerOptions' => ['class' => 'fw-bold'],
-                        'value' => function($model) {
-                            return $model->nin ?: '-';
-                        },
-                    ],
-                    
-                    // Role
-                    [
-                        'attribute' => 'role_name',
-                        'headerOptions' => ['class' => 'fw-bold'],
-                        'value' => function($model) {
-                            return $model->role_name ? Html::tag('span', $model->role_name, [
-                                'class' => 'badge bg-primary'
-                            ]) : '-';
-                        },
-                        'format' => 'raw',
-                    ],
-                    
-                    // Created At
-                    [
-                        'attribute' => 'created_at',
-                        'headerOptions' => ['class' => 'fw-bold'],
-                        'format' => ['datetime', 'php:M j, Y g:i A'],
-                        'contentOptions' => ['class' => 'text-nowrap'],
-                    ],
-                    
-                    // Actions
-                    [
-                        'class' => 'yii\grid\ActionColumn',
-                        'template' => '{view} {update} {delete}',
-                        'header' => 'Actions',
-                        'headerOptions' => ['class' => 'fw-bold text-center', 'style' => 'width: 140px;'],
-                        'contentOptions' => ['class' => 'text-center'],
-                        'buttons' => [
-                            'view' => function($url, $model) use ($currentUser) {
-                                // Company admins can only view users in their company
-                                if (!$currentUser->isSuperAdmin() && $model->company_id != $currentUser->company_id) {
-                                    return '';
-                                }
-                                return Html::a('<i class="mdi mdi-eye"></i>', $url, [
-                                    'class' => 'btn btn-sm btn-info',
-                                    'title' => 'View Details',
-                                    'data-toggle' => 'tooltip'
-                                ]);
-                            },
-                            'update' => function($url, $model) use ($currentUser) {
-                                if (Yii::$app->user->can('user.update')) {
-                                    // Company admins can only update users in their company
-                                    if (!$currentUser->isSuperAdmin() && $model->company_id != $currentUser->company_id) {
-                                        return '';
-                                    }
-                                    return Html::a('<i class="mdi mdi-pencil"></i>', $url, [
-                                        'class' => 'btn btn-sm btn-warning',
-                                        'title' => 'Update User',
-                                        'data-toggle' => 'tooltip'
-                                    ]);
-                                }
+    <div class="table table-responsive mt-2">
+
+        <?= GridView::widget([
+            'dataProvider' => $dataProvider,
+            'layout' => "{items}\n{pager}",
+            'tableOptions' => ['class' => 'table table-striped'],
+            'columns' => [
+
+                ['class' => 'yii\grid\SerialColumn'],
+
+                /* ================================
+                   First Name
+                ================================= */
+                [
+                    'attribute' => 'first_name',
+                    'header' => '<div class="th-flex"><i class="fa fa-user"></i> First Name</div>',
+                    'headerOptions' => ['style' => 'text-align:left;'],
+                    'value' => fn($m) => $m->first_name ?: '-',
+                ],
+
+                /* ================================
+                   Last Name
+                ================================= */
+                [
+                    'attribute' => 'last_name',
+                    'header' => '<div class="th-flex"><i class="fa fa-user"></i> Last Name</div>',
+                    'headerOptions' => ['style' => 'text-align:left;'],
+                    'value' => fn($m) => $m->last_name ?: '-',
+                ],
+
+                /* ================================
+                   Username
+                ================================= */
+                // [
+                //     'attribute' => 'username',
+                //     'header' => '<div class="th-flex"><i class="fa fa-at"></i> Username</div>',
+                //     'headerOptions' => ['style' => 'text-align:left;'],
+                // ],
+
+                [
+                    'attribute' => 'email',
+                    'header' => '<div class="th-flex"><i class="fa fa-envelope"></i> Email</div>',
+                    'headerOptions' => ['style' => 'text-align:left;'],
+                ],
+
+                [
+                    'attribute' => 'phone_number',
+                    'value' => fn($m) => $m->phone_number ?: '-',
+                    'header' => '<div class="th-flex"><i class="fa fa-phone"></i> Phone</div>',
+                    'headerOptions' => ['style' => 'text-align:left;'],
+                ],
+
+                // [
+                //     'attribute' => 'residence',
+                //     'value' => fn($m) => $m->residence ?: '-',
+                //     'header' => '<div class="th-flex"><i class="fa fa-home"></i> Residence</div>',
+                //     'headerOptions' => ['style' => 'text-align:left;'],
+                // ],
+
+                // [
+                //     'attribute' => 'home_district',
+                //     'value' => fn($m) => $m->home_district ?: '-',
+                //     'header' => '<div class="th-flex"><i class="fa fa-map-marker-alt"></i> Home District</div>',
+                //     'headerOptions' => ['style' => 'text-align:left;'],
+                // ],
+
+                // [
+                //     'attribute' => 'nin',
+                //     'value' => fn($m) => $m->nin ?: '-',
+                //     'header' => '<div class="th-flex"><i class="fa fa-id-card"></i> NIN</div>',
+                //     'headerOptions' => ['style' => 'text-align:left;'],
+                // ],
+
+                [
+                    'attribute' => 'role_name',
+                    'format' => 'raw',
+                    'value' => fn($m) =>
+                        $m->role_name
+                            ? Html::tag('span', $m->role_name, ['class' => 'badge bg-primary'])
+                            : '-',
+                    'header' => '<div class="th-flex"><i class="fa fa-shield-alt"></i> Role</div>',
+                    'headerOptions' => ['style' => 'text-align:left;'],
+                ],
+
+                // [
+                //     'attribute' => 'created_at',
+                //     'format' => ['datetime', 'php:M j, Y g:i A'],
+                //     'header' => '<div class="th-flex"><i class="fa fa-calendar-alt"></i> Created</div>',
+                //     'headerOptions' => ['style' => 'text-align:left;'],
+                // ],
+
+                /* ================================
+                   Actions (Board-style)
+                ================================= */
+                [
+                    'class' => 'yii\grid\ActionColumn',
+                    'template' => '{view} {edit} {delete}',
+                    'header' => '<div class="th-flex"><i class="fas fa-cog"></i> Actions</div>',
+                    'headerOptions' => ['style' => 'text-align:left;'],
+                    'buttons' => [
+
+                        'view' => function ($url, $model) use ($currentUser) {
+                            if (!$currentUser->isSuperAdmin() && $model->company_id != $currentUser->company_id) {
                                 return '';
-                            },
-                            'delete' => function($url, $model) use ($currentUser) {
-                                if (Yii::$app->user->can('user.delete')) {
-                                    // Company admins can only delete users in their company
-                                    if (!$currentUser->isSuperAdmin() && $model->company_id != $currentUser->company_id) {
-                                        return '';
-                                    }
-                                    return Html::a('<i class="mdi mdi-delete"></i>', $url, [
-                                        'class' => 'btn btn-sm btn-danger',
-                                        'title' => 'Delete User',
-                                        'data-toggle' => 'tooltip',
-                                        'data' => [
-                                            'confirm' => 'Are you sure you want to delete this user?',
-                                            'method' => 'post',
-                                        ],
-                                    ]);
-                                }
-                                return '';
-                            },
-                        ],
+                            }
+                            return Html::a('<i class="fa fa-eye action-icon"></i>', $url, [
+                                'title' => 'View Details',
+                                'class' => 'action-icon',
+                            ]);
+                        },
+
+                        'edit' => function ($url, $model) use ($currentUser) {
+                            if (!Yii::$app->user->can('user.update')) return '';
+                            if (!$currentUser->isSuperAdmin() && $model->company_id != $currentUser->company_id) return '';
+
+                            return Html::a('<i class="fas fa-edit action-icon"></i>', $url, [
+                                'title' => 'Update User',
+                                'class' => 'action-icon',
+                            ]);
+                        },
+
+                        'delete' => function ($url, $model) use ($currentUser) {
+                            if (!Yii::$app->user->can('user.delete')) return '';
+                            if (!$currentUser->isSuperAdmin() && $model->company_id != $currentUser->company_id) return '';
+
+                            return Html::a('<i class="fas fa-trash action-icon"></i>', $url, [
+                                'title' => 'Delete User',
+                                'class' => 'action-icon',
+                                'data' => [
+                                    'confirm' => 'Are you sure you want to delete this user?',
+                                    'method' => 'post',
+                                ],
+                            ]);
+                        },
+
                     ],
                 ],
-            ]); ?>
-        </div>
+            ],
+        ]); ?>
     </div>
 </div>
-
-<!-- Add tooltip initialization script -->
-<script>
-document.addEventListener('DOMContentLoaded', function() {
-    var tooltipTriggerList = [].slice.call(document.querySelectorAll('[data-toggle="tooltip"]'));
-    var tooltipList = tooltipTriggerList.map(function (tooltipTriggerEl) {
-        return new bootstrap.Tooltip(tooltipTriggerEl);
-    });
-});
-</script>
-
-<style>
-.table th {
-    background-color: #f8f9fa;
-    border-bottom: 2px solid #dee2e6;
-}
-
-.btn-sm {
-    margin: 1px;
-    padding: 0.25rem 0.5rem;
-}
-
-.badge {
-    font-size: 0.75em;
-}
-
-/* Responsive table */
-@media (max-width: 768px) {
-    .table-responsive {
-        font-size: 0.875rem;
-    }
-}
-</style>

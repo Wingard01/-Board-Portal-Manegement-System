@@ -107,4 +107,10 @@ class Message extends \yii\db\ActiveRecord
         }
         return false;
     }
+    public static function getUnreadCount($userId)
+{
+    return self::find()
+        ->where(['receiver_id' => $userId, 'status' => self::STATUS_UNREAD])
+        ->count();
+}
 }

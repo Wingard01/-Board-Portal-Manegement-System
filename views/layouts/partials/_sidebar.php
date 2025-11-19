@@ -208,7 +208,7 @@ $canManageCompanyData = $companyId; // Both super admin and regular users if the
         <!-- COMPANY MANAGEMENT (Different views for Super Admin vs Regular Users) -->
 
         <!-- Board Management (Company Specific) -->
-        <?php if (!$isSuperAdmin && canAccessAny(['board.view', 'board.create'])): ?>
+        <?php if (!$isSuperAdmin && canAccessAny(['board.view', 'board.create'], $isSuperAdmin)): ?>
             <li class="nav-item">
                 <a class="nav-link <?= $currentRoute == 'boards/index' ? 'active' : '' ?>"
                     href="<?= Url::to(['/boards/index', 'company_id' => $companyId]) ?>">
@@ -221,7 +221,7 @@ $canManageCompanyData = $companyId; // Both super admin and regular users if the
 
 
         <!-- User Management (Company Specific) -->
-        <?php if (canAccessAny(['user.view', 'user.create', 'role.view', 'role.assign', 'permission.manage', 'rbac.manage'], $isSuperAdmin)): ?>
+        <?php if (!$isSuperAdmin && canAccessAny(['user.view', 'user.create', 'role.view', 'role.assign', 'permission.manage', 'rbac.manage'], $isSuperAdmin)): ?>
             <li class="nav-item">
                 <a class="nav-link <?= $userMgmtOpen ? '' : 'collapsed' ?>"
                     data-toggle="collapse"
@@ -232,50 +232,44 @@ $canManageCompanyData = $companyId; // Both super admin and regular users if the
                     <span class="menu-title">User Management</span>
                     <i class="menu-arrow"></i>
                 </a>
+
                 <div class="collapse <?= $userMgmtOpen ?>" id="user-mgmt-collapse">
                     <ul class="nav flex-column sub-menu">
 
-                        <?php if (canAccess('user.create', $isSuperAdmin)): ?>
+
+                        <?php if (Yii::$app->user->can('user.view')): ?>
                             <li class="nav-item">
-                                <a class="nav-link <?= $currentRoute == 'users/create' ? 'active' : '' ?>"
-                                    href="<?= Url::to(['/users/create', 'company_id' => $companyId]) ?>">
+                                <a class="nav-link <?= $currentRoute == 'users/index' ? 'active' : '' ?>"
+                                    href="<?= Url::to(['/users/index', 'company_id' => $companyId]) ?>">
                                     Manage Users
                                 </a>
                             </li>
                         <?php endif; ?>
 
-                        <li class="nav-item">
-                            <a class="nav-link <?= $currentRoute == 'users/index' ? 'active' : '' ?>"
-                                href="<?= Url::to(['/users/index', 'company_id' => $companyId]) ?>">
-                                View Users
-                            </a>
-                        </li>
 
-                        <?php if (canAccess('role.view', $isSuperAdmin)): ?>
+
+                        <?php if (Yii::$app->user->can('role.view')): ?>
                             <li class="nav-item">
                                 <a class="nav-link <?= $currentRoute == 'roles/index' ? 'active' : '' ?>"
                                     href="<?= Url::to(['/roles/index', 'company_id' => $companyId]) ?>">
                                     Manage Roles
                                 </a>
                             </li>
-
-
                         <?php endif; ?>
-                        <?php if (canAccess('role.view', $isSuperAdmin)): ?>
+
+                        <?php if (Yii::$app->user->can('role.view')): ?>
                             <li class="nav-item">
                                 <a class="nav-link <?= $currentRoute == 'rbac-web/index' ? 'active' : '' ?>"
-                                    href="<?= Url::to(['/roles/index', 'company_id' => $companyId]) ?>">
-                                    Roles $ Permission
+                                    href="<?= Url::to(['/rbac-web/index', 'company_id' => $companyId]) ?>">
+                                    Manage Permissions
                                 </a>
                             </li>
-
-
                         <?php endif; ?>
-
                     </ul>
                 </div>
             </li>
         <?php endif; ?>
+
 
         <!-- For Regular Users: Company-Specific Management -->
         <?php if (!$isSuperAdmin && $canManageCompanyData): ?>
@@ -468,8 +462,8 @@ $canManageCompanyData = $companyId; // Both super admin and regular users if the
         <?php if ($isSuperAdmin): ?>
 
             <!-- OLD COMPANY MANAGEMENT - COMMENTED OUT -->
-            <?php /*
-            <?php if (canAccessAny(['company.view', 'company.create'], $isSuperAdmin)): ?>
+
+            <?php if (canAccessAny(['company.creat'], $isSuperAdmin)): ?>
                 <li class="nav-item">
                     <a class="nav-link <?= $companyOpen ? '' : 'collapsed' ?>"
                         data-toggle="collapse"
@@ -492,33 +486,86 @@ $canManageCompanyData = $companyId; // Both super admin and regular users if the
                     </div>
                 </li>
             <?php endif; ?>
-            */ ?>
+
 
             <!-- Global Boards View (Super Admin - All Boards) -->
             <?php if (canAccessAny(['board.view', 'board.create'], $isSuperAdmin)): ?>
                 <li class="nav-item">
-                    <a class="nav-link <?= $boardOpen ? '' : 'collapsed' ?>"
-                        data-toggle="collapse"
-                        href="#board-mgmt-collapse"
-                        aria-expanded="<?= $boardOpen ? 'true' : 'false' ?>"
-                        aria-controls="board-mgmt-collapse">
+                    <a class="nav-link <?= strpos($currentRoute, 'boards/') === 0 ? 'active' : '' ?>"
+                        href="<?= Url::to(['/boards/all-boards']) ?>">
                         <span class="icon-bg"><i class="mdi mdi-account-group menu-icon"></i></span>
                         <span class="menu-title">Boards</span>
+                    </a>
+                </li>
+            <?php endif; ?>
+
+
+            <!-- User Management (Global) -->
+            <?php if ($isSuperAdmin && canAccessAny(['user.view', 'user.create', 'role.view', 'role.assign', 'permission.manage', 'rbac.manage'], $isSuperAdmin)): ?>
+                <li class="nav-item">
+                    <a class="nav-link <?= $userMgmtOpen ? '' : 'collapsed' ?>"
+                        data-toggle="collapse"
+                        href="#user-mgmt-collapse"
+                        aria-expanded="<?= $userMgmtOpen ? 'true' : 'false' ?>"
+                        aria-controls="user-mgmt-collapse">
+                        <span class="icon-bg"><i class="mdi mdi-account-settings menu-icon"></i></span>
+                        <span class="menu-title">User Management</span>
                         <i class="menu-arrow"></i>
                     </a>
-                    <div class="collapse <?= $boardOpen ?>" id="board-mgmt-collapse">
+
+                    <div class="collapse <?= $userMgmtOpen ?>" id="user-mgmt-collapse">
                         <ul class="nav flex-column sub-menu">
-                            <li class="nav-item">
-                                <a class="nav-link <?= $currentRoute == 'boards/add' ? 'active' : '' ?>" href="<?= Url::to(['/boards/add']) ?>">Add Board</a>
-                            </li>
-                            <li class="nav-item">
-                                <a class="nav-link <?= $currentRoute == 'boards/index' ? 'active' : '' ?>" href="<?= Url::to(['/boards/index']) ?>">All Boards</a>
-                            </li>
-                            <li class="nav-item">
-                                <a class="nav-link <?= $currentRoute == 'board-members/index' ? 'active' : '' ?>" href="<?= Url::to(['/board-members/index']) ?>">Board Members</a>
-                            </li>
+
+                            <?php if (Yii::$app->user->can('user.view')): ?>
+                                <li class="nav-item">
+                                    <a class="nav-link <?= $currentRoute == 'users/all-users' ? 'active' : '' ?>"
+                                        href="<?= Url::to(['/users/all-users']) ?>">
+                                        Manage Users
+                                    </a>
+                                </li>
+                            <?php endif; ?>
+
+                            <!-- < ?php if (Yii::$app->user->can('user.create')): ?>
+                    <li class="nav-item">
+                        <a class="nav-link < ?= $currentRoute == 'users/add-user' ? 'active' : '' ?>"
+                            href="< ?= Url::to(['/users/add-user']) ?>">
+                            Add User
+                        </a>
+                    </li>
+                < ?php endif; ?> -->
+
+                            <?php if (Yii::$app->user->can('role.view')): ?>
+                                <li class="nav-item">
+                                    <a class="nav-link <?= $currentRoute == 'roles/index' ? 'active' : '' ?>"
+                                        href="<?= Url::to(['/roles/index']) ?>">
+                                        Manage Roles
+                                    </a>
+                                </li>
+                            <?php endif; ?>
+
+                            <?php if (Yii::$app->user->can('permission.manage') || Yii::$app->user->can('rbac.manage')): ?>
+                                <li class="nav-item">
+                                    <a class="nav-link <?= $currentRoute == 'rbac-web/index' ? 'active' : '' ?>"
+                                        href="<?= Url::to(['/rbac-web/index']) ?>">
+                                        Manage Permissions
+                                    </a>
+                                </li>
+                            <?php endif; ?>
+
                         </ul>
                     </div>
+                </li>
+            <?php endif; ?>
+
+
+            <!-- Departments (Global User) -->
+            <?php if (canAccessAny(['department.view', 'department.add'], true)): ?>
+                <li class="nav-item">
+                    <a class="nav-link <?= strpos($currentRoute, 'departments/') === 0 ? 'active' : '' ?>"
+                        href="<?= Url::to(['/departments/all-departments']) ?>">
+                        <span class="icon-bg"><i class="mdi mdi-domain menu-icon"></i></span>
+                        <span class="menu-title">Departments</span>
+                    </a>
                 </li>
             <?php endif; ?>
 
@@ -679,41 +726,17 @@ $canManageCompanyData = $companyId; // Both super admin and regular users if the
 
 
             <!-- Roles & Permissions Management -->
-            <?php if (canAccessAny(['role.view', 'permission.manage', 'rbac.manage'], $isSuperAdmin)): ?>
+            <!-- < ?php if (canAccessAny(['role.view', 'permission.manage', 'rbac.manage'], $isSuperAdmin)): ?>
                 <li class="nav-item">
-                    <a class="nav-link <?= strpos($currentRoute, 'rbac') === 0 || strpos($currentRoute, 'roles/') === 0 || strpos($currentRoute, 'permissions/') === 0 ? 'active' : '' ?>"
-                        href="<?= Url::to(['/rbac-web/index']) ?>">
+                    <a class="nav-link < ?= strpos($currentRoute, 'rbac') === 0 || strpos($currentRoute, 'roles/') === 0 || strpos($currentRoute, 'permissions/') === 0 ? 'active' : '' ?>"
+                        href="< ?= Url::to(['/rbac-web/index']) ?>">
                         <span class="icon-bg"><i class="mdi mdi-shield-key menu-icon"></i></span>
                         <span class="menu-title">Roles & Permissions</span>
                     </a>
                 </li>
-            <?php endif; ?>
-
-
-            <!-- User Management -->
-            <!-- < ?php if (canAccessAny(['user.view', 'user.create'], $isSuperAdmin)): ?>
-                <li class="nav-item">
-                    <a class="nav-link < ?= $userMgmtOpen ? '' : 'collapsed' ?>"
-                        data-toggle="collapse"
-                        href="#user-mgmt-collapse"
-                        aria-expanded="< ?= $userMgmtOpen ? 'true' : 'false' ?>"
-                        aria-controls="user-mgmt-collapse">
-                        <span class="icon-bg"><i class="mdi mdi-account-settings menu-icon"></i></span>
-                        <span class="menu-title">User Management</span>
-                        <i class="menu-arrow"></i>
-                    </a>
-                    <div class="collapse < ?= $userMgmtOpen ?>" id="user-mgmt-collapse">
-                        <ul class="nav flex-column sub-menu">
-                            <li class="nav-item">
-                                <a class="nav-link < ?= $currentRoute == 'users/add-user' ? 'active' : '' ?>" href="<?= Url::to(['/users/add-user']) ?>">Add User</a>
-                            </li>
-                            <li class="nav-item">
-                                <a class="nav-link < ?= $currentRoute == 'users/all-users' ? 'active' : '' ?>" href="<?= Url::to(['/users/all-users']) ?>">All Users</a>
-                            </li>
-                        </ul>
-                    </div>
-                </li>
             < ?php endif; ?> -->
+
+
 
             <!-- System Settings -->
             <?php if (canAccess('settings.view', $isSuperAdmin)): ?>

@@ -1,4 +1,5 @@
 <?php
+
 use yii\helpers\Url;
 use yii\helpers\Html;
 use app\components\NotificationService;
@@ -25,20 +26,20 @@ if (!Yii::$app->user->isGuest && $userIdentity !== null) {
     if (method_exists($userIdentity, 'getProfilePictureUrl')) {
         $profilePictureUrl = $userIdentity->getProfilePictureUrl();
     }
-    
+
     // Full name with fallback
     if (method_exists($userIdentity, 'getFullName')) {
         $fullName = $userIdentity->getFullName();
     } else {
         $fullName = $userIdentity->username ?? 'User';
     }
-    
+
     // User role
     $userRole = $userIdentity->role_name ?? 'User';
-    
+
     // User email
     $userEmail = $userIdentity->email ?? '';
-    
+
     // Company name with safe retrieval
     if (isset($userIdentity->company) && $userIdentity->company !== null) {
         $companyName = $userIdentity->company->name ?? '';
@@ -50,17 +51,17 @@ if (!Yii::$app->user->isGuest && $userIdentity !== null) {
         <!-- Full-size logo for desktop -->
         <a class="navbar-brand brand-logo" href="<?= Url::to(['/site/dashboard']) ?>">
             <img src="<?= Yii::getAlias('@web') ?>/images/log.jpeg"
-                 alt="Service Cops Logo"
-                 class=""
-                 style="height: 45px; width: auto;" />
+                alt="Service Cops Logo"
+                class=""
+                style="height: 45px; width: auto;" />
         </a>
 
         <!-- Mini logo for mobile or sidebar collapse -->
         <a class="navbar-brand brand-logo-mini" href="<?= Url::to(['/site/index']) ?>">
             <img src="<?= Yii::getAlias('@web') ?>/images/log.jpeg"
-                 alt="Service Cops Mini Logo"
-                 class=""
-                 style="height: 35px; width: auto;" />
+                alt="Service Cops Mini Logo"
+                class=""
+                style="height: 35px; width: auto;" />
         </a>
     </div>
 
@@ -82,24 +83,24 @@ if (!Yii::$app->user->isGuest && $userIdentity !== null) {
         </div>
 
         <ul class="navbar-nav navbar-nav-right ml-auto">
-            
+
             <!-- Notifications -->
             <li class="nav-item dropdown">
-                <a class="nav-link count-indicator dropdown-toggle" 
-                   id="notificationDropdown" 
-                   href="#" 
-                   data-toggle="dropdown"
-                   aria-expanded="false">
+                <a class="nav-link count-indicator dropdown-toggle"
+                    id="notificationDropdown"
+                    href="#"
+                    data-toggle="dropdown"
+                    aria-expanded="false">
                     <i class="mdi mdi-bell-outline"></i>
                     <?php if ($unreadCount > 0): ?>
                         <span class="count-symbol bg-danger" id="notification-badge"><?= $unreadCount ?></span>
                     <?php endif; ?>
                 </a>
-                
-                <div class="dropdown-menu dropdown-menu-right navbar-dropdown preview-list" 
-                     aria-labelledby="notificationDropdown"
-                     style="max-height: 400px; overflow-y: auto;">
-                    
+
+                <div class="dropdown-menu dropdown-menu-right navbar-dropdown preview-list"
+                    aria-labelledby="notificationDropdown"
+                    style="max-height: 400px; overflow-y: auto;">
+
                     <!-- Header -->
                     <h6 class="p-3 mb-0 bg-primary text-white d-flex justify-content-between align-items-center">
                         <span>Notifications</span>
@@ -108,7 +109,7 @@ if (!Yii::$app->user->isGuest && $userIdentity !== null) {
                         <?php endif; ?>
                     </h6>
                     <div class="dropdown-divider"></div>
-                    
+
                     <?php if (empty($notifications)): ?>
                         <!-- Empty State -->
                         <div class="p-4 text-center text-muted">
@@ -118,16 +119,16 @@ if (!Yii::$app->user->isGuest && $userIdentity !== null) {
                     <?php else: ?>
                         <!-- Notification Items -->
                         <?php foreach ($notifications as $notification): ?>
-                            <a class="dropdown-item preview-item <?= $notification->isUnread() ? 'unread-notification' : '' ?>" 
-                               href="<?= $notification->link ?: '#' ?>" 
-                               data-notification-id="<?= $notification->id ?>">
-                               
+                            <a class="dropdown-item preview-item <?= $notification->isUnread() ? 'unread-notification' : '' ?>"
+                                href="<?= $notification->link ?: '#' ?>"
+                                data-notification-id="<?= $notification->id ?>">
+
                                 <div class="preview-thumbnail">
                                     <div class="preview-icon <?= $notification->getBgClass() ?>">
                                         <i class="<?= $notification->getIconClass() ?> text-white"></i>
                                     </div>
                                 </div>
-                                
+
                                 <div class="preview-item-content">
                                     <h6 class="preview-subject font-weight-normal mb-1">
                                         <?= Html::encode($notification->title) ?>
@@ -143,7 +144,7 @@ if (!Yii::$app->user->isGuest && $userIdentity !== null) {
                             </a>
                             <div class="dropdown-divider"></div>
                         <?php endforeach; ?>
-                        
+
                         <!-- View All Link -->
                         <div class="dropdown-item text-center">
                             <?= Html::a('View all notifications', ['/notification/index'], ['class' => 'text-primary']) ?>
@@ -153,10 +154,11 @@ if (!Yii::$app->user->isGuest && $userIdentity !== null) {
             </li>
 
             <!-- Messages Dropdown -->
+            <!-- Messages Dropdown -->
             <li class="nav-item dropdown">
                 <a class="nav-link count-indicator dropdown-toggle" id="messageDropdown" href="#" data-toggle="dropdown">
-                    <i class="mdi mdi-message-text"></i>
-                    <span class="count-symbol bg-danger" id="unread-message-count">0</span>
+                    <i class="mdi mdi-email-outline"></i>
+                    <span class="count-symbol bg-success" id="unread-message-count" style="display:none;">0</span>
                 </a>
                 <div class="dropdown-menu dropdown-menu-right navbar-dropdown preview-list" aria-labelledby="messageDropdown">
                     <h6 class="p-3 mb-0 bg-primary text-white py-3">Messages</h6>
@@ -169,77 +171,128 @@ if (!Yii::$app->user->isGuest && $userIdentity !== null) {
                         </div>
                     </div>
                     <div class="dropdown-divider"></div>
-                    <a class="dropdown-item text-center" href="<?= Url::to(['/message/index']) ?>">
+                    <a class="dropdown-item text-center" href="<?= \yii\helpers\Url::to(['/message/index']) ?>">
                         View All Messages
                     </a>
                 </div>
             </li>
 
+            <?php
+
+            $recentUrl = \yii\helpers\Url::to(['message/get-recent-messages']);
+            $viewUrlTemplate = \yii\helpers\Url::to(['message/view', 'id' => 'THREAD_ID']); // placeholder
+            $js = <<<JS
+function loadMessagesDropdown() {
+    $.get('$recentUrl', function(messages) {
+        let html = '';
+        let unreadCount = 0;
+        if (messages.length > 0) {
+            messages.forEach(msg => {
+                if (msg.status === 'unread') unreadCount++;
+
+                let viewUrl = '$viewUrlTemplate'.replace('THREAD_ID', msg.thread_id);
+
+                html += `
+                    <a class="dropdown-item preview-item" href="\${viewUrl}">
+                        <div class="preview-item-content flex-grow">
+                            <p class="preview-subject ellipsis font-weight-medium">
+                                \${msg.sender} \${msg.status === 'unread' ? '<span class="badge badge-danger">New</span>' : ''}
+                            </p>
+                            <p class="font-weight-light small-text text-muted">
+                                \${msg.message} - <small>\${msg.time}</small>
+                            </p>
+                        </div>
+                    </a>
+                `;
+            });
+        } else {
+            html = '<p class="text-center text-muted py-2">No messages</p>';
+        }
+
+        $('#recent-messages-list').html(html);
+
+        if (unreadCount > 0) {
+            $('#unread-message-count').text(unreadCount).show();
+        } else {
+            $('#unread-message-count').hide();
+        }
+    });
+}
+
+loadMessagesDropdown();
+setInterval(loadMessagesDropdown, 5000);
+
+$('#messageDropdown').on('show.bs.dropdown', function () {
+    $('#unread-message-count').hide();
+});
+JS;
+
+            $this->registerJs($js);
+            ?>
             <!-- Profile -->
             <?php if (!Yii::$app->user->isGuest): ?>
-            <li class="nav-item nav-profile dropdown">
-                <a class="nav-link dropdown-toggle" id="profileDropdown" href="#" data-toggle="dropdown" aria-expanded="false">
-                    <div class="nav-profile-img">
-                        <img src="<?= $profilePictureUrl ?>" 
-                             alt="profile"
-                             style="width: 40px; height: 40px; object-fit: cover;"
-                             onerror="this.src='<?= Yii::getAlias('@web') ?>/images/avatar.png'">
-                    </div>
-                    <div class="nav-profile-text">
-                        <p class="mb-1 text-dark font-weight-semibold">
-                            <?= Html::encode($fullName) ?>
-                        </p>
-                        <p class="text-muted small mb-0">
-                            <?= Html::encode($userRole) ?>
-                        </p>
-                    </div>
-                </a>
-                <div class="dropdown-menu dropdown-menu-right navbar-dropdown" aria-labelledby="profileDropdown">
-                    <div class="dropdown-header text-center">
-                        <div class="nav-profile-img mx-auto mb-2">
-                            <img src="<?= $profilePictureUrl ?>" 
-                                 alt="profile"
-                                 style="width: 60px; height: 60px; object-fit: cover;"
-                                 class="rounded-circle"
-                                 onerror="this.src='<?= Yii::getAlias('@web') ?>/images/avatar.png'"
-                                 >
+                <li class="nav-item nav-profile dropdown">
+                    <a class="nav-link dropdown-toggle" id="profileDropdown" href="#" data-toggle="dropdown" aria-expanded="false">
+                        <div class="nav-profile-img">
+                            <img src="<?= $profilePictureUrl ?>"
+                                alt="profile"
+                                style="width: 40px; height: 40px; object-fit: cover;"
+                                onerror="this.src='<?= Yii::getAlias('@web') ?>/images/avatar.png'">
                         </div>
-                        <p class="mb-1 text-dark font-weight-semibold">
-                            <?= Html::encode($fullName) ?>
-                        </p>
-                        <?php if (!empty($userEmail)): ?>
-                            <p class="text-gray small mb-0"><?= Html::encode($userEmail) ?></p>
-                        <?php endif; ?>
-                        <?php if (!empty($companyName)): ?>
-                            <p class="text-gray small mb-0"><?= Html::encode($companyName) ?></p>
-                        <?php endif; ?>
+                        <div class="nav-profile-text">
+                            <p class="mb-1 text-dark font-weight-semibold">
+                                <?= Html::encode($fullName) ?>
+                            </p>
+                            <p class="text-muted small mb-0">
+                                <?= Html::encode($userRole) ?>
+                            </p>
+                        </div>
+                    </a>
+                    <div class="dropdown-menu dropdown-menu-right navbar-dropdown" aria-labelledby="profileDropdown">
+                        <div class="dropdown-header text-center">
+                            <div class="nav-profile-img mx-auto mb-2">
+                                <img src="<?= $profilePictureUrl ?>"
+                                    alt="profile"
+                                    style="width: 60px; height: 60px; object-fit: cover;"
+                                    class="rounded-circle"
+                                    onerror="this.src='<?= Yii::getAlias('@web') ?>/images/avatar.png'">
+                            </div>
+                            <p class="mb-1 text-dark font-weight-semibold">
+                                <?= Html::encode($fullName) ?>
+                            </p>
+                            <?php if (!empty($userEmail)): ?>
+                                <p class="text-gray small mb-0"><?= Html::encode($userEmail) ?></p>
+                            <?php endif; ?>
+                            <?php if (!empty($companyName)): ?>
+                                <p class="text-gray small mb-0"><?= Html::encode($companyName) ?></p>
+                            <?php endif; ?>
+                        </div>
+                        <div class="dropdown-divider"></div>
+                        <a class="dropdown-item" href="<?= Url::to(['/profile/index']) ?>">
+                            <i class="mdi mdi-account-edit mr-2"></i> Edit Profile
+                        </a>
+                        <a class="dropdown-item" href="<?= Url::to(['/profile/change-password']) ?>">
+                            <i class="mdi mdi-lock-reset mr-2"></i> Change Password
+                        </a>
+
+                        <div class="dropdown-divider"></div>
+                        <a class="dropdown-item" href="<?= Url::to(['/site/logout']) ?>" data-method="post">
+                            <i class="mdi mdi-logout mr-2"></i> Sign Out
+                        </a>
                     </div>
-                    <div class="dropdown-divider"></div>
-                    <a class="dropdown-item" href="<?= Url::to(['/profile/index']) ?>">
-                        <i class="mdi mdi-account-edit mr-2"></i> Edit Profile
-                    </a>
-                    <a class="dropdown-item" href="<?= Url::to(['/profile/change-password']) ?>">
-                        <i class="mdi mdi-lock-reset mr-2"></i> Change Password
-                    </a>
-                    
-                    <div class="dropdown-divider"></div>
-                    <a class="dropdown-item" href="<?= Url::to(['/site/logout']) ?>" data-method="post">
-                        <i class="mdi mdi-logout mr-2"></i> Sign Out
-                    </a>
-                </div>
-            </li>
+                </li>
             <?php else: ?>
-            <!-- Login/Register buttons for guests -->
-            <li class="nav-item">
-                <a class="nav-link" href="<?= Url::to(['/site/login']) ?>">
-                    <i class="mdi mdi-login mr-1"></i> Login
-                </a>
-            </li>
-            <li class="nav-item">
-                <a class="nav-link" href="<?= Url::to(['/site/register']) ?>">
-                    <i class="mdi mdi-account-plus mr-1"></i> Register
-                </a>
-            </li>
+                <!-- Login/Register buttons for guests -->
+                <li class="nav-item">
+                    <a class="nav-link" href="<?= Url::to(['/site/login']) ?>">
+                        <i class="mdi mdi-login mr-1"></i> Login
+                    </a>
+                </li>
+                <li class="nav-item">
+                    <a class="nav-link" href="<?= Url::to(['/site/register']) ?>">
+                        <i class="mdi mdi-account-plus mr-1"></i> Register
+                    </a>
+                </li>
             <?php endif; ?>
 
         </ul>
@@ -252,7 +305,8 @@ if (!Yii::$app->user->isGuest && $userIdentity !== null) {
 
 <?php
 // JavaScript for notification handling
-$this->registerJs(<<<JS
+$this->registerJs(
+    <<<JS
     // Mark notification as read when clicked
     $(document).on('click', '.dropdown-item[data-notification-id]', function(e) {
         var notificationId = $(this).data('notification-id');
@@ -305,12 +359,14 @@ $this->registerJs(<<<JS
     }
     
     // Poll for new notifications every 30 seconds (only if user is logged in)
-JS
-, \yii\web\View::POS_READY);
+JS,
+    \yii\web\View::POS_READY
+);
 
 // Add conditional polling only for logged-in users
 if (!Yii::$app->user->isGuest) {
-    $this->registerJs(<<<JS
+    $this->registerJs(
+        <<<JS
         setInterval(function() {
             $.get('/notification/get-notifications', function(data) {
                 if (data.success) {
@@ -320,8 +376,9 @@ if (!Yii::$app->user->isGuest) {
                 console.error('Failed to fetch notifications');
             });
         }, 30000); // 30 seconds
-JS
-    , \yii\web\View::POS_READY);
+JS,
+        \yii\web\View::POS_READY
+    );
 }
 
 // Image error fallback JavaScript
@@ -336,7 +393,8 @@ JS
 // , \yii\web\View::POS_READY);
 
 // CSS for notifications
-$this->registerCss(<<<CSS
+$this->registerCss(
+    <<<CSS
     /* Unread notification styling */
     .unread-notification {
         background-color: #f0f8ff !important;

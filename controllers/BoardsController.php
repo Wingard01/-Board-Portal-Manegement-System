@@ -112,6 +112,32 @@ class BoardsController extends ScopedBaseController
         ]);
     }
     
+    public function actionAllBoards()
+{
+    // Only allow superadmin / global user
+    if (!Yii::$app->user->identity->isSuperAdmin()) {
+        Yii::$app->session->setFlash('error', 'You do not have permission to access all boards.');
+        return $this->redirect(['index']);
+    }
+
+    // Global user → sees ALL boards from all companies
+    $query = \app\models\Boards::find();
+
+    $dataProvider = new \yii\data\ActiveDataProvider([
+        'query' => $query,
+        'pagination' => [
+            'pageSize' => 10,
+        ],
+        'sort' => [
+            'defaultOrder' => ['id' => SORT_DESC],
+        ],
+    ]);
+
+    return $this->render('all-boards', [
+        'dataProvider' => $dataProvider,
+    ]);
+}
+
    
    
     public function actionDelete($id)
