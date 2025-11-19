@@ -10,7 +10,7 @@ use app\models\Company;
 /* @var $form yii\widgets\ActiveForm */
 
 $user = Yii::$app->user->identity;
-$isSuperAdmin = $user->isSuperAdmin(); // assuming this method exists
+$isSuperAdmin = $user->isSuperAdmin();
 ?>
 
 <div class="board-form">
