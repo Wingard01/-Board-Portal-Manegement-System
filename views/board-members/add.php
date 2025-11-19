@@ -98,14 +98,24 @@ $this->title = 'Add Board Member';
                 ]); ?>
 
                 <div class="row g-3">
-                    <!-- Board field (read-only) -->
                     <div class="col-md-6">
-                        <label class="form-label">Board</label>
-                        <input type="text" class="form-control"
-                            value="<?= Html::encode($boards[$model->board_id] ?? '') ?>"
-                            disabled>
-                        <?= Html::hiddenInput('BoardMember[board_id]', $model->board_id) ?>
+                        <?php if (Yii::$app->user->identity->isSuperAdmin()): ?>
+                            <!-- Global user: select board from dropdown -->
+                            <label class="form-label">Board</label>
+                            <?= $form->field($model, 'board_id')->dropDownList(
+                                $boards,
+                                ['prompt' => 'Select Board', 'class' => 'form-select']
+                            )->label(false) ?>
+                        <?php else: ?>
+                            <!-- Company user: auto-selected board, read-only -->
+                            <label class="form-label">Board</label>
+                            <input type="text" class="form-control"
+                                value="<?= Html::encode($boards[$model->board_id] ?? '') ?>"
+                                disabled>
+                            <?= Html::hiddenInput('BoardMember[board_id]', $model->board_id) ?>
+                        <?php endif; ?>
                     </div>
+
 
 
                     <!-- User field (editable) -->
