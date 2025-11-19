@@ -1,7 +1,7 @@
 <?php
 use yii\helpers\Html;
 use yii\helpers\ArrayHelper;
-use yii\widgets\ActiveForm;
+use yii\bootstrap5\ActiveForm as Bootstrap5ActiveForm;
 use app\models\Company;
 
 /* @var $this yii\web\View */
@@ -121,7 +121,7 @@ $companyList = ArrayHelper::map(Company::find()->all(), 'id', 'name');
             <hr class="double-line">
 
             <div class="user-form">
-                <?php $form = ActiveForm::begin([
+                <?php $form = Bootstrap5ActiveForm::begin([
                     'enableClientValidation' => true,
                     'enableAjaxValidation' => false,
                 ]); ?>
@@ -232,7 +232,7 @@ $companyList = ArrayHelper::map(Company::find()->all(), 'id', 'name');
                     <?= Html::a('Cancel', ['all-users'], ['class' => 'btn btn-outline-secondary']) ?>
                 </div>
 
-                <?php ActiveForm::end(); ?>
+                <?php Bootstrap5ActiveForm::end(); ?>
             </div>
         </div>
     </div>

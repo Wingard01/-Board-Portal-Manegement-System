@@ -122,18 +122,20 @@ $this->title = 'Add Board Member';
 
 
                 <div class="form-group d-flex mt-3" style="gap: 8px;">
-    <?= Html::submitButton('<i class="fa fa-save"></i> Save', [
-        'class' => 'btn btn-outline-primary',
-        'style' => 'width:140px;'
-    ]) ?>
+                    <?= Html::submitButton('<i class="fa fa-save"></i> Save', [
+                        'class' => 'btn btn-outline-primary',
+                        'style' => 'width:140px;'
+                    ]) ?>
 
-    <?= Html::a('<i class="fa fa-times"></i> Cancel', 
-        ['index', 'board_id' => $model->board_id],  
-            'class' => 'btn btn-outline-secondary',
-            'style' => 'width:140px;'
-        ]
-    ) ?>
-</div>
+                    <?= Html::a(
+                        '<i class="fa fa-times"></i> Cancel',
+                        ['index', 'board_id' => $model->board_id],
+                        [
+                            'class' => 'btn btn-outline-secondary',
+                            'style' => 'width:140px;'
+                        ]
+                    ) ?>
+                </div>
 
 
                 <?php ActiveForm::end(); ?>

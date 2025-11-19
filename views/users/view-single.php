@@ -1,4 +1,5 @@
 <?php
+
 use yii\helpers\Html;
 
 /* @var $this yii\web\View */
@@ -123,21 +124,26 @@ $this->registerCss($css);
     <hr class="double-line">
 
     <div class="mb-4 d-flex gap-2">
-        <?= Html::a('<i class="bi bi-arrow-left-circle-fill me-1"></i> Back to list', 
-            $currentUser->isSuperAdmin() ? ['all-users'] : ['index'], 
-            ['class' => 'btn btn-secondary-custom btn-custom', 'encode' => false]) 
+        <?= Html::a(
+            '<i class="bi bi-arrow-left-circle-fill me-1"></i> Back to list',
+            $currentUser->isSuperAdmin() ? ['all-users'] : ['index'],
+            ['class' => 'btn btn-secondary-custom btn-custom', 'encode' => false]
+        )
         ?>
 
         <?php if (Yii::$app->user->can('user.update')): ?>
-            <?= Html::a('<i class="bi bi-pencil-square me-1"></i> Update', 
-                ['update', 'id' => $model->id], 
-                ['class' => 'btn btn-warning-custom btn-custom', 'encode' => false]) 
+            <?= Html::a(
+                '<i class="bi bi-pencil-square me-1"></i> Update',
+                ['update', 'id' => $model->id],
+                ['class' => 'btn btn-warning-custom btn-custom', 'encode' => false]
+            )
             ?>
         <?php endif; ?>
 
         <?php if (Yii::$app->user->can('user.delete')): ?>
-            <?= Html::a('<i class="bi bi-trash-fill me-1"></i> Delete', 
-                ['delete', 'id' => $model->id], 
+            <?= Html::a(
+                '<i class="bi bi-trash-fill me-1"></i> Delete',
+                ['delete', 'id' => $model->id],
                 [
                     'class' => 'btn btn-danger-custom btn-custom',
                     'encode' => false,
@@ -151,6 +157,15 @@ $this->registerCss($css);
     </div>
 
     <table class="detail-table">
+        <tr>
+            <td class="label">First Name:</td>
+            <td class="value"><?= Html::encode($model->first_name ?: '-') ?></td>
+        </tr>
+        <tr>
+            <td class="label">Last Name:</td>
+            <td class="value"><?= Html::encode($model->last_name ?: '-') ?></td>
+        </tr>
+
         <tr>
             <td class="label">Username:</td>
             <td class="value"><?= Html::encode($model->username) ?></td>
@@ -191,6 +206,16 @@ $this->registerCss($css);
             <td class="label">Next of Kin Phone:</td>
             <td class="value"><?= Html::encode($model->next_of_kin_phone ?: '-') ?></td>
         </tr>
+        <tr>
+            <td class="label">Created By:</td>
+            <td class="value">
+                <?php
+                $creator = \app\models\Users::findOne($model->created_by);
+                echo $creator ? Html::encode($creator->getFullName()) : '-';
+                ?>
+            </td>
+        </tr>
+
         <tr>
             <td class="label">Created At:</td>
             <td class="value"><?= Yii::$app->formatter->asDatetime($model->created_at) ?></td>

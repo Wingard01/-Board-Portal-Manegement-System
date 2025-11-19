@@ -208,7 +208,7 @@ $canManageCompanyData = $companyId; // Both super admin and regular users if the
         <!-- COMPANY MANAGEMENT (Different views for Super Admin vs Regular Users) -->
 
         <!-- Board Management (Company Specific) -->
-        <?php if (!$isSuperAdmin && canAccessAny(['board.view', 'board.create'])): ?>
+        <?php if (!$isSuperAdmin && canAccessAny(['board.view', 'board.create'], $isSuperAdmin)): ?>
             <li class="nav-item">
                 <a class="nav-link <?= $currentRoute == 'boards/index' ? 'active' : '' ?>"
                     href="<?= Url::to(['/boards/index', 'company_id' => $companyId]) ?>">
@@ -221,7 +221,7 @@ $canManageCompanyData = $companyId; // Both super admin and regular users if the
 
 
         <!-- User Management (Company Specific) -->
-        <?php if (canAccessAny(['user.view', 'user.create', 'role.view', 'role.assign', 'permission.manage', 'rbac.manage'], $isSuperAdmin)): ?>
+        <?php if (!$isSuperAdmin && canAccessAny(['user.view', 'user.create', 'role.view', 'role.assign', 'permission.manage', 'rbac.manage'], $isSuperAdmin)): ?>
             <li class="nav-item">
                 <a class="nav-link <?= $userMgmtOpen ? '' : 'collapsed' ?>"
                     data-toggle="collapse"
@@ -232,50 +232,44 @@ $canManageCompanyData = $companyId; // Both super admin and regular users if the
                     <span class="menu-title">User Management</span>
                     <i class="menu-arrow"></i>
                 </a>
+
                 <div class="collapse <?= $userMgmtOpen ?>" id="user-mgmt-collapse">
                     <ul class="nav flex-column sub-menu">
 
-                        <?php if (canAccess('user.create', $isSuperAdmin)): ?>
+                        
+                        <?php if (Yii::$app->user->can('user.view')): ?>
                             <li class="nav-item">
-                                <a class="nav-link <?= $currentRoute == 'users/create' ? 'active' : '' ?>"
-                                    href="<?= Url::to(['/users/create', 'company_id' => $companyId]) ?>">
+                                <a class="nav-link <?= $currentRoute == 'users/index' ? 'active' : '' ?>"
+                                    href="<?= Url::to(['/users/index', 'company_id' => $companyId]) ?>">
                                     Manage Users
                                 </a>
                             </li>
                         <?php endif; ?>
 
-                        <li class="nav-item">
-                            <a class="nav-link <?= $currentRoute == 'users/index' ? 'active' : '' ?>"
-                                href="<?= Url::to(['/users/index', 'company_id' => $companyId]) ?>">
-                                View Users
-                            </a>
-                        </li>
+                        
 
-                        <?php if (canAccess('role.view', $isSuperAdmin)): ?>
+                        <?php if (Yii::$app->user->can('role.view')): ?>
                             <li class="nav-item">
                                 <a class="nav-link <?= $currentRoute == 'roles/index' ? 'active' : '' ?>"
                                     href="<?= Url::to(['/roles/index', 'company_id' => $companyId]) ?>">
                                     Manage Roles
                                 </a>
                             </li>
-
-
                         <?php endif; ?>
-                        <?php if (canAccess('role.view', $isSuperAdmin)): ?>
+
+                        <?php if (Yii::$app->user->can('role.view')): ?>
                             <li class="nav-item">
                                 <a class="nav-link <?= $currentRoute == 'rbac-web/index' ? 'active' : '' ?>"
-                                    href="<?= Url::to(['/roles/index', 'company_id' => $companyId]) ?>">
-                                    Roles $ Permission
+                                    href="<?= Url::to(['/rbac-web/index', 'company_id' => $companyId]) ?>">
+                                    Manage Permissions
                                 </a>
                             </li>
-
-
                         <?php endif; ?>
-
                     </ul>
                 </div>
             </li>
         <?php endif; ?>
+
 
         <!-- For Regular Users: Company-Specific Management -->
         <?php if (!$isSuperAdmin && $canManageCompanyData): ?>
@@ -691,7 +685,7 @@ $canManageCompanyData = $companyId; // Both super admin and regular users if the
 
 
             <!-- User Management -->
-            <!-- < ?php if (canAccessAny(['user.view', 'user.create'], $isSuperAdmin)): ?>
+            <?php if (canAccessAny(['user.view', 'user.create'], $isSuperAdmin)): ?>
                 <li class="nav-item">
                     <a class="nav-link < ?= $userMgmtOpen ? '' : 'collapsed' ?>"
                         data-toggle="collapse"
@@ -713,7 +707,7 @@ $canManageCompanyData = $companyId; // Both super admin and regular users if the
                         </ul>
                     </div>
                 </li>
-            < ?php endif; ?> -->
+            <?php endif; ?>
 
             <!-- System Settings -->
             <?php if (canAccess('settings.view', $isSuperAdmin)): ?>

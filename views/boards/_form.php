@@ -1,7 +1,7 @@
 <?php
 
 use yii\helpers\Html;
-use yii\widgets\ActiveForm;
+use yii\bootstrap5\ActiveForm as Bootstrap5ActiveForm;
 use yii\helpers\ArrayHelper;
 use app\models\Company;
 
@@ -15,7 +15,7 @@ $isSuperAdmin = $user->isSuperAdmin(); // assuming this method exists
 
 <div class="board-form">
 
-    <?php $form = ActiveForm::begin(['options' => ['enctype' => 'multipart/form-data']]); ?>
+    <?php $form = Bootstrap5ActiveForm::begin(['options' => ['enctype' => 'multipart/form-data']]); ?>
 
     <div class="row mb-2">
         <div class="col-md-6">
@@ -56,8 +56,12 @@ $isSuperAdmin = $user->isSuperAdmin(); // assuming this method exists
 
     <div class="form-group d-flex gap-2">
         <?= Html::submitButton('Save Board', ['class' => 'btn btn-outline-primary']) ?>
-        <?= Html::a('Cancel', ['index'], ['class' => 'btn btn-outline-secondary']) ?>
+        <?= Html::a(
+            'Cancel',
+            Yii::$app->request->referrer ?: ['index'],
+            ['class' => 'btn btn-outline-secondary']
+        ) ?>
     </div>
 
-    <?php ActiveForm::end(); ?>
+    <?php Bootstrap5ActiveForm::end(); ?>
 </div>

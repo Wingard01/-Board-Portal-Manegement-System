@@ -1,81 +1,154 @@
 <?php
+
 use yii\helpers\Html;
+use yii\grid\GridView;
 
-/** @var yii\web\View $this */
-/** @var yii\rbac\Role[] $roles */
-/** @var yii\rbac\Permission[] $permissions */
+/* @var $this yii\web\View */
+/* @var $permissions yii\rbac\Permission[] */
 
-$this->title = 'Roles & Permissions';
-$this->params['breadcrumbs'][] = $this->title;
+$this->title = 'Permissions';
+
+/* Same custom CSS as roles */
+$css = <<<CSS
+.permissions-index h4 {
+    font-size: 0.95rem;
+    font-weight: 600;
+    color: rgb(10, 12, 14);
+    margin: 0;
+    padding-top: 5px;
+    display: flex;
+    align-items: center;
+    gap: 6px;
+}
+.permissions-index .fa-key {
+    color: rgb(10, 12, 14);
+    font-size: 0.9rem;
+}
+
+/* Buttons (match roles style) */
+.permissions-index .btn.btn-primary,
+.permissions-index .btn.btn-success {
+    background-color: #1a73e8 !important;
+    border-color: #1a73e8 !important;
+    font-size: 0.9rem !important;
+    font-weight: 600 !important;
+    padding: 6px 14px !important;
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+}
+.permissions-index .btn.btn-primary:hover,
+.permissions-index .btn.btn-success:hover {
+    background-color: #155ab6 !important;
+    border-color: #155ab6 !important;
+}
+
+/* Action icons */
+.permissions-index .action-icon {
+    color: #1a73e8 !important;
+    font-size: 13px !important;
+    margin: 0 4px !important;
+    padding: 0 !important;
+    transition: color 0.2s ease;
+}
+.permissions-index .action-icon:hover {
+    color: #155ab6 !important;
+}
+
+/* Table headers */
+.th-flex {
+    display: flex;
+    align-items: center;
+    gap: 4px;
+}
+
+/* Card wrapper (same as roles) */
+.shadow-card {
+    background: #fff;
+    border-radius: 0.5rem;
+    box-shadow: 0 2px 10px rgba(0,0,0,0.05);
+    padding: 1rem 1.25rem;
+}
+CSS;
+
+$this->registerCss($css);
 ?>
 
-<div class="container-fluid py-5 min-vh-100">
-    <div class="row justify-content-center">
-        <div class="col-lg-10">
-            <div class="card shadow-sm border-0">
-                <div class="card-body p-4">
-                    <h3 class="fw-bold text-primary mb-4"><?= Html::encode($this->title) ?></h3>
+<div class="permissions-index shadow-card">
 
-                    <div class="mb-4 d-flex justify-content-between">
-                        <h5 class="fw-bold text-dark">Roles</h5>
-                    </div>
+    <div class="row mb-2">
+        <div class="col">
+            <h4><i class="fa fa-key"></i> <?= Html::encode($this->title) ?></h4>
+        </div>
 
-                    <table class="table table-bordered table-striped mb-5">
-                        <thead class="table-light">
-                            <tr>
-                                <th>Name</th>
-                                <th>Description</th>
-                                <th>Permissions</th>
-                            </tr>
-                        </thead>
-                        <tbody>
-                            <?php foreach ($roles as $role): ?>
-                                <tr>
-                                    <td><?= Html::encode($role->name) ?></td>
-                                    <td><?= Html::encode($role->description) ?></td>
-                                    <td>
-                                        <?= Html::a('Assign Permissions', ['assign-permissions', 'role' => $role->name], ['class' => 'btn btn-sm btn-primary']) ?>
-                                    </td>
-                                </tr>
-                            <?php endforeach; ?>
-                        </tbody>
-                    </table>
-
-                    <div class="mb-3 d-flex justify-content-between align-items-center">
-                        <h5 class="fw-bold text-dark">Permissions</h5>
-                        <?= Html::a('<i class="bi bi-plus-circle me-1"></i> Add Permission', ['create-permission'], ['class' => 'btn btn-success', 'encode' => false]) ?>
-                    </div>
-
-                    <table class="table table-bordered table-striped">
-                        <thead class="table-light">
-                            <tr>
-                                <th>Name</th>
-                                <th>Description</th>
-                                <th>Actions</th>
-                            </tr>
-                        </thead>
-                        <tbody>
-                            <?php foreach ($permissions as $perm): ?>
-                                <tr>
-                                    <td><?= Html::encode($perm->name) ?></td>
-                                    <td><?= Html::encode($perm->description) ?></td>
-                                    <td>
-                                        <?= Html::a('<i class="bi bi-pencil-square"></i>', ['update-permission', 'name' => $perm->name], ['title' => 'Edit', 'class' => 'btn btn-sm btn-outline-primary']) ?>
-                                        <?= Html::a('<i class="bi bi-trash"></i>', ['delete-permission', 'name' => $perm->name], [
-                                            'title' => 'Delete',
-                                            'class' => 'btn btn-sm btn-outline-danger',
-                                            'data' => [
-                                                'confirm' => 'Are you sure you want to delete this permission?',
-                                                'method' => 'post',
-                                            ]
-                                        ]) ?>
-                                    </td>
-                                </tr>
-                            <?php endforeach; ?>
-                        </tbody>
-                    </table>
-                </div>
+        <div class="col">
+            <div class="float-right">
+                <?php if (Yii::$app->user->can('permission.manage')): ?>
+                    <?= Html::a('<i class="fa fa-plus"></i> Add Permission', ['create-permission'], [
+                        'class' => 'btn btn-primary',
+                        'encode' => false
+                    ]) ?>
+                <?php endif; ?>
             </div>
         </div>
+    </div>
+
+    <div class="table table-responsive mt-2">
+        <?= GridView::widget([
+            'dataProvider' => new \yii\data\ArrayDataProvider([
+                'allModels' => $permissions,
+                'pagination' => ['pageSize' => 20],
+            ]),
+            'layout' => "{items}\n{pager}",
+            'tableOptions' => ['class' => 'table table-striped'],
+
+            'columns' => [
+                ['class' => 'yii\grid\SerialColumn'],
+
+                [
+                    'attribute' => 'name',
+                    'header' => '<div class="th-flex"><i class="fa fa-key"></i> Permission</div>',
+                    'format' => 'text',
+                ],
+
+                [
+                    'attribute' => 'description',
+                    'format' => 'ntext',
+                    'header' => '<div class="th-flex"><i class="fa fa-align-left"></i> Description</div>',
+                    'value' => fn($m) => $m->description ?: '-',
+                ],
+
+                [
+                    'class' => 'yii\grid\ActionColumn',
+                    'template' => '{update} {delete}',
+                    'header' => '<div class="th-flex"><i class="fas fa-cog"></i> Actions</div>',
+                    'headerOptions' => ['style' => 'text-align:left;'],
+                    'buttons' => [
+                        'update' => fn($url, $model) => Yii::$app->user->can('permission.manage')
+                            ? Html::a(
+                                '<i class="fas fa-edit action-icon"></i>',
+                                ['update-permission', 'name' => $model->name],
+                                ['title' => 'Edit Permission', 'encode' => false]
+                            )
+                            : '',
+
+                        'delete' => fn($url, $model) => Yii::$app->user->can('permission.manage')
+                            ? Html::a(
+                                '<i class="fas fa-trash action-icon"></i>',
+                                ['delete-permission', 'name' => $model->name],
+                                [
+                                    'title' => 'Delete Permission',
+                                    'data' => [
+                                        'confirm' => 'Are you sure you want to delete this permission?',
+                                        'method' => 'post',
+                                    ],
+                                    'encode' => false
+                                ]
+                            )
+                            : '',
+                    ],
+                ],
+            ],
+        ]); ?>
     </div>
 </div>

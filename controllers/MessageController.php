@@ -232,21 +232,21 @@ class MessageController extends Controller
         return $this->redirect(['index']);
     }
 
-    public function actionGetUnreadCount()
-    {
-        Yii::$app->response->format = \yii\web\Response::FORMAT_JSON;
+    // public function actionGetUnreadCount()
+    // {
+    //     Yii::$app->response->format = \yii\web\Response::FORMAT_JSON;
         
-        try {
-            $count = Message::find()
-                ->where(['receiver_id' => Yii::$app->user->id, 'status' => Message::STATUS_UNREAD])
-                ->count();
+    //     try {
+    //         $count = Message::find()
+    //             ->where(['receiver_id' => Yii::$app->user->id, 'status' => Message::STATUS_UNREAD])
+    //             ->count();
 
-            return ['count' => $count];
-        } catch (Exception $e) {
-            Yii::error('Error getting unread count: ' . $e->getMessage());
-            return ['count' => 0];
-        }
-    }
+    //         return ['count' => $count];
+    //     } catch (Exception $e) {
+    //         Yii::error('Error getting unread count: ' . $e->getMessage());
+    //         return ['count' => 0];
+    //     }
+    // }
 
     public function actionGetRecentMessages()
     {
@@ -401,4 +401,20 @@ class MessageController extends Controller
             return [];
         }
     }
+    public function actionGetUnreadCount()
+{
+    Yii::$app->response->format = \yii\web\Response::FORMAT_JSON;
+    
+    try {
+        $count = Message::find()
+            ->where(['receiver_id' => Yii::$app->user->id, 'status' => Message::STATUS_UNREAD])
+            ->count();
+
+        return ['count' => $count];
+    } catch (\Exception $e) {
+        Yii::error('Error getting unread count: ' . $e->getMessage());
+        return ['count' => 0];
+    }
+}
+
 }

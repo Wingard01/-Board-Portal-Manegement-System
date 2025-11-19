@@ -5,6 +5,7 @@ use Yii;
 use yii\web\Controller;
 use yii\web\NotFoundHttpException;
 use yii\filters\VerbFilter;
+use app\models\AuthItem;
 
 class RbacWebController extends Controller
 {
@@ -17,7 +18,7 @@ class RbacWebController extends Controller
             'rules' => [
                 [
                     'allow' => true,
-                    'roles' => ['superadmin','Admin'], // only superadmin can access RBAC
+                    'roles' => ['superadmin','admin'], // only superadmin can access RBAC
                 ],
             ],
             'denyCallback' => function () {
@@ -106,7 +107,7 @@ class RbacWebController extends Controller
              }
      
              Yii::$app->session->setFlash('success', 'Permissions updated successfully!');
-             return $this->redirect(['index']);
+             return $this->redirect(['roles/index']);
          }
      
          return $this->render('assign-permissions', [
@@ -120,27 +121,36 @@ class RbacWebController extends Controller
     /**
      * Create a new permission
      */
+    
+
     public function actionCreatePermission()
     {
-        if (Yii::$app->request->isPost) {
-            $name = Yii::$app->request->post('name');
-            $description = Yii::$app->request->post('description');
+        $model = new AuthItem();
+        $model->type = 2; // set type to permission
+    
+        if ($model->load(Yii::$app->request->post()) && $model->validate()) {
+    
             $auth = Yii::$app->authManager;
-
-            if ($auth->getPermission($name)) {
+            if ($auth->getPermission($model->name)) {
                 Yii::$app->session->setFlash('error', 'Permission already exists.');
             } else {
-                $perm = $auth->createPermission($name);
-                $perm->description = $description;
+                // Use authManager to keep RBAC cache consistent
+                $perm = $auth->createPermission($model->name);
+                $perm->description = $model->description;
                 $auth->add($perm);
+    
                 Yii::$app->session->setFlash('success', 'Permission created successfully!');
             }
-
+    
             return $this->redirect(['index']);
         }
-
-        return $this->render('create-permission');
+    
+        return $this->render('create-permission', [
+            'model' => $model,
+        ]);
     }
+    
+    
 
     /**
      * Update an existing permission
@@ -149,27 +159,33 @@ class RbacWebController extends Controller
     {
         $auth = Yii::$app->authManager;
         $perm = $auth->getPermission($name);
-
+    
         if (!$perm) {
             throw new NotFoundHttpException("Permission not found: $name");
         }
-
-        if (Yii::$app->request->isPost) {
-            $newName = Yii::$app->request->post('name');
-            $description = Yii::$app->request->post('description');
-
+    
+        // Wrap the RBAC permission in a dummy AR-like model so ActiveForm works
+        $model = new \app\models\AuthItem();
+        $model->name = $perm->name;
+        $model->description = $perm->description;
+    
+        if (Yii::$app->request->isPost && $model->load(Yii::$app->request->post())) {
+            $newName = $model->name;
+            $description = $model->description;
+    
             $perm->name = $newName;
             $perm->description = $description;
             $auth->update($name, $perm);
-
+    
             Yii::$app->session->setFlash('success', 'Permission updated successfully!');
             return $this->redirect(['index']);
         }
-
+    
         return $this->render('update-permission', [
-            'permission' => $perm,
+            'model' => $model,  // <-- now view has $model
         ]);
     }
+    
 
     /**
      * Delete a permission
