@@ -65,41 +65,6 @@ class SiteController extends Controller
         ];
     }
 
-    /* ---------------------------
-     * 3. Login Page (Index)
-     * --------------------------- */
-    // public function actionIndex()
-    // {
-    //     $this->layout = 'mainlog';
-    //     $model = new LoginForm();
-
-    //     // Already logged in → redirect appropriately
-    //     if (!Yii::$app->user->isGuest) {
-    //         $user = Yii::$app->user->identity;
-    //         return Yii::$app->user->can('superadmin')
-    //             ? $this->redirect(['site/dashboard'])
-    //             : $this->redirect(['company/dashboard', 'id' => $user->company_id]);
-    //     }
-
-    //     // Handle form submission
-    //     if ($model->load(Yii::$app->request->post()) && $model->login()) {
-    //         $user = Yii::$app->user->identity;
-
-    //         // Store company in session
-    //         if ($user->company_id) {
-    //             Yii::$app->session->set('company_id', $user->company_id);
-    //         }
-
-    //         // Redirect based on role
-    //         return Yii::$app->user->can('superadmin')
-    //             ? $this->redirect(['site/dashboard'])
-    //             : $this->redirect(['company/dashboard', 'id' => $user->company_id]);
-    //     }
-
-    //     $model->password = ''; // security
-    //     return $this->render('index', ['model' => $model]);
-    // }
-
 
     public function actionIndex()
     {
@@ -303,6 +268,7 @@ public function actionSelectCompany()
     public function actionRequestPasswordReset()
 {
     $model = new PasswordResetRequestForm();
+    $this->layout = 'mainlog';
 
     if ($model->load(Yii::$app->request->post()) && $model->validate()) {
         if ($model->sendEmail()) {
@@ -322,6 +288,7 @@ public function actionResetPassword($token)
     try {
         // Pass the token directly to the form constructor
         $model = new \app\models\ResetPasswordForm($token);
+        $this->layout = 'mainlog';
     } catch (\InvalidArgumentException $e) {
         throw new \yii\web\BadRequestHttpException($e->getMessage());
     }
