@@ -1,4 +1,5 @@
 <?php
+
 namespace app\components;
 
 use Yii;
@@ -12,252 +13,673 @@ use app\models\{
 class NotificationService
 {
     /**
-     * Central: Create notification
+     * Helper method to create and save notification with error handling
+     * 
+     * @param array $data
+     * @return bool
      */
-    private static function createNotification($params)
+    private static function createNotification($data)
     {
-        $notification = new Notification();
-        $notification->user_id = $params['user_id'];
-        $notification->company_id = $params['company_id'] ?? null;
-        $notification->board_id = $params['board_id'] ?? null;
-        $notification->committee_id = $params['committee_id'] ?? null;
-        $notification->notification_type = $params['notification_type'];
-        $notification->title = $params['title'];
-        $notification->message = $params['message'];
-        $notification->action_url = $params['action_url'] ?? null;
-        $notification->is_read = false;
-        $notification->email_sent = false;
-        
-        if ($notification->save()) {
-            Yii::info("Notification created for user {$params['user_id']}", __METHOD__);
+        try {
+            $notification = new Notification();
+            $notification->user_id = $data['user_id'];
+            $notification->type = $data['type'];
+            $notification->title = $data['title'];
+            $notification->message = $data['message'];
+            $notification->link = $data['link'] ?? null;
+            $notification->related_id = $data['related_id'] ?? null;
+            $notification->company_id = $data['company_id'] ?? null;
+            $notification->created_by = $data['created_by'] ?? null;
+            $notification->is_read = false;
+
+            if (!$notification->save()) {
+                Yii::error("Failed to save notification: " . json_encode($notification->errors), __METHOD__);
+                return false;
+            }
             return true;
-        } else {
-            Yii::error("Failed to create notification: " . json_encode($notification->errors), __METHOD__);
+        } catch (\Exception $e) {
+            Yii::error("Exception in createNotification: " . $e->getMessage(), __METHOD__);
             return false;
         }
     }
 
     /**
-     * Get board or committee members
+     * Helper: Check if user is active (handles both integer and string status)
+     * 
+     * @param Users|null $user
+     * @return bool
      */
-    private static function getBoardOrCommitteeMembers($meeting)
+    private static function isUserActive($user)
     {
-        if (!empty($meeting->committee_id)) {
-            $members = Users::find()
-                ->innerJoin('committee_members', 'committee_members.user_id = users.id')
-                ->where([
-                    'committee_members.committee_id' => $meeting->committee_id,
-                    'committee_members.status' => 'active',
-                    'users.status' => 10,
-                ])
-                ->all();
-
-            if (!empty($members)) return $members;
-        }
-
-        if (!empty($meeting->board_id)) {
-            $members = Users::find()
-                ->innerJoin('board_members', 'board_members.user_id = users.id')
-                ->where([
-                    'board_members.board_id' => $meeting->board_id,
-                    'board_members.status' => 'active',
-                    'users.status' => 10,
-                ])
-                ->all();
-
-            if (!empty($members)) return $members;
-        }
-
-        return Users::find()
-            ->where(['company_id' => $meeting->company_id, 'status' => 10])
-            ->all();
+        if (!$user) return false;
+        
+        $status = $user->status;
+        return $status === 10 || 
+               $status === '10' || 
+               $status === 'active' || 
+               $status === 'Active';
     }
 
     /**
-     * Meeting notifications
+     * ✅ Meeting Created
+     * 
+     * @param Meetings $meeting
+     * @param int|null $uploaderId
+     * @return void
      */
-    public static function notifyMeetingCreated($meeting, $creatorId = null)
+    public static function notifyMeetingCreated($meeting, $uploaderId = null)
     {
-        $creator = $creatorId ? Users::findOne($creatorId) : null;
-        $creatorName = $creator
-            ? ($creator->username ?? $creator->first_name . ' ' . $creator->last_name)
-            : 'A user';
+        try {
+            Yii::info("=== notifyMeetingCreated STARTED ===", __METHOD__);
+            Yii::info("Meeting ID: {$meeting->id}, Company ID: {$meeting->company_id}, Uploader: {$uploaderId}", __METHOD__);
+            
+            $uploader = $uploaderId ? Users::findOne($uploaderId) : null;
+            $uploaderName = $uploader ? $uploader->username : 'A user';
 
-        $recipients = self::getBoardOrCommitteeMembers($meeting);
+            // Get all active users in the company
+            $companyUsers = Users::find()
+                ->where(['company_id' => $meeting->company_id])
+                ->andWhere(['OR',
+                    ['status' => 10],
+                    ['status' => 'active'],
+                    ['status' => '10']
+                ])
+                ->all();
 
-        foreach ($recipients as $user) {
-            $isCreator = ($user->id == $creatorId);
+            if (empty($companyUsers)) {
+                Yii::warning("No company users found for meeting #{$meeting->id}", __METHOD__);
+                return;
+            }
 
-            $title = $isCreator ? 'Meeting Created Successfully' : 'New Meeting Scheduled';
-            $message = $isCreator
-                ? 'Your meeting "' . $meeting->title . '" has been scheduled for ' .
-                    Yii::$app->formatter->asDatetime($meeting->meeting_date) .
-                    '. All board members have been notified.'
-                : 'A new meeting "' . $meeting->title . '" has been scheduled for ' .
-                    Yii::$app->formatter->asDatetime($meeting->meeting_date) .
-                    ' by ' . $creatorName . '.';
+            Yii::info("Found " . count($companyUsers) . " company users to notify", __METHOD__);
 
-            self::createNotification([
-                'user_id' => $user->id,
-                'company_id' => $meeting->company_id,
-                'board_id' => $meeting->board_id,
-                'committee_id' => $meeting->committee_id,
-                'notification_type' => Notification::TYPE_MEETING_SCHEDULED,
-                'title' => $title,
-                'message' => $message,
-                'action_url' => '/meetings/view?id=' . $meeting->id,
-            ]);
+            $successCount = 0;
+            foreach ($companyUsers as $user) {
+                $isCreator = ($user->id == $uploaderId);
+                
+                $notificationData = [
+                    'user_id' => $user->id,
+                    'type' => Notification::TYPE_MEETING,
+                    'link' => '/meetings/view?id=' . $meeting->id,
+                    'related_id' => $meeting->id,
+                    'company_id' => $meeting->company_id,
+                    'created_by' => $uploaderId,
+                ];
+
+                if ($isCreator) {
+                    $notificationData['title'] = '✓ Meeting Created Successfully';
+                    $notificationData['message'] = sprintf(
+                        'Your meeting "%s" has been scheduled for %s. All board members have been notified.',
+                        $meeting->title,
+                        Yii::$app->formatter->asDatetime($meeting->start_time)
+                    );
+                } else {
+                    $notificationData['title'] = 'New Meeting Scheduled';
+                    $notificationData['message'] = sprintf(
+                        'A new meeting "%s" has been scheduled for %s by %s.',
+                        $meeting->title,
+                        Yii::$app->formatter->asDatetime($meeting->start_time),
+                        $uploaderName
+                    );
+                }
+
+                if (self::createNotification($notificationData)) {
+                    $successCount++;
+                }
+            }
+
+            Yii::info("Successfully created {$successCount} notifications for meeting #{$meeting->id}", __METHOD__);
+        } catch (\Exception $e) {
+            Yii::error("Error in notifyMeetingCreated: " . $e->getMessage(), __METHOD__);
+            Yii::error("Stack trace: " . $e->getTraceAsString(), __METHOD__);
         }
     }
 
-    public static function notifyMeetingUpdated($meeting, $updaterId)
+    /**
+     * 🔔 Meeting Updated
+     * 
+     * @param Meetings $meeting
+     * @param int $updatedBy
+     * @return void
+     */
+    public static function notifyMeetingUpdated(Meetings $meeting, $updatedBy)
     {
-        $updater = Users::findOne($updaterId);
-        $updaterName = $updater
-            ? ($updater->username ?? $updater->first_name . ' ' . $updater->last_name)
-            : 'Someone';
+        try {
+            $updater = Users::findOne($updatedBy);
+            $updaterName = $updater ? $updater->username : 'Someone';
+            $participants = $meeting->participants ?? [];
 
-        $recipients = self::getBoardOrCommitteeMembers($meeting);
+            if (empty($participants)) {
+                Yii::warning("No participants found for meeting #{$meeting->id}", __METHOD__);
+                return;
+            }
 
-        foreach ($recipients as $user) {
-            if ($user->id == $updaterId) continue;
+            $successCount = 0;
+            foreach ($participants as $participant) {
+                // Skip the person who made the update
+                if ($participant->user_id == $updatedBy) {
+                    continue;
+                }
 
-            self::createNotification([
-                'user_id' => $user->id,
-                'company_id' => $meeting->company_id,
-                'board_id' => $meeting->board_id,
-                'committee_id' => $meeting->committee_id,
-                'notification_type' => Notification::TYPE_MEETING_UPDATED,
-                'title' => 'Meeting Updated',
-                'message' => $updaterName . ' has updated the meeting "' . $meeting->title . '".',
-                'action_url' => '/meetings/view?id=' . $meeting->id,
-            ]);
+                // Check if user is active
+                $user = Users::findOne($participant->user_id);
+                if (!$user || !self::isUserActive($user)) {
+                    continue;
+                }
+
+                if (self::createNotification([
+                    'user_id' => $participant->user_id,
+                    'type' => Notification::TYPE_MEETING,
+                    'title' => 'Meeting Updated',
+                    'message' => sprintf(
+                        '%s has updated the meeting "%s".',
+                        $updaterName,
+                        $meeting->title
+                    ),
+                    'link' => '/meetings/view?id=' . $meeting->id,
+                    'related_id' => $meeting->id,
+                    'company_id' => $meeting->company_id,
+                    'created_by' => $updatedBy,
+                ])) {
+                    $successCount++;
+                }
+            }
+
+            Yii::info("Sent {$successCount} update notifications for meeting #{$meeting->id}", __METHOD__);
+        } catch (\Exception $e) {
+            Yii::error("Error in notifyMeetingUpdated: " . $e->getMessage(), __METHOD__);
         }
     }
 
+    /**
+     * ❌ Meeting Cancelled
+     * 
+     * @param Meetings $meeting
+     * @param int $cancelledBy
+     * @return void
+     */
     public static function notifyMeetingCancelled($meeting, $cancelledBy)
     {
-        $canceller = Users::findOne($cancelledBy);
-        $cancellerName = $canceller
-            ? ($canceller->username ?? $canceller->first_name . ' ' . $canceller->last_name)
-            : 'Someone';
+        try {
+            $canceller = Users::findOne($cancelledBy);
+            $cancellerName = $canceller ? $canceller->username : 'Someone';
+            $participants = $meeting->participants ?? [];
 
-        $recipients = self::getBoardOrCommitteeMembers($meeting);
+            $successCount = 0;
+            if (empty($participants)) {
+                // If no participants, notify all active company users
+                $companyUsers = Users::find()
+                    ->where(['company_id' => $meeting->company_id])
+                    ->andWhere(['OR',
+                        ['status' => 10],
+                        ['status' => 'active'],
+                        ['status' => '10']
+                    ])
+                    ->all();
 
-        foreach ($recipients as $user) {
-            self::createNotification([
-                'user_id' => $user->id,
-                'company_id' => $meeting->company_id,
-                'board_id' => $meeting->board_id,
-                'committee_id' => $meeting->committee_id,
-                'notification_type' => Notification::TYPE_MEETING_CANCELLED,
-                'title' => 'Meeting Cancelled',
-                'message' => 'The meeting "' . $meeting->title . '" has been cancelled by ' . $cancellerName . '.',
-                'action_url' => '/meetings/index',
-            ]);
+                foreach ($companyUsers as $user) {
+                    if ($user->id == $cancelledBy) continue;
+
+                    if (self::createNotification([
+                        'user_id' => $user->id,
+                        'type' => Notification::TYPE_MEETING,
+                        'title' => 'Meeting Cancelled',
+                        'message' => sprintf(
+                            '%s has cancelled the meeting "%s" scheduled for %s.',
+                            $cancellerName,
+                            $meeting->title,
+                            Yii::$app->formatter->asDatetime($meeting->start_time)
+                        ),
+                        'link' => null,
+                        'related_id' => $meeting->id,
+                        'company_id' => $meeting->company_id,
+                        'created_by' => $cancelledBy,
+                    ])) {
+                        $successCount++;
+                    }
+                }
+            } else {
+                foreach ($participants as $participant) {
+                    if ($participant->user_id == $cancelledBy) continue;
+
+                    $user = Users::findOne($participant->user_id);
+                    if (!$user || !self::isUserActive($user)) {
+                        continue;
+                    }
+
+                    if (self::createNotification([
+                        'user_id' => $participant->user_id,
+                        'type' => Notification::TYPE_MEETING,
+                        'title' => 'Meeting Cancelled',
+                        'message' => sprintf(
+                            '%s has cancelled the meeting "%s" scheduled for %s.',
+                            $cancellerName,
+                            $meeting->title,
+                            Yii::$app->formatter->asDatetime($meeting->start_time)
+                        ),
+                        'link' => null,
+                        'related_id' => $meeting->id,
+                        'company_id' => $meeting->company_id,
+                        'created_by' => $cancelledBy,
+                    ])) {
+                        $successCount++;
+                    }
+                }
+            }
+
+            Yii::info("Sent {$successCount} cancellation notifications for meeting #{$meeting->id}", __METHOD__);
+        } catch (\Exception $e) {
+            Yii::error("Error in notifyMeetingCancelled: " . $e->getMessage(), __METHOD__);
         }
     }
 
     /**
-     * Document notifications
+     * 📧 Meeting Invitations Sent
+     * 
+     * @param Meetings $meeting
+     * @param int $sentBy
+     * @return void
      */
-    public static function notifyDocumentCreated($document, $userId)
+    public static function notifyMeetingInvitationsSent($meeting, $sentBy)
     {
-        $notification = new Notification();
-        $notification->user_id = $userId;
-        $notification->message = "A new document '{$document->document_type}' has been uploaded.";
-        $notification->document_id = $document->id;
-        $notification->company_id = $document->company_id;
-        $notification->save(false);
-    }
+        try {
+            $participants = $meeting->participants ?? [];
 
-    public static function notifyDocumentUpdated($document, $userId)
-    {
-        $notification = new Notification();
-        $notification->user_id = $userId;
-        $notification->message = "The document '{$document->document_type}' has been updated.";
-        $notification->document_id = $document->id;
-        $notification->company_id = $document->company_id;
-        $notification->save(false);
+            if (empty($participants)) {
+                Yii::warning("No participants to notify for meeting #{$meeting->id}", __METHOD__);
+                return;
+            }
+
+            $successCount = 0;
+            foreach ($participants as $participant) {
+                $user = Users::findOne($participant->user_id);
+                if (!$user || !self::isUserActive($user)) {
+                    continue;
+                }
+
+                if (self::createNotification([
+                    'user_id' => $participant->user_id,
+                    'type' => Notification::TYPE_MEETING,
+                    'title' => 'Meeting Invitation Sent',
+                    'message' => sprintf(
+                        'You have been invited to the meeting "%s" scheduled for %s.',
+                        $meeting->title,
+                        Yii::$app->formatter->asDatetime($meeting->start_time)
+                    ),
+                    'link' => '/meetings/view?id=' . $meeting->id,
+                    'related_id' => $meeting->id,
+                    'company_id' => $meeting->company_id,
+                    'created_by' => $sentBy,
+                ])) {
+                    $successCount++;
+                }
+            }
+
+            Yii::info("Sent {$successCount} invitation notifications for meeting #{$meeting->id}", __METHOD__);
+        } catch (\Exception $e) {
+            Yii::error("Error in notifyMeetingInvitationsSent: " . $e->getMessage(), __METHOD__);
+        }
     }
 
     /**
-     * Papers notifications
+     * 📄 Document Created (alias for uploaded)
+     * 
+     * @param object $document
+     * @param int|null $uploaderId
+     * @param Meetings|null $meeting
+     * @return void
+     */
+    public static function notifyDocumentCreated($document, $uploaderId = null, $meeting = null)
+    {
+        // Just call the upload method with reordered params
+        self::notifyDocumentUploaded($document, $meeting, $uploaderId);
+    }
+
+    /**
+     * 📄 Document Uploaded
+     * 
+     * @param object $document
+     * @param Meetings|null $meeting
+     * @param int|null $uploaderId
+     * @return void
+     */
+    public static function notifyDocumentUploaded($document, $meeting = null, $uploaderId = null)
+    {
+        try {
+            $uploader = $uploaderId ? Users::findOne($uploaderId) : null;
+            $uploaderName = $uploader ? $uploader->username : 'A user';
+
+            $companyUsers = Users::find()
+                ->where(['company_id' => $document->company_id])
+                ->andWhere(['OR',
+                    ['status' => 10],
+                    ['status' => 'active'],
+                    ['status' => '10']
+                ])
+                ->all();
+
+            $successCount = 0;
+            foreach ($companyUsers as $user) {
+                $isUploader = ($user->id == $uploaderId);
+                
+                $message = $uploaderName . ' uploaded "' . $document->file_name . '"';
+                if ($meeting) {
+                    $message .= ' for the meeting "' . $meeting->title . '"';
+                }
+
+                if ($isUploader) {
+                    $title = '✓ Document Uploaded Successfully';
+                    $message = 'Your document "' . $document->file_name . '" has been uploaded';
+                    if ($meeting) {
+                        $message .= ' for the meeting "' . $meeting->title . '"';
+                    }
+                    $message .= '.';
+                } else {
+                    $title = 'New Document Available';
+                }
+
+                if (self::createNotification([
+                    'user_id' => $user->id,
+                    'type' => Notification::TYPE_DOCUMENT,
+                    'title' => $title,
+                    'message' => $message,
+                    'link' => '/documents/view?id=' . $document->id,
+                    'related_id' => $document->id,
+                    'company_id' => $document->company_id,
+                    'created_by' => $uploaderId,
+                ])) {
+                    $successCount++;
+                }
+            }
+
+            Yii::info("Sent {$successCount} document upload notifications", __METHOD__);
+        } catch (\Exception $e) {
+            Yii::error("Error in notifyDocumentUploaded: " . $e->getMessage(), __METHOD__);
+        }
+    }
+
+    /**
+     * 📑 Document Updated
+     * 
+     * @param object $document
+     * @param Meetings|null $meeting
+     * @param int|null $updaterId
+     * @return void
+     */
+    public static function notifyDocumentUpdated($document, $meeting = null, $updaterId = null)
+    {
+        try {
+            $updater = $updaterId ? Users::findOne($updaterId) : null;
+            $updaterName = $updater ? $updater->username : 'A user';
+
+            $companyUsers = Users::find()
+                ->where(['company_id' => $document->company_id])
+                ->andWhere(['OR',
+                    ['status' => 10],
+                    ['status' => 'active'],
+                    ['status' => '10']
+                ])
+                ->all();
+
+            $successCount = 0;
+            foreach ($companyUsers as $user) {
+                $isUpdater = ($user->id == $updaterId);
+                
+                $message = $updaterName . ' updated "' . $document->file_name . '"';
+                
+                if ($isUpdater) {
+                    $title = '✓ Document Updated Successfully';
+                    $message = 'Your changes to "' . $document->file_name . '" have been saved.';
+                } else {
+                    $title = 'Document Updated';
+                }
+
+                if ($meeting) {
+                    $message .= ' for the meeting "' . $meeting->title . '"';
+                }
+
+                if (self::createNotification([
+                    'user_id' => $user->id,
+                    'type' => Notification::TYPE_DOCUMENT,
+                    'title' => $title,
+                    'message' => $message,
+                    'link' => '/documents/view?id=' . $document->id,
+                    'related_id' => $document->id,
+                    'company_id' => $document->company_id,
+                    'created_by' => $updaterId,
+                ])) {
+                    $successCount++;
+                }
+            }
+
+            Yii::info("Sent {$successCount} document update notifications", __METHOD__);
+        } catch (\Exception $e) {
+            Yii::error("Error in notifyDocumentUpdated: " . $e->getMessage(), __METHOD__);
+        }
+    }
+
+    /**
+     * 📑 Board Papers Uploaded
+     * 
+     * @param Meetings $meeting
+     * @param int|null $uploaderId
+     * @return void
+     */
+    public static function notifyPapersUploaded($meeting, $uploaderId = null)
+    {
+        try {
+            $uploader = $uploaderId ? Users::findOne($uploaderId) : null;
+            $uploaderName = $uploader ? $uploader->username : 'A user';
+
+            $companyUsers = Users::find()
+                ->where(['company_id' => $meeting->company_id])
+                ->andWhere(['OR',
+                    ['status' => 10],
+                    ['status' => 'active'],
+                    ['status' => '10']
+                ])
+                ->all();
+
+            $successCount = 0;
+            foreach ($companyUsers as $user) {
+                $isUploader = ($user->id == $uploaderId);
+                
+                if ($isUploader) {
+                    $title = '✓ Board Papers Uploaded Successfully';
+                    $message = 'Your board papers for meeting "' . $meeting->title . '" have been uploaded.';
+                } else {
+                    $title = 'New Board Papers Available';
+                    $message = $uploaderName . ' uploaded board papers for meeting "' . $meeting->title . '".';
+                }
+
+                if (self::createNotification([
+                    'user_id' => $user->id,
+                    'type' => Notification::TYPE_DOCUMENT,
+                    'title' => $title,
+                    'message' => $message,
+                    'link' => '/meetings/view?id=' . $meeting->id,
+                    'related_id' => $meeting->id,
+                    'company_id' => $meeting->company_id,
+                    'created_by' => $uploaderId,
+                ])) {
+                    $successCount++;
+                }
+            }
+
+            Yii::info("Sent {$successCount} board papers upload notifications", __METHOD__);
+        } catch (\Exception $e) {
+            Yii::error("Error in notifyPapersUploaded: " . $e->getMessage(), __METHOD__);
+        }
+    }
+
+    /**
+     * 📑 Board Papers Updated
+     * 
+     * @param Meetings $meeting
+     * @param int|null $updaterId
+     * @return void
      */
     public static function notifyPapersUpdated($meeting, $updaterId = null)
     {
-        $updater = $updaterId ? Users::findOne($updaterId) : null;
-        $updaterName = $updater
-            ? ($updater->username ?? $updater->first_name . ' ' . $updater->last_name)
-            : 'A user';
+        try {
+            $updater = $updaterId ? Users::findOne($updaterId) : null;
+            $updaterName = $updater ? $updater->username : 'A user';
 
-        $recipients = self::getBoardOrCommitteeMembers($meeting);
+            $companyUsers = Users::find()
+                ->where(['company_id' => $meeting->company_id])
+                ->andWhere(['OR',
+                    ['status' => 10],
+                    ['status' => 'active'],
+                    ['status' => '10']
+                ])
+                ->all();
 
-        foreach ($recipients as $user) {
-            $isUpdater = ($user->id == $updaterId);
+            $successCount = 0;
+            foreach ($companyUsers as $user) {
+                $isUpdater = ($user->id == $updaterId);
+                
+                if ($isUpdater) {
+                    $title = '✓ Board Papers Updated Successfully';
+                    $message = 'Your changes to board papers for meeting "' . $meeting->title . '" have been saved.';
+                } else {
+                    $title = 'Board Papers Updated';
+                    $message = $updaterName . ' updated board papers for meeting "' . $meeting->title . '".';
+                }
 
-            $title = $isUpdater ? 'Papers Updated Successfully' : 'Board Papers Updated';
-            $message = $isUpdater
-                ? 'Your papers have been updated for the meeting "' . $meeting->title . '".'
-                : 'Board papers have been updated for the meeting "' . $meeting->title . '" by ' . $updaterName . '.';
-
-            self::createNotification([
-                'user_id' => $user->id,
-                'company_id' => $meeting->company_id,
-                'board_id' => $meeting->board_id,
-                'committee_id' => $meeting->committee_id,
-                'notification_type' => Notification::TYPE_PAPERS_UPDATED,
-                'title' => $title,
-                'message' => $message,
-                'action_url' => '/meetings/view?id=' . $meeting->id,
-            ]);
-        }
-    }
-
-    /**
-     * Standalone Document Uploaded
-     */
-    public static function notifyStandaloneDocumentUploaded($document, $uploaderId = null, $action = 'created')
-    {
-        $uploader = $uploaderId ? Users::findOne($uploaderId) : null;
-        $uploaderName = $uploader
-            ? ($uploader->username ?? $uploader->first_name . ' ' . $uploader->last_name)
-            : 'A user';
-
-        $recipients = Users::find()
-            ->where(['company_id' => $document->company_id, 'status' => 10])
-            ->all();
-
-        foreach ($recipients as $user) {
-            $isUploader = ($user->id == $uploaderId);
-
-            if ($action === 'created') {
-                $title = $isUploader ? 'Document Uploaded Successfully' : 'New Document Available';
-                $message = $isUploader
-                    ? 'Your document "' . $document->file_name . '" has been uploaded successfully.'
-                    : $uploaderName . ' uploaded a new document "' . $document->file_name . '".';
-                $type = Notification::TYPE_PAPERS_UPLOADED;
-            } else {
-                $title = $isUploader ? 'Document Updated Successfully' : 'Document Updated';
-                $message = $isUploader
-                    ? 'Your document "' . $document->file_name . '" has been updated successfully.'
-                    : $uploaderName . ' updated the document "' . $document->file_name . '".';
-                $type = Notification::TYPE_PAPERS_UPDATED;
+                if (self::createNotification([
+                    'user_id' => $user->id,
+                    'type' => Notification::TYPE_DOCUMENT,
+                    'title' => $title,
+                    'message' => $message,
+                    'link' => '/meetings/view?id=' . $meeting->id,
+                    'related_id' => $meeting->id,
+                    'company_id' => $meeting->company_id,
+                    'created_by' => $updaterId,
+                ])) {
+                    $successCount++;
+                }
             }
 
-            self::createNotification([
-                'user_id' => $user->id,
-                'company_id' => $document->company_id,
-                'notification_type' => $type,
-                'title' => $title,
-                'message' => $message,
-                'action_url' => '/documents/view?id=' . $document->id,
-            ]);
+            Yii::info("Sent {$successCount} board papers update notifications", __METHOD__);
+        } catch (\Exception $e) {
+            Yii::error("Error in notifyPapersUpdated: " . $e->getMessage(), __METHOD__);
         }
     }
 
     /**
-     * Get count of unread notifications for a user
+     * ⚖️ Resolution Submitted
+     * 
+     * @param object $resolution
+     * @param int|null $creatorId
+     * @return void
+     */
+    public static function notifyResolutionPending($resolution, $creatorId = null)
+    {
+        try {
+            $creator = $creatorId ? Users::findOne($creatorId) : null;
+            $creatorName = $creator ? $creator->username : 'A user';
+
+            $companyUsers = Users::find()
+                ->where(['company_id' => $resolution->company_id])
+                ->andWhere(['OR',
+                    ['status' => 10],
+                    ['status' => 'active'],
+                    ['status' => '10']
+                ])
+                ->all();
+
+            $successCount = 0;
+            foreach ($companyUsers as $user) {
+                $isCreator = ($user->id == $creatorId);
+                
+                if ($isCreator) {
+                    $title = '✓ Resolution Submitted';
+                    $message = 'Your resolution "' . $resolution->title . '" has been submitted and is pending review.';
+                } else {
+                    $title = 'Action Required: New Resolution';
+                    $message = $creatorName . ' submitted resolution "' . $resolution->title . '" for your review.';
+                }
+
+                if (self::createNotification([
+                    'user_id' => $user->id,
+                    'type' => Notification::TYPE_RESOLUTION,
+                    'title' => $title,
+                    'message' => $message,
+                    'link' => '/resolutions/view?id=' . $resolution->id,
+                    'related_id' => $resolution->id,
+                    'company_id' => $resolution->company_id,
+                    'created_by' => $creatorId,
+                ])) {
+                    $successCount++;
+                }
+            }
+
+            Yii::info("Sent {$successCount} resolution notifications", __METHOD__);
+        } catch (\Exception $e) {
+            Yii::error("Error in notifyResolutionPending: " . $e->getMessage(), __METHOD__);
+        }
+    }
+
+    /**
+     * 📋 Agenda Item Created
+     * 
+     * @param object $agenda
+     * @param Meetings $meeting
+     * @param int|null $creatorId
+     * @return void
+     */
+    public static function notifyAgendaCreated($agenda, $meeting, $creatorId = null)
+    {
+        try {
+            $creator = $creatorId ? Users::findOne($creatorId) : null;
+            $creatorName = $creator ? $creator->username : 'A user';
+
+            $companyUsers = Users::find()
+                ->where(['company_id' => $meeting->company_id])
+                ->andWhere(['OR',
+                    ['status' => 10],
+                    ['status' => 'active'],
+                    ['status' => '10']
+                ])
+                ->all();
+
+            $successCount = 0;
+            foreach ($companyUsers as $user) {
+                $isCreator = ($user->id == $creatorId);
+                
+                if ($isCreator) {
+                    $title = '✓ Agenda Item Added';
+                    $message = 'Your agenda item "' . $agenda->title . '" has been added to "' . $meeting->title . '".';
+                } else {
+                    $title = 'New Agenda Item';
+                    $message = $creatorName . ' added agenda item "' . $agenda->title . '" to "' . $meeting->title . '".';
+                }
+
+                if (self::createNotification([
+                    'user_id' => $user->id,
+                    'type' => Notification::TYPE_AGENDA,
+                    'title' => $title,
+                    'message' => $message,
+                    'link' => '/meetings/view?id=' . $meeting->id,
+                    'related_id' => $agenda->id,
+                    'company_id' => $meeting->company_id,
+                    'created_by' => $creatorId,
+                ])) {
+                    $successCount++;
+                }
+            }
+
+            Yii::info("Sent {$successCount} agenda notifications", __METHOD__);
+        } catch (\Exception $e) {
+            Yii::error("Error in notifyAgendaCreated: " . $e->getMessage(), __METHOD__);
+        }
+    }
+
+    /**
+     * 🔹 Get unread count for a user
+     * 
+     * @param int $userId
+     * @return int
      */
     public static function getUnreadCount($userId)
     {
@@ -267,9 +689,13 @@ class NotificationService
     }
 
     /**
-     * Get recent notifications for a user
+     * 🔹 Get recent notifications for a user
+     * 
+     * @param int $userId
+     * @param int $limit
+     * @return array
      */
-    public static function getRecentNotifications($userId, $limit = 10)
+    public static function getRecentNotifications($userId, $limit = 5)
     {
         return Notification::find()
             ->where(['user_id' => $userId])
@@ -279,21 +705,67 @@ class NotificationService
     }
 
     /**
-     * Notify specific users
+     * 🔹 Mark all notifications as read for a user
+     * 
+     * @param int $userId
+     * @return int
      */
-    public static function notifySpecificUsers($userIds, $notificationType, $title, $message, $actionUrl = null, $companyId = null, $boardId = null, $committeeId = null)
+    public static function markAllAsRead($userId)
     {
+        return Notification::updateAll(
+            ['is_read' => true, 'read_at' => new Expression('NOW()')],
+            ['user_id' => $userId, 'is_read' => false]
+        );
+    }
+
+    /**
+     * 🔹 Delete old read notifications
+     * 
+     * @param int $days
+     * @return int
+     */
+    public static function deleteOldNotifications($days = 30)
+    {
+        return Notification::deleteAll([
+            'and',
+            ['is_read' => true],
+            ['<', 'created_at', new Expression("NOW() - INTERVAL '{$days} days'")]
+        ]);
+    }
+
+    /**
+     * 🔹 Notify specific users
+     * 
+     * @param array $userIds
+     * @param string $type
+     * @param string $title
+     * @param string $message
+     * @param string|null $link
+     * @param int|null $relatedId
+     * @param int|null $companyId
+     * @param int|null $createdBy
+     * @return int
+     */
+    public static function notifySpecificUsers($userIds, $type, $title, $message, $link = null, $relatedId = null, $companyId = null, $createdBy = null)
+    {
+        $successCount = 0;
         foreach ($userIds as $userId) {
-            self::createNotification([
-                'user_id' => $userId,
-                'company_id' => $companyId,
-                'board_id' => $boardId,
-                'committee_id' => $committeeId,
-                'notification_type' => $notificationType,
-                'title' => $title,
-                'message' => $message,
-                'action_url' => $actionUrl,
-            ]);
+            $user = Users::findOne($userId);
+            if ($user && self::isUserActive($user)) {
+                if (self::createNotification([
+                    'user_id' => $userId,
+                    'type' => $type,
+                    'title' => $title,
+                    'message' => $message,
+                    'link' => $link,
+                    'related_id' => $relatedId,
+                    'company_id' => $companyId,
+                    'created_by' => $createdBy,
+                ])) {
+                    $successCount++;
+                }
+            }
         }
+        return $successCount;
     }
 }
