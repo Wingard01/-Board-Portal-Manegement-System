@@ -27,8 +27,6 @@ use Yii;
  */
 class AgendaItems extends \yii\db\ActiveRecord
 {
-
-
     /**
      * {@inheritdoc}
      */
@@ -43,7 +41,6 @@ class AgendaItems extends \yii\db\ActiveRecord
     public function rules()
     {
         return [
-            //  [['company_id', 'meeting_id'], 'required'],
             [['description', 'created_by', 'updated_by'], 'default', 'value' => null],
             [['priority'], 'default', 'value' => 1],
             [['status'], 'default', 'value' => 'pending'],
@@ -138,5 +135,32 @@ class AgendaItems extends \yii\db\ActiveRecord
     {
         return $this->hasMany(Votes::class, ['agenda_item_id' => 'id']);
     }
-
+    
+    /**
+     * Get available action items from the same meeting that can be linked
+     * @return \app\models\ActionItems[]
+     */
+    public function getAvailableActionItems()
+    {
+        return ActionItems::find()
+            ->where(['meeting_id' => $this->meeting_id])
+            ->andWhere(['or', 
+                ['agenda_item_id' => null],
+                ['agenda_item_id' => $this->id]
+            ])
+            ->orderBy(['status' => SORT_ASC, 'due_date' => SORT_ASC])
+            ->all();
+    }
+    
+    /**
+     * Get all action items from the same meeting (including those linked to other agenda items)
+     * @return \app\models\ActionItems[]
+     */
+    public function getAllMeetingActionItems()
+    {
+        return ActionItems::find()
+            ->where(['meeting_id' => $this->meeting_id])
+            ->orderBy(['status' => SORT_ASC, 'due_date' => SORT_ASC])
+            ->all();
+    }
 }
