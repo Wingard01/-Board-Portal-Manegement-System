@@ -69,9 +69,9 @@ class NotificationController extends Controller
      * @param int $id
      * @return string|Response
      */
-    public function actionView($id)
+    /* public function actionView($id)
     {
-        $notification = $this->findModel($id);
+        //$notification = $this->findModel($id);
         
         // Mark as read
         $notification->markAsRead();
@@ -85,7 +85,16 @@ class NotificationController extends Controller
         return $this->render('view', [
             'model' => $notification,
         ]);
-    }
+    } */
+   
+   public function actionView($id)
+{
+    $model = $this->findModel($id);
+    
+    return $this->render('view', [
+        'model' => $model,
+    ]);
+}
 
     /**
      * Mark a single notification as read (AJAX)
