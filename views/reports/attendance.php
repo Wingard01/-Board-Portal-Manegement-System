@@ -2,236 +2,320 @@
 use yii\helpers\Html;
 use yii\widgets\ActiveForm;
 use yii\grid\GridView;
-use app\models\MeetingAttendance;
-use app\models\Company;
+use yii\widgets\Pjax;
+use app\models\CompanyReport;
 
-$this->title = 'Attendance Report';
+$this->title = 'Attendance Reports';
+$this->params['breadcrumbs'][] = ['label' => 'Reports', 'url' => ['index', 'company_id' => $companyId]];
 $this->params['breadcrumbs'][] = $this->title;
-
-// Get employees and departments list for filters (for report mode)
-$employeesList = \app\models\AttendanceReport::getEmployeesList($model->name ?? null);
-$departmentsList = \app\models\AttendanceReport::getDepartmentsList();
 ?>
 
-<div class="report-attendance">
+<div class="attendance-report">
     <div class="row">
-        <div class="col-12">
+        <div class="col-md-12">
             <div class="card">
-
-                <?php
- // or Company depending on your model name
-$companyName = null;
-
-if (!empty($model->company_id)) {
-    $company = Company::findOne($model->company_id);
-    $companyName = $company ? $company->name : null;
-}
-?>
-
-<div class="card-header d-flex justify-content-between align-items-center">
-    <h4 class="card-title"><?= Html::encode($this->title) ?></h4>
-    <?php if ($companyName): ?>
-        <span class="badge badge-info">Company: <?= Html::encode($companyName) ?></span>
-    <?php endif; ?>
-</div>
-
-
-                <!-- Card Body -->
+                <div class="card-header">
+                    <div class="d-flex justify-content-between align-items-center">
+                        <h3 class="card-title"><?= $this->title ?></h3>
+                        <?= Html::a('<i class="fa fa-upload"></i> Submit Attendance Report', 
+                            ['submit', 'company_id' => $companyId, 'report_type' => 'attendance'], 
+                            ['class' => 'btn btn-success btn-sm']
+                        ) ?>
+                        <?= Html::a('<i class="fa fa-file-excel"></i> Export to Excel', 
+                            ['export-attendance', 'company_id' => $companyId], 
+                            ['class' => 'btn btn-primary btn-sm']
+                        ) ?>
+                    </div>
+                </div>
                 <div class="card-body">
-
-                    <!-- Report Filters -->
-                    <?php if (isset($model)): ?>
-                        <?php $form = ActiveForm::begin([
-                            'method' => 'get',
-                            'action' => ['reports/attendance']
-                        ]); ?>
-
-                        <?= Html::hiddenInput('company_id', $model->company_id ?? null) ?>
-
-                        <div class="row">
-                            <div class="col-md-3">
-                                <?= $form->field($model, 'start_date')->input('date', ['value' => $model->start_date]) ?>
-                            </div>
-                            <div class="col-md-3">
-                                <?= $form->field($model, 'end_date')->input('date', ['value' => $model->end_date]) ?>
-                            </div>
-                            <div class="col-md-3">
-                                <?= $form->field($model, 'department_id')->dropDownList(
-                                    $departmentsList,
-                                    ['prompt' => 'All Departments', 'value' => $model->department_id]
-                                ) ?>
-                            </div>
-                            <div class="col-md-3">
-                                <?= $form->field($model, 'employee_id')->dropDownList(
-                                    $employeesList,
-                                    ['prompt' => 'All Employees', 'value' => $model->employee_id]
-                                ) ?>
-                            </div>
+                    <!-- Filter Form -->
+                    <div class="card mb-4">
+                        <div class="card-header">
+                            <h5 class="card-title">Filter Attendance Data</h5>
                         </div>
-
-                        <div class="form-group mt-3">
-                            <?= Html::submitButton('Generate Report', ['class' => 'btn btn-primary']) ?>
-                            <?= Html::a('Reset', ['reports/attendance', 'company_id' => $model->company_id ?? null], ['class' => 'btn btn-outline-secondary']) ?>
-                        </div>
-
-                        <?php ActiveForm::end(); ?>
-                    <?php endif; ?>
-
-                    <!-- Attendance Report GridView -->
-                    <?php if (isset($dataProvider)): ?>
-                        <?php if ($dataProvider->getTotalCount() > 0): ?>
-                            <div class="table-responsive mt-4">
-                                <?= GridView::widget([
-                                    'dataProvider' => $dataProvider,
-                                    'summary' => 'Showing <b>{begin}-{end}</b> of <b>{totalCount}</b> employees',
-                                    'tableOptions' => ['class' => 'table table-striped table-bordered'],
-                                    'columns' => [
-                                        ['class' => 'yii\grid\SerialColumn'],
-                                        'employee_name',
-                                        'department',
-                                        ['attribute' => 'total_days', 'label' => 'Working Days'],
-                                        ['attribute' => 'present_days', 'label' => 'Present Days'],
-                                        ['attribute' => 'absent_days', 'label' => 'Absent Days'],
-                                        ['attribute' => 'late_days', 'label' => 'Late Days'],
-                                        [
-                                            'attribute' => 'attendance_rate',
-                                            'label' => 'Attendance Rate %',
-                                            'value' => fn($model) => $model['attendance_rate'] . '%',
-                                            'contentOptions' => fn($model) => [
-                                                'class' => ((float)$model['attendance_rate'] >= 90 ? 'text-success font-weight-bold' :
-                                                            ((float)$model['attendance_rate'] >= 80 ? 'text-warning' : 'text-danger'))
-                                            ]
-                                        ],
-                                    ],
-                                ]); ?>
-                            </div>
-                        <?php else: ?>
-                            <div class="alert alert-warning mt-4">
-                                <h5>No Results Found</h5>
-                                <p>No attendance records found for the selected criteria. Please try different filters.</p>
-                            </div>
-                        <?php endif; ?>
-                    <?php else: ?>
-                        <div class="alert alert-info mt-4">
-                            <h5>Welcome to Attendance Reports</h5>
-                            <p>Please select a date range and click <strong>"Generate Report"</strong> to view attendance data.</p>
-                            <p><strong>Default Date Range:</strong> <?= date('M 01, Y') ?> to <?= date('M t, Y') ?></p>
-                        </div>
-                    <?php endif; ?>
-
-                    <!-- Meeting Attendance Form -->
-                    <?php if (isset($meeting) && isset($departments) && count($departments) > 0): ?>
-                        <div class="mt-5 border-top pt-4">
-                            <h2>Meeting Attendance: <?= Html::encode($meeting->title) ?></h2>
-                            <p class="text-muted">Meeting Date: <?= Yii::$app->formatter->asDate($meeting->meeting_date) ?></p>
-
+                        <div class="card-body">
                             <?php $form = ActiveForm::begin([
-                                'action' => ['meeting/save-attendance', 'id' => $meeting->id],
-                                'options' => ['class' => 'meeting-attendance-form']
-                            ]); ?>
-
-                            <?= Html::hiddenInput('meeting_id', $meeting->id) ?>
-
+                                'method' => 'get',
+                                'action' => ['attendance', 'company_id' => $companyId],
+                            ]) ?>
+                            
                             <div class="row">
-                                <?php foreach ($departments as $department): ?>
-                                    <div class="col-md-4 mb-4">
-                                        <div class="card department-card">
-                                            <div class="card-header bg-light">
-                                                <h5 class="card-title mb-0">
-                                                    <?= Html::encode($department->name) ?>
-                                                    <small class="text-muted">(<?= count($department->members) ?> members)</small>
-                                                </h5>
-                                            </div>
-                                            <div class="card-body" style="max-height: 300px; overflow-y: auto;">
-                                                <?php if (count($department->members) > 0): ?>
-                                                    <?php foreach ($department->members as $index => $member): ?>
-                                                        <div class="form-check mb-2">
-                                                            <?= Html::checkbox(
-                                                                "attendance[$member->user_id]",
-                                                                MeetingAttendance::find()
-                                                                    ->where([
-                                                                        'meeting_id' => $meeting->id, 
-                                                                        'user_id' => $member->user_id
-                                                                    ])->exists(),
-                                                                [
-                                                                    'id' => "attendance_$member->user_id",
-                                                                    'class' => 'form-check-input attendance-checkbox',
-                                                                    'value' => $member->user_id
-                                                                ]
-                                                            ) ?>
-                                                            <label class="form-check-label" for="attendance_<?= $member->user_id ?>">
-                                                                <?= Html::encode($member->user->full_name ?? $member->user->username) ?>
-                                                                <?php if (!empty($member->user->position)): ?>
-                                                                    <br><small class="text-muted"><?= Html::encode($member->user->position) ?></small>
-                                                                <?php endif; ?>
-                                                            </label>
-                                                        </div>
-                                                    <?php endforeach; ?>
-                                                <?php else: ?>
-                                                    <p class="text-muted">No members in this department</p>
-                                                <?php endif; ?>
-                                            </div>
-                                        </div>
-                                    </div>
-                                <?php endforeach; ?>
-                            </div>
-
-                            <div class="mt-4">
-                                <div class="form-group">
-                                    <?= Html::submitButton('Save Attendance', [
-                                        'class' => 'btn btn-success btn-lg',
-                                        'name' => 'save-attendance'
-                                    ]) ?>
-                                    
-                                    <?= Html::a('Select All', '#', [
-                                        'class' => 'btn btn-outline-primary',
-                                        'id' => 'select-all-btn'
-                                    ]) ?>
-                                    
-                                    <?= Html::a('Deselect All', '#', [
-                                        'class' => 'btn btn-outline-secondary',
-                                        'id' => 'deselect-all-btn'
-                                    ]) ?>
+                                <div class="col-md-4">
+                                    <?= $form->field($model, 'start_date')->input('date') ?>
+                                </div>
+                                <div class="col-md-4">
+                                    <?= $form->field($model, 'end_date')->input('date') ?>
+                                </div>
+                                <div class="col-md-4">
+                                    <?= $form->field($model, 'employee_id')->dropDownList(
+                                        ['' => 'All Employees'] + \yii\helpers\ArrayHelper::map(
+                                            \app\models\User::find()->where(['company_id' => $companyId])->all(), 
+                                            'id', 
+                                            'username'
+                                        )
+                                    ) ?>
                                 </div>
                             </div>
-
-                            <?php ActiveForm::end(); ?>
+                            
+                            <?php 
+                            // Only show department filter if Department model exists
+                            if (class_exists('app\models\Department')): ?>
+                            <div class="row">
+                                <div class="col-md-4">
+                                    <?= $form->field($model, 'department_id')->dropDownList(
+                                        ['' => 'All Departments'] + \yii\helpers\ArrayHelper::map(
+                                            \app\models\Department::find()->where(['company_id' => $companyId])->all(), 
+                                            'id', 
+                                            'name'
+                                        )
+                                    ) ?>
+                                </div>
+                            </div>
+                            <?php endif; ?>
+                            
+                            <div class="form-group">
+                                <?= Html::submitButton('<i class="fa fa-search"></i> Generate Report', 
+                                    ['class' => 'btn btn-primary']
+                                ) ?>
+                                <?= Html::a('<i class="fa fa-refresh"></i> Reset', 
+                                    ['attendance', 'company_id' => $companyId], 
+                                    ['class' => 'btn btn-default']
+                                ) ?>
+                            </div>
+                            
+                            <?php ActiveForm::end() ?>
                         </div>
+                    </div>
 
-                        <?php
-                        // JavaScript for select all/deselect all functionality
-                        $this->registerJs(<<<JS
-                            // Select all functionality
-                            $('#select-all-btn').on('click', function(e) {
-                                e.preventDefault();
-                                $('.attendance-checkbox').prop('checked', true);
-                            });
-                            
-                            // Deselect all functionality
-                            $('#deselect-all-btn').on('click', function(e) {
-                                e.preventDefault();
-                                $('.attendance-checkbox').prop('checked', false);
-                            });
-                            
-                            // Department card select all (double click on department header)
-                            $('.department-card .card-header').on('dblclick', function() {
-                                var departmentCard = $(this).closest('.department-card');
-                                var checkboxes = departmentCard.find('.attendance-checkbox');
-                                var allChecked = checkboxes.length === checkboxes.filter(':checked').length;
-                                
-                                checkboxes.prop('checked', !allChecked);
-                            });
-                        JS);
-                        ?>
-                    <?php elseif (isset($meeting)): ?>
-                        <div class="alert alert-warning mt-4">
-                            <h5>No Departments Found</h5>
-                            <p>No departments are available for this meeting. Please ensure departments and members are properly set up.</p>
+                    <!-- Statistics Cards -->
+                    <?php if ($dataProvider && $dataProvider->getTotalCount() > 0): ?>
+                        <div class="row mb-4">
+                            <div class="col-md-3">
+                                <div class="info-box">
+                                    <span class="info-box-icon bg-info">
+                                        <i class="fa fa-users"></i>
+                                    </span>
+                                    <div class="info-box-content">
+                                        <span class="info-box-text">Total Employees</span>
+                                        <span class="info-box-number"><?= $dataProvider->getTotalCount() ?></span>
+                                    </div>
+                                </div>
+                            </div>
+                            <div class="col-md-3">
+                                <div class="info-box">
+                                    <span class="info-box-icon bg-success">
+                                        <i class="fa fa-calendar-check"></i>
+                                    </span>
+                                    <div class="info-box-content">
+                                        <span class="info-box-text">Average Attendance</span>
+                                        <span class="info-box-number">
+                                            <?php
+                                            $totalRate = 0;
+                                            $count = 0;
+                                            foreach ($dataProvider->getModels() as $record) {
+                                                if (isset($record['attendance_rate'])) {
+                                                    $totalRate += $record['attendance_rate'];
+                                                    $count++;
+                                                }
+                                            }
+                                            echo $count > 0 ? round($totalRate / $count, 1) . '%' : '0%';
+                                            ?>
+                                        </span>
+                                    </div>
+                                </div>
+                            </div>
+                            <div class="col-md-3">
+                                <div class="info-box">
+                                    <span class="info-box-icon bg-warning">
+                                        <i class="fa fa-user-times"></i>
+                                    </span>
+                                    <div class="info-box-content">
+                                        <span class="info-box-text">Total Absences</span>
+                                        <span class="info-box-number">
+                                            <?php
+                                            $totalAbsences = 0;
+                                            foreach ($dataProvider->getModels() as $record) {
+                                                $totalAbsences += $record['absent_days'] ?? 0;
+                                            }
+                                            echo $totalAbsences;
+                                            ?>
+                                        </span>
+                                    </div>
+                                </div>
+                            </div>
+                            <div class="col-md-3">
+                                <div class="info-box">
+                                    <span class="info-box-icon bg-danger">
+                                        <i class="fa fa-clock"></i>
+                                    </span>
+                                    <div class="info-box-content">
+                                        <span class="info-box-text">Late Arrivals</span>
+                                        <span class="info-box-number">
+                                            <?php
+                                            $totalLate = 0;
+                                            foreach ($dataProvider->getModels() as $record) {
+                                                $totalLate += $record['late_count'] ?? 0;
+                                            }
+                                            echo $totalLate;
+                                            ?>
+                                        </span>
+                                    </div>
+                                </div>
+                            </div>
                         </div>
                     <?php endif; ?>
 
-                </div> <!-- /.card-body -->
-            </div> <!-- /.card -->
+                    <!-- Report Table -->
+                    <?php if ($dataProvider): ?>
+                        <div class="card">
+                            <div class="card-header">
+                                <h5 class="card-title">Attendance Report Results</h5>
+                            </div>
+                            <div class="card-body">
+                                <?php Pjax::begin(['id' => 'attendance-report-pjax']) ?>
+                                
+                                <?= GridView::widget([
+                                    'dataProvider' => $dataProvider,
+                                    'tableOptions' => ['class' => 'table table-bordered table-hover'],
+                                    'layout' => "{summary}\n{items}\n{pager}",
+                                    'columns' => [
+                                        ['class' => 'yii\grid\SerialColumn'],
+                                        
+                                        [
+                                            'attribute' => 'employee_name',
+                                            'header' => 'Employee',
+                                            'format' => 'raw',
+                                            'value' => function($data) {
+                                                return Html::encode($data['employee_name'] ?? 'Unknown');
+                                            }
+                                        ],
+                                        
+                                        [
+                                            'attribute' => 'employee_id',
+                                            'header' => 'Employee ID',
+                                            'visible' => false,
+                                        ],
+                                        
+                                        [
+                                            'attribute' => 'department',
+                                            'header' => 'Department',
+                                            'format' => 'raw',
+                                            'value' => function($data) {
+                                                return Html::encode($data['department'] ?? 'N/A');
+                                            },
+                                            'visible' => class_exists('app\models\Department'),
+                                        ],
+                                        
+                                        [
+                                            'attribute' => 'total_days',
+                                            'header' => 'Working Days',
+                                            'contentOptions' => ['style' => 'text-align: center;']
+                                        ],
+                                        
+                                        [
+                                            'attribute' => 'present_days',
+                                            'header' => 'Days Present',
+                                            'contentOptions' => ['style' => 'text-align: center;']
+                                        ],
+                                        
+                                        [
+                                            'attribute' => 'absent_days',
+                                            'header' => 'Days Absent',
+                                            'contentOptions' => ['style' => 'text-align: center;']
+                                        ],
+                                        
+                                        [
+                                            'attribute' => 'late_count',
+                                            'header' => 'Late Arrivals',
+                                            'contentOptions' => ['style' => 'text-align: center;']
+                                        ],
+                                        
+                                        [
+                                            'attribute' => 'attendance_rate',
+                                            'header' => 'Attendance Rate',
+                                            'format' => 'raw',
+                                            'value' => function($data) {
+                                                $rate = $data['attendance_rate'] ?? 0;
+                                                $color = $rate >= 90 ? 'success' : ($rate >= 75 ? 'warning' : 'danger');
+                                                return '<span class="badge badge-' . $color . '">' . $rate . '%</span>';
+                                            },
+                                            'contentOptions' => ['style' => 'text-align: center;']
+                                        ],
+                                        
+                                        [
+                                            'attribute' => 'remarks',
+                                            'header' => 'Remarks',
+                                            'format' => 'raw',
+                                            'value' => function($data) {
+                                                $rate = $data['attendance_rate'] ?? 0;
+                                                if ($rate >= 90) {
+                                                    return '<span class="text-success">Excellent</span>';
+                                                } elseif ($rate >= 75) {
+                                                    return '<span class="text-warning">Satisfactory</span>';
+                                                } else {
+                                                    return '<span class="text-danger">Needs Improvement</span>';
+                                                }
+                                            }
+                                        ],
+                                        
+                                        [
+                                            'class' => 'yii\grid\ActionColumn',
+                                            'template' => '{view}',
+                                            'buttons' => [
+                                                'view' => function($url, $data) use ($companyId) {
+                                                    if (isset($data['employee_id'])) {
+                                                        return Html::a('<i class="fa fa-eye"></i> Details', 
+                                                            ['attendance-details', 'company_id' => $companyId, 'employee_id' => $data['employee_id']], 
+                                                            ['class' => 'btn btn-xs btn-info']
+                                                        );
+                                                    }
+                                                    return '';
+                                                }
+                                            ],
+                                            'contentOptions' => ['style' => 'text-align: center; width: 100px;']
+                                        ],
+                                    ],
+                                ]) ?>
+                                
+                                <?php Pjax::end() ?>
+                                
+                                <!-- Export Options -->
+                                <div class="mt-4">
+                                    <div class="btn-group">
+                                        <?= Html::a('<i class="fa fa-file-pdf"></i> Export as PDF', 
+                                            ['export-attendance', 'company_id' => $companyId, 'format' => 'pdf'], 
+                                            ['class' => 'btn btn-danger', 'target' => '_blank']
+                                        ) ?>
+                                        <?= Html::a('<i class="fa fa-file-excel"></i> Export as Excel', 
+                                            ['export-attendance', 'company_id' => $companyId, 'format' => 'excel'], 
+                                            ['class' => 'btn btn-success']
+                                        ) ?>
+                                        <?= Html::a('<i class="fa fa-print"></i> Print Report', 
+                                            'javascript:window.print()', 
+                                            ['class' => 'btn btn-info']
+                                        ) ?>
+                                    </div>
+                                </div>
+                            </div>
+                        </div>
+                    <?php else: ?>
+                        <div class="alert alert-info">
+                            <i class="fa fa-info-circle"></i> 
+                            Please select date range and filters to generate the attendance report.
+                        </div>
+                    <?php endif; ?>
+                </div>
+            </div>
         </div>
     </div>
 </div>
+
+<?php
+$this->registerJs(<<<JS
+    // Initialize date pickers
+    $('#attendancereport-start_date, #attendancereport-end_date').datepicker({
+        format: 'yyyy-mm-dd',
+        autoclose: true
+    });
+JS);
+?>
