@@ -1,5 +1,6 @@
 <?php
 use yii\helpers\Html;
+use yii\helpers\Url;
 
 /* @var $this yii\web\View */
 /* @var $model app\models\ActionItems */
@@ -97,6 +98,146 @@ $this->params['breadcrumbs'][] = $this->title;
                             </table>
                         </div>
                     </div>
+                    
+                    <!-- Attachments Section - SAFE VERSION -->
+                    <?php
+                    // Check if attachment_path property exists and has value SAFELY
+                    $hasAttachment = false;
+                    $attachmentValue = null;
+                    
+                    // Method 1: Check using property_exists (won't throw error)
+                    if (property_exists($model, 'attachment_path')) {
+                        $attachmentValue = $model->attachment_path;
+                        $hasAttachment = !empty($attachmentValue);
+                    }
+                    // Method 2: Check if it's in the model's attributes array
+                    elseif (isset($model->attributes) && is_array($model->attributes)) {
+                        // Try to find any field that might contain file paths
+                        $possibleFields = ['attachment_path', 'file_path', 'document_path', 'attachment', 'file'];
+                        foreach ($possibleFields as $field) {
+                            if (isset($model->attributes[$field]) && !empty($model->attributes[$field])) {
+                                $attachmentValue = $model->attributes[$field];
+                                $hasAttachment = true;
+                                break;
+                            }
+                        }
+                    }
+                    
+                    if ($hasAttachment): ?>
+                    <div class="card mb-3">
+                        <div class="card-header bg-light">
+                            <h5 class="mb-0"><i class="fas fa-paperclip text-primary mr-2"></i>Attachments</h5>
+                        </div>
+                        <div class="card-body">
+                            <?php
+                            // Handle both single file string and array of files
+                            $attachments = is_array($attachmentValue) ? $attachmentValue : [$attachmentValue];
+                            $hasValidAttachments = false;
+                            
+                            foreach ($attachments as $attachment):
+                                if (!empty($attachment)):
+                                    $hasValidAttachments = true;
+                                    $fileName = basename($attachment);
+                                    $filePath = Yii::getAlias('@web/' . $attachment);
+                                    $fileExt = strtolower(pathinfo($fileName, PATHINFO_EXTENSION));
+                                    
+                                    // Get file icon based on extension
+                                    $fileIcons = [
+                                        'pdf' => 'fas fa-file-pdf text-danger',
+                                        'doc' => 'fas fa-file-word text-primary',
+                                        'docx' => 'fas fa-file-word text-primary',
+                                        'xls' => 'fas fa-file-excel text-success',
+                                        'xlsx' => 'fas fa-file-excel text-success',
+                                        'ppt' => 'fas fa-file-powerpoint text-warning',
+                                        'pptx' => 'fas fa-file-powerpoint text-warning',
+                                        'jpg' => 'fas fa-file-image text-info',
+                                        'jpeg' => 'fas fa-file-image text-info',
+                                        'png' => 'fas fa-file-image text-info',
+                                        'zip' => 'fas fa-file-archive text-secondary',
+                                        'rar' => 'fas fa-file-archive text-secondary',
+                                        'txt' => 'fas fa-file-alt text-dark',
+                                        'csv' => 'fas fa-file-csv text-success'
+                                    ];
+                                    $fileIcon = $fileIcons[$fileExt] ?? 'fas fa-file text-secondary';
+                                    
+                                    // Get file size if file exists
+                                    $fullPath = Yii::getAlias('@webroot/' . $attachment);
+                                    $formattedSize = '';
+                                    if (file_exists($fullPath)) {
+                                        $fileSize = filesize($fullPath);
+                                        if ($fileSize >= 1073741824) {
+                                            $formattedSize = number_format($fileSize / 1073741824, 2) . ' GB';
+                                        } elseif ($fileSize >= 1048576) {
+                                            $formattedSize = number_format($fileSize / 1048576, 2) . ' MB';
+                                        } elseif ($fileSize >= 1024) {
+                                            $formattedSize = number_format($fileSize / 1024, 2) . ' KB';
+                                        } else {
+                                            $formattedSize = $fileSize . ' bytes';
+                                        }
+                                    } else {
+                                        $formattedSize = 'File not found on server';
+                                    }
+                            ?>
+                            <div class="file-attachment-item mb-2 p-2 border rounded">
+                                <div class="d-flex align-items-center">
+                                    <div class="mr-3">
+                                        <i class="<?= $fileIcon ?> fa-2x"></i>
+                                    </div>
+                                    <div class="flex-grow-1">
+                                        <div class="font-weight-bold"><?= Html::encode($fileName) ?></div>
+                                        <div class="text-muted small"><?= $formattedSize ?></div>
+                                    </div>
+                                    <div class="ml-2">
+                                        <?php if (file_exists($fullPath)): ?>
+                                            <?= Html::a('<i class="fas fa-download"></i>', $filePath, [
+                                                'class' => 'btn btn-sm btn-outline-primary',
+                                                'title' => 'Download',
+                                                'download' => $fileName,
+                                                'target' => '_blank'
+                                            ]) ?>
+                                            <?= Html::a('<i class="fas fa-eye"></i>', $filePath, [
+                                                'class' => 'btn btn-sm btn-outline-info ml-1',
+                                                'title' => 'View',
+                                                'target' => '_blank'
+                                            ]) ?>
+                                        <?php else: ?>
+                                            <span class="badge badge-warning">File missing</span>
+                                        <?php endif; ?>
+                                    </div>
+                                </div>
+                            </div>
+                            <?php
+                                endif;
+                            endforeach;
+                            
+                            if (!$hasValidAttachments): ?>
+                            <div class="alert alert-warning">
+                                <i class="fas fa-exclamation-triangle"></i> No valid attachments found.
+                            </div>
+                            <?php endif; ?>
+                        </div>
+                    </div>
+                    <?php endif; ?>
+                    
+                    <!-- Debug information - uncomment to see what's happening -->
+                    <?php /*
+                    <div class="card mt-3">
+                        <div class="card-header bg-info text-white">
+                            <h6 class="mb-0"><i class="fas fa-bug"></i> Debug Information</h6>
+                        </div>
+                        <div class="card-body">
+                            <pre><?php 
+                            echo "Model Class: " . get_class($model) . "\n";
+                            echo "Has attachment_path property: " . (property_exists($model, 'attachment_path') ? 'Yes' : 'No') . "\n";
+                            if (property_exists($model, 'attachment_path')) {
+                                echo "attachment_path value: " . $model->attachment_path . "\n";
+                            }
+                            echo "\nModel attributes:\n";
+                            print_r($model->attributes);
+                            ?></pre>
+                        </div>
+                    </div>
+                    */ ?>
                 </div>
                 
                 <div class="col-md-6">
@@ -192,7 +333,7 @@ $this->params['breadcrumbs'][] = $this->title;
         
         <div class="card-footer">
             <?= Html::a('<i class="fas fa-arrow-left mr-1"></i> Back to List', 
-                ['index', 'meeting_id' => $model->meeting_id], 
+                Url::to(['/meetings/view', 'id' => $model->meeting_id]), 
                 ['class' => 'btn btn-secondary']
             ) ?>
             <?= Html::a('<i class="fas fa-print mr-1"></i> Print', '#', [
@@ -221,6 +362,14 @@ $this->params['breadcrumbs'][] = $this->title;
     background-color: #f8f9fa !important;
     border-bottom: 1px solid #dee2e6;
 }
+.file-attachment-item {
+    transition: all 0.3s ease;
+}
+.file-attachment-item:hover {
+    background-color: #f8f9fa;
+    transform: translateY(-2px);
+    box-shadow: 0 2px 4px rgba(0,0,0,0.1);
+}
 @media print {
     .card-header, .card-footer, .btn {
         display: none !important;
@@ -231,6 +380,10 @@ $this->params['breadcrumbs'][] = $this->title;
     }
     .card-body {
         padding: 0 !important;
+    }
+    .file-attachment-item {
+        border: 1px solid #dee2e6 !important;
+        page-break-inside: avoid;
     }
 }
 </style>

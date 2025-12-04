@@ -5,601 +5,789 @@ use yii\helpers\Url;
 $this->title = 'Action Items - ' . Html::encode($meeting->title);
 ?>
 
-<div class="action-items-index">
-    <!-- Header Section -->
-    <div class="page-header mb-4">
-        <div class="row align-items-center">
-            <div class="col-md-8">
-                <h1 class="page-title">
-                    <i class="fas fa-tasks text-primary"></i>
-                    Action Items
-                </h1>
-                <p class="page-subtitle text-muted">
-                    <i class="fas fa-calendar-alt mr-1"></i>
-                    Meeting: <?= Html::encode($meeting->title) ?>
-                </p>
+<!-- Inline CSS for double line and compact inputs -->
+<style>
+    .double-line {
+        border: 0;
+        border-top: 2px solid #1a73e8;
+        height: 2px;
+        margin: 8px 0 20px;
+        position: relative;
+    }
+    .double-line::after {
+        content: '';
+        display: block;
+        width: 100%;
+        border-top: 2px solid #1a73e8;
+        position: absolute;
+        top: 3px;
+        left: 0;
+    }
+
+    /* Make all form labels bold */
+    label {
+        font-weight: 700;
+        color: #4b4a4aff;
+    }
+    
+    .form-header {
+        font-size: 0.9rem;
+        font-weight: 600;
+        color: rgb(10,12,14);
+        margin: 0;
+        padding-top: 5px;
+        display: flex;
+        align-items: center;
+        gap: 6px;
+    }
+    .form-header i { font-size: 1.1rem; color: rgb(10,12,14); }
+    .icon-circle {
+        background-color: #fff;
+        border: 2px solid #000;
+        border-radius: 50%;
+        display: inline-flex;
+        align-items: center;
+        justify-content: center;
+        width: 15px;
+        height: 15px;
+    }
+    .icon-circle i { font-size: 10px; color: #000; }
+    .form-control:not(textarea),
+    .form-select { height: 32px !important; padding: 4px 8px !important; font-size: 0.9rem; }
+    textarea.form-control { min-height: 100px !important; }
+    .form-group.d-flex { gap: 8px; justify-content: flex-start; }
+    .form-group.d-flex .btn { width: 140px; text-align: center; }
+    ::placeholder { color: #6c757d !important; opacity: 1 !important; }
+    ::-webkit-input-placeholder { color: #6c757d !important; }
+    :-ms-input-placeholder { color: #6c757d !important; }
+    ::-ms-input-placeholder { color: #6c757d !important; }
+    
+    /* Additional styles */
+    .field-hint {
+        font-size: 12px;
+        color: #6c757d;
+        margin-top: 4px;
+        font-style: italic;
+    }
+    
+    .form-actions {
+        margin-top: 20px;
+        padding-top: 20px;
+        border-top: 1px solid #dee2e6;
+        display: flex;
+        gap: 10px;
+    }
+    
+    .btn-submit {
+        background-color: #1a73e8;
+        border-color: #1a73e8;
+        color: white;
+        padding: 6px 20px;
+        font-size: 0.9rem;
+        font-weight: 600;
+    }
+    
+    .btn-submit:hover {
+        background-color: #0d62d9;
+        border-color: #0d62d9;
+        color: white;
+    }
+    
+    .btn-cancel {
+        background-color: #f8f9fa;
+        border-color: #dee2e6;
+        color: #495057;
+        padding: 6px 20px;
+        font-size: 0.9rem;
+        font-weight: 600;
+    }
+    
+    .btn-cancel:hover {
+        background-color: #e9ecef;
+        border-color: #dee2e6;
+        color: #495057;
+        text-decoration: none;
+    }
+    
+    /* Meeting info box */
+    .meeting-info {
+        background-color: #f8f9fa;
+        border: 1px solid #dee2e6;
+        border-radius: 4px;
+        padding: 12px;
+        margin-bottom: 15px;
+        font-size: 0.9rem;
+    }
+    
+    .meeting-info label {
+        font-weight: 600;
+        color: #495057;
+        display: block;
+        margin-bottom: 4px;
+    }
+    
+    .meeting-info .value {
+        color: #6c757d;
+    }
+    
+    /* Action items specific styles */
+    .action-items-container {
+        background: linear-gradient(135deg, #f5f7fa 0%, #e4edf5 100%);
+        min-height: 100vh;
+        padding: 20px;
+    }
+    
+    .action-card-container {
+        background: white;
+        border-radius: 12px;
+        box-shadow: 0 10px 30px rgba(0, 82, 204, 0.1);
+        overflow: hidden;
+        border: 1px solid #e1e8f0;
+        margin-bottom: 30px;
+    }
+    
+    .action-card-header {
+        padding: 20px;
+        border-bottom: 1px solid #e1e8f0;
+    }
+    
+    .action-card-body {
+        padding: 20px;
+    }
+    
+    .action-item-card {
+        background: white;
+        border: 1px solid #e1e8f0;
+        border-radius: 8px;
+        padding: 15px;
+        margin-bottom: 15px;
+        transition: all 0.3s ease;
+    }
+    
+    .action-item-card:hover {
+        transform: translateY(-2px);
+        box-shadow: 0 5px 15px rgba(0, 0, 0, 0.08);
+        border-color: #1a73e8;
+    }
+    
+    .action-item-number {
+        display: inline-flex;
+        align-items: center;
+        justify-content: center;
+        width: 28px;
+        height: 28px;
+        background-color: #e3f2fd;
+        color: #1a73e8;
+        border-radius: 50%;
+        font-weight: 600;
+        font-size: 0.9rem;
+        margin-right: 10px;
+    }
+    
+    .action-item-title {
+        font-size: 1.1rem;
+        font-weight: 600;
+        color: #333;
+        margin-bottom: 8px;
+    }
+    
+    .action-item-meta {
+        display: flex;
+        gap: 15px;
+        font-size: 0.85rem;
+        color: #666;
+        margin-top: 10px;
+        padding-top: 10px;
+        border-top: 1px solid #f0f0f0;
+    }
+    
+    .action-item-meta-item {
+        display: flex;
+        align-items: center;
+        gap: 5px;
+    }
+    
+    .action-item-actions {
+        margin-top: 15px;
+        display: flex;
+        gap: 8px;
+        flex-wrap: wrap;
+    }
+    
+    .btn-sm {
+        padding: 4px 12px;
+        font-size: 0.85rem;
+    }
+    
+    .btn-outline-primary {
+        color: #1a73e8;
+        border-color: #1a73e8;
+    }
+    
+    .btn-outline-primary:hover {
+        background-color: #1a73e8;
+        color: white;
+    }
+    
+    .btn-outline-info {
+        color: #17a2b8;
+        border-color: #17a2b8;
+    }
+    
+    .btn-outline-info:hover {
+        background-color: #17a2b8;
+        color: white;
+    }
+    
+    .btn-outline-success {
+        color: #28a745;
+        border-color: #28a745;
+    }
+    
+    .btn-outline-success:hover {
+        background-color: #28a745;
+        color: white;
+    }
+    
+    .btn-outline-danger {
+        color: #dc3545;
+        border-color: #dc3545;
+    }
+    
+    .btn-outline-danger:hover {
+        background-color: #dc3545;
+        color: white;
+    }
+    
+    .badge {
+        padding: 4px 8px;
+        font-size: 0.75rem;
+        font-weight: 500;
+        border-radius: 4px;
+    }
+    
+    .badge-success { background-color: #28a745 !important; }
+    .badge-warning { background-color: #ffc107 !important; color: #212529; }
+    .badge-danger { background-color: #dc3545 !important; }
+    .badge-secondary { background-color: #6c757d !important; }
+    .badge-info { background-color: #17a2b8 !important; }
+    .badge-primary { background-color: #1a73e8 !important; }
+    
+    .empty-state {
+        text-align: center;
+        padding: 50px 20px;
+        color: #6c757d;
+    }
+    
+    .empty-state-icon {
+        font-size: 3rem;
+        color: #adb5bd;
+        margin-bottom: 15px;
+    }
+    
+    .empty-state-title {
+        font-size: 1.25rem;
+        margin-bottom: 10px;
+        font-weight: 500;
+    }
+    
+    .empty-state-text {
+        font-size: 0.95rem;
+        margin-bottom: 20px;
+    }
+    
+    .stat-card {
+        background: white;
+        border: 1px solid #e1e8f0;
+        border-radius: 8px;
+        padding: 15px;
+        text-align: center;
+        margin-bottom: 15px;
+    }
+    
+    .stat-number {
+        font-size: 1.5rem;
+        font-weight: 600;
+        color: #1a73e8;
+        margin-bottom: 5px;
+    }
+    
+    .stat-label {
+        font-size: 0.85rem;
+        color: #666;
+        text-transform: uppercase;
+        letter-spacing: 0.5px;
+    }
+    
+    /* Table view */
+    .table-responsive {
+        border-radius: 8px;
+        border: 1px solid #e1e8f0;
+    }
+    
+    .table {
+        margin-bottom: 0;
+        border-collapse: separate;
+        border-spacing: 0;
+    }
+    
+    .table th {
+        background-color: #f8fafc;
+        color: #495057;
+        font-weight: 600;
+        font-size: 0.85rem;
+        text-transform: uppercase;
+        letter-spacing: 0.5px;
+        border-bottom: 2px solid #dee2e6 !important;
+        padding: 12px 15px;
+        white-space: nowrap;
+    }
+    
+    .table td {
+        padding: 15px;
+        vertical-align: middle;
+        border-top: 1px solid #eef6fb;
+    }
+    
+    .table tbody tr:hover {
+        background-color: rgba(30, 136, 229, 0.03);
+    }
+    
+    .table-row-warning {
+        background-color: rgba(255, 193, 7, 0.05) !important;
+    }
+    
+    /* Avatar styling */
+    .avatar-circle {
+        width: 32px;
+        height: 32px;
+    }
+    
+    .avatar-initials {
+        width: 100%;
+        height: 100%;
+        border-radius: 50%;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        font-size: 0.75rem;
+        font-weight: 600;
+        background-color: #e3f2fd;
+        color: #1e88e5;
+    }
+    
+    .action-description {
+        max-width: 300px;
+    }
+    
+    @media (max-width: 768px) {
+        .action-card-body {
+            padding: 15px;
+        }
+        
+        .action-item-actions {
+            flex-direction: column;
+        }
+        
+        .action-item-actions .btn {
+            width: 100%;
+        }
+        
+        .action-item-meta {
+            flex-direction: column;
+            gap: 5px;
+        }
+        
+        .table-responsive {
+            margin: 0 -15px;
+            width: calc(100% + 30px);
+        }
+        
+        .table {
+            min-width: 800px;
+        }
+    }
+    
+    @media print {
+        .action-items-container {
+            padding: 0;
+            background: none;
+        }
+        
+        .action-card-header,
+        .action-item-actions,
+        .btn-group,
+        .empty-state .btn {
+            display: none !important;
+        }
+        
+        .action-card-container {
+            border: none !important;
+            box-shadow: none !important;
+        }
+        
+        .action-item-card {
+            break-inside: avoid;
+            border: 1px solid #ddd !important;
+            box-shadow: none !important;
+        }
+        
+        .table {
+            border: 1px solid #dee2e6;
+        }
+        
+        .table th {
+            background-color: #f8f9fa !important;
+            color: #000 !important;
+        }
+    }
+</style>
+
+<div class="action-items-container">
+    <div class="action-card-container">
+        <div class="action-card-header">
+            <!-- Title with icon -->
+            <h4 class="form-header">
+                <span class="icon-circle">
+                    <i class="fa fa-tasks"></i>
+                </span>
+                Action Items - <?= Html::encode($meeting->title) ?>
+            </h4>
+
+            <!-- Decorative double line -->
+            <hr class="double-line">
+
+            <!-- Meeting Information -->
+            <div class="meeting-info mb-3">
+                <div class="row">
+                    <div class="col-md-6">
+                        <label>Meeting Title</label>
+                        <div class="value"><?= Html::encode($meeting->title) ?></div>
+                    </div>
+                    <div class="col-md-6">
+                        <label>Meeting Time</label>
+                        <div class="value">
+                            <?= $meeting->start_time ? Yii::$app->formatter->asDate($meeting->start_time) . ' ' . Yii::$app->formatter->asTime($meeting->start_time, 'short') : 'Not set' ?>
+                            <?= $meeting->end_time ? ' - ' . Yii::$app->formatter->asTime($meeting->end_time, 'short') : '' ?>
+                        </div>
+                    </div>
+                </div>
+                <?php if ($meeting->location): ?>
+                    <div class="row mt-2">
+                        <div class="col-12">
+                            <label>Location</label>
+                            <div class="value"><?= Html::encode($meeting->location) ?></div>
+                        </div>
+                    </div>
+                <?php endif; ?>
             </div>
-            <div class="col-md-4 text-md-right">
-                <?= Html::a('<i class="fas fa-plus-circle mr-1"></i> Add Action Item', 
-                    ['create', 'meeting_id' => $meeting->id], 
-                    ['class' => 'btn btn-primary btn-lg']
+
+            <!-- Statistics Row -->
+            <?php if ($actionItems): ?>
+            <div class="row mb-4">
+                <?php
+                // Predefine all possible status values
+                $stats = [
+                    'total' => count($actionItems),
+                    'pending' => 0,
+                    'in_progress' => 0,
+                    'completed' => 0,
+                    'overdue' => 0
+                ];
+                
+                foreach ($actionItems as $item) {
+                    // Ensure the status value exists in the stats array
+                    if (isset($stats[$item->status])) {
+                        $stats[$item->status]++;
+                    } else {
+                        // If status is not in predefined array, add to pending or other default category
+                        $stats['pending']++;
+                    }
+                    
+                    if ($item->due_date && strtotime($item->due_date) < time() && $item->status !== 'completed') {
+                        $stats['overdue']++;
+                    }
+                }
+                ?>
+                
+                <div class="col-md-3">
+                    <div class="stat-card">
+                        <div class="stat-number"><?= $stats['total'] ?></div>
+                        <div class="stat-label">Total Items</div>
+                    </div>
+                </div>
+                <div class="col-md-3">
+                    <div class="stat-card">
+                        <div class="stat-number"><?= $stats['pending'] ?></div>
+                        <div class="stat-label">Pending</div>
+                    </div>
+                </div>
+                <div class="col-md-3">
+                    <div class="stat-card">
+                        <div class="stat-number"><?= $stats['in_progress'] ?></div>
+                        <div class="stat-label">In Progress</div>
+                    </div>
+                </div>
+                <div class="col-md-3">
+                    <div class="stat-card">
+                        <div class="stat-number"><?= $stats['overdue'] ?></div>
+                        <div class="stat-label">Overdue</div>
+                    </div>
+                </div>
+            </div>
+            <?php endif; ?>
+
+            <!-- Action Buttons -->
+            <div class="form-actions">
+                <?= Html::a(
+                    '<i class="fa fa-arrow-left"></i> Back to Meetings',
+                    ['meetings/index'],
+                    ['class' => 'btn btn-cancel']
+                ) ?>
+                
+                <?= Html::a(
+                    '<i class="fa fa-eye"></i> View Meeting',
+                    ['meetings/view', 'id' => $meeting->id],
+                    ['class' => 'btn btn-cancel']
+                ) ?>
+                
+                <?= Html::a(
+                    '<i class="fa fa-plus"></i> New Action Item',
+                    ['create', 'meeting_id' => $meeting->id],
+                    ['class' => 'btn btn-submit']
                 ) ?>
             </div>
         </div>
-    </div>
 
-    <?php if ($actionItems): ?>
-        <!-- Stats Cards -->
-        <div class="row mb-4">
-            <?php
-            $statusCounts = [
-                'pending' => 0,
-                'in_progress' => 0,
-                'completed' => 0,
-                'overdue' => 0
-            ];
-            
-            foreach ($actionItems as $item) {
-                $statusCounts[$item->status]++;
-                if ($item->due_date && strtotime($item->due_date) < time() && $item->status !== 'completed') {
-                    $statusCounts['overdue']++;
-                }
-            }
-            ?>
-            
-            <div class="col-xl-3 col-md-6 mb-4">
-                <div class="card stat-card border-left-primary shadow h-100 py-2">
-                    <div class="card-body">
-                        <div class="row no-gutters align-items-center">
-                            <div class="col mr-2">
-                                <div class="text-xs font-weight-bold text-primary text-uppercase mb-1">
-                                    Total Action Items
-                                </div>
-                                <div class="h5 mb-0 font-weight-bold text-gray-800">
-                                    <?= count($actionItems) ?>
-                                </div>
-                            </div>
-                            <div class="col-auto">
-                                <i class="fas fa-tasks fa-2x text-gray-300"></i>
-                            </div>
-                        </div>
-                    </div>
-                </div>
-            </div>
-
-            <div class="col-xl-3 col-md-6 mb-4">
-                <div class="card stat-card border-left-warning shadow h-100 py-2">
-                    <div class="card-body">
-                        <div class="row no-gutters align-items-center">
-                            <div class="col mr-2">
-                                <div class="text-xs font-weight-bold text-warning text-uppercase mb-1">
-                                    Pending
-                                </div>
-                                <div class="h5 mb-0 font-weight-bold text-gray-800">
-                                    <?= $statusCounts['pending'] ?>
-                                </div>
-                            </div>
-                            <div class="col-auto">
-                                <i class="fas fa-clock fa-2x text-gray-300"></i>
-                            </div>
-                        </div>
-                    </div>
-                </div>
-            </div>
-
-            <div class="col-xl-3 col-md-6 mb-4">
-                <div class="card stat-card border-left-danger shadow h-100 py-2">
-                    <div class="card-body">
-                        <div class="row no-gutters align-items-center">
-                            <div class="col mr-2">
-                                <div class="text-xs font-weight-bold text-danger text-uppercase mb-1">
-                                    Overdue
-                                </div>
-                                <div class="h5 mb-0 font-weight-bold text-gray-800">
-                                    <?= $statusCounts['overdue'] ?>
-                                </div>
-                            </div>
-                            <div class="col-auto">
-                                <i class="fas fa-exclamation-triangle fa-2x text-gray-300"></i>
-                            </div>
-                        </div>
-                    </div>
-                </div>
-            </div>
-
-            <div class="col-xl-3 col-md-6 mb-4">
-                <div class="card stat-card border-left-success shadow h-100 py-2">
-                    <div class="card-body">
-                        <div class="row no-gutters align-items-center">
-                            <div class="col mr-2">
-                                <div class="text-xs font-weight-bold text-success text-uppercase mb-1">
-                                    Completed
-                                </div>
-                                <div class="h5 mb-0 font-weight-bold text-gray-800">
-                                    <?= $statusCounts['completed'] ?>
-                                </div>
-                            </div>
-                            <div class="col-auto">
-                                <i class="fas fa-check-circle fa-2x text-gray-300"></i>
-                            </div>
-                        </div>
-                    </div>
-                </div>
-            </div>
-        </div>
-
-        <!-- Action Items Table -->
-        <div class="card shadow mb-4">
-            <div class="card-header py-3">
-                <h6 class="m-0 font-weight-bold text-primary">
-                    <i class="fas fa-list mr-1"></i>
-                    Action Items List
-                </h6>
-            </div>
-            <div class="card-body">
-                <div class="table-responsive">
-                    <table class="table table-hover" id="actionItemsTable">
-                        <thead class="thead-light">
-                            <tr>
-                                <th width="50">#</th>
-                                <th>Description</th>
-                                <th>Status</th>
-                                <th>Due Date</th>
-                                <th>Assigned To</th>
-                                <th>Agenda Item</th>
-                                <th width="150">Actions</th>
-                            </tr>
-                        </thead>
-                        <tbody>
-                            <?php foreach ($actionItems as $index => $item): ?>
-                                <?php
-                                // Determine row class based on status and overdue
-                                $rowClass = '';
-                                $isOverdue = $item->due_date && 
-                                            strtotime($item->due_date) < time() && 
-                                            $item->status !== 'completed';
-                                
-                                if ($isOverdue) {
-                                    $rowClass = 'table-danger';
-                                } elseif ($item->status === 'completed') {
-                                    $rowClass = 'table-success';
-                                } elseif ($item->status === 'in_progress') {
-                                    $rowClass = 'table-info';
-                                }
-                                ?>
-                                <tr class="<?= $rowClass ?>">
-                                    <td class="text-center">
-                                        <span class="badge badge-light"><?= $index + 1 ?></span>
-                                    </td>
-                                    <td>
-                                        <div class="action-item-description">
-                                            <strong><?= Html::encode(mb_strimwidth($item->description, 0, 100, '...')) ?></strong>
-                                            <?php if (strlen($item->description) > 100): ?>
-                                                <small class="text-muted d-block mt-1">
-                                                    <a href="#" class="view-more" data-description="<?= Html::encode($item->description) ?>">
-                                                        <i class="fas fa-eye mr-1"></i>View full description
-                                                    </a>
-                                                </small>
-                                            <?php endif; ?>
-                                        </div>
-                                    </td>
-                                    <td>
-                                        <?php
-                                        $statusColors = [
-                                            'pending' => 'warning',
-                                            'in_progress' => 'info',
-                                            'completed' => 'success'
-                                        ];
-                                        $statusColor = $statusColors[$item->status] ?? 'secondary';
-                                        ?>
-                                        <span class="badge badge-<?= $statusColor ?>">
-                                            <?= ucfirst(str_replace('_', ' ', $item->status)) ?>
-                                        </span>
-                                        <?php if ($isOverdue): ?>
-                                            <br>
-                                            <small class="text-danger">
-                                                <i class="fas fa-exclamation-circle"></i> Overdue
-                                            </small>
-                                        <?php endif; ?>
-                                    </td>
-                                    <td>
-                                        <?php if ($item->due_date): ?>
-                                            <div class="<?= $isOverdue ? 'text-danger font-weight-bold' : '' ?>">
-                                                <?= Yii::$app->formatter->asDate($item->due_date) ?>
-                                            </div>
-                                            <?php if ($isOverdue): ?>
-                                                <small class="text-danger">
-                                                    <?= floor((time() - strtotime($item->due_date)) / (60 * 60 * 24)) ?> days
-                                                </small>
-                                            <?php endif; ?>
-                                        <?php else: ?>
-                                            <span class="text-muted">Not set</span>
-                                        <?php endif; ?>
-                                    </td>
-                                    <td>
-                                        <?php if ($item->assigned_to): ?>
-                                            <div class="assigned-user">
-                                                <div class="user-avatar">
-                                                    <i class="fas fa-user-circle"></i>
+        <div class="action-card-body">
+            <?php if ($actionItems): ?>
+                <!-- Action Items Table View -->
+                <div class="mb-4">
+                    <h5 class="form-header">
+                        <span class="icon-circle">
+                            <i class="fa fa-list-ul"></i>
+                        </span>
+                        Action Items List (<?= count($actionItems) ?>)
+                    </h5>
+                    <hr class="double-line">
+                    
+                    <div class="table-responsive">
+                        <table class="table">
+                            <thead>
+                                <tr>
+                                    <th width="40">#</th>
+                                    <th>Description</th>
+                                    <th>Status</th>
+                                    <th>Due Date</th>
+                                    <th>Assigned To</th>
+                                    <th>Related Agenda</th>
+                                    <th width="120" class="text-center">Actions</th>
+                                </tr>
+                            </thead>
+                            <tbody>
+                                <?php foreach ($actionItems as $index => $item): ?>
+                                    <?php
+                                    $isOverdue = $item->due_date && 
+                                                strtotime($item->due_date) < time() && 
+                                                $item->status !== 'completed';
+                                    ?>
+                                    <tr class="<?= $isOverdue ? 'table-row-warning' : '' ?>">
+                                        <td>
+                                            <div class="text-center text-muted"><?= $index + 1 ?></div>
+                                        </td>
+                                        <td>
+                                            <div class="action-description">
+                                                <div class="font-weight-medium">
+                                                    <?= Html::encode(mb_strimwidth($item->description, 0, 80, '...')) ?>
                                                 </div>
-                                                <div class="user-info">
-                                                    <span class="user-name">
-                                                        <?php 
-                                                        try {
-                                                            echo $item->assignedUser ? 
-                                                                Html::encode($item->assignedUser->username) : 
-                                                                'User ID: ' . $item->assigned_to;
-                                                        } catch (\Exception $e) {
-                                                            echo 'User ID: ' . $item->assigned_to;
-                                                        }
-                                                        ?>
+                                            </div>
+                                        </td>
+                                        <td>
+                                            <?php
+                                            $statusConfig = [
+                                                'pending' => ['class' => 'warning', 'icon' => 'clock', 'label' => 'Pending'],
+                                                'in_progress' => ['class' => 'primary', 'icon' => 'sync-alt', 'label' => 'In Progress'],
+                                                'completed' => ['class' => 'success', 'icon' => 'check', 'label' => 'Completed']
+                                            ];
+                                            $config = $statusConfig[$item->status] ?? ['class' => 'secondary', 'icon' => 'question', 'label' => 'Unknown'];
+                                            ?>
+                                            <span class="badge badge-<?= $config['class'] ?>">
+                                                <i class="fas fa-<?= $config['icon'] ?> fa-xs mr-1"></i>
+                                                <?= $config['label'] ?>
+                                            </span>
+                                            <?php if ($isOverdue): ?>
+                                                <small class="text-warning d-block mt-1">
+                                                    <i class="fas fa-exclamation-circle fa-xs mr-1"></i>
+                                                    Overdue
+                                                </small>
+                                            <?php endif; ?>
+                                        </td>
+                                        <td>
+                                            <?php if ($item->due_date): ?>
+                                                <div class="<?= $isOverdue ? 'text-warning font-weight-bold' : 'text-gray-700' ?>">
+                                                    <?= Yii::$app->formatter->asDate($item->due_date, 'medium') ?>
+                                                </div>
+                                                <?php if ($isOverdue): ?>
+                                                    <small class="text-warning">
+                                                        <?= floor((time() - strtotime($item->due_date)) / (60 * 60 * 24)) ?> days overdue
+                                                    </small>
+                                                <?php endif; ?>
+                                            <?php else: ?>
+                                                <span class="text-muted">Not set</span>
+                                            <?php endif; ?>
+                                        </td>
+                                        <td>
+                                            <?php if ($item->assigned_to): ?>
+                                                <div class="d-flex align-items-center">
+                                                    <div class="avatar-circle mr-2">
+                                                        <div class="avatar-initials">
+                                                            <?php 
+                                                            $initials = 'U';
+                                                            try {
+                                                                if ($item->assignedUser) {
+                                                                    $name = $item->assignedUser->username;
+                                                                    $words = explode(' ', $name);
+                                                                    $initials = '';
+                                                                    foreach ($words as $word) {
+                                                                        if (strlen($initials) < 2) {
+                                                                            $initials .= strtoupper(substr($word, 0, 1));
+                                                                        }
+                                                                    }
+                                                                }
+                                                            } catch (\Exception $e) {
+                                                                // Keep default values
+                                                            }
+                                                            ?>
+                                                            <?= $initials ?>
+                                                        </div>
+                                                    </div>
+                                                    <div>
+                                                        <div class="text-sm">
+                                                            <?php 
+                                                            try {
+                                                                echo $item->assignedUser ? 
+                                                                    Html::encode($item->assignedUser->username) : 
+                                                                    'User ' . $item->assigned_to;
+                                                            } catch (\Exception $e) {
+                                                                echo 'User ' . $item->assigned_to;
+                                                            }
+                                                            ?>
+                                                        </div>
+                                                    </div>
+                                                </div>
+                                            <?php else: ?>
+                                                <span class="text-muted">Unassigned</span>
+                                            <?php endif; ?>
+                                        </td>
+                                        <td>
+                                            <?php if ($item->agenda_item_id && $item->agendaItem): ?>
+                                                <div class="agenda-link">
+                                                    <i class="fas fa-link fa-xs text-primary mr-1"></i>
+                                                    <span class="text-sm">
+                                                        <?= Html::encode(mb_strimwidth($item->agendaItem->title, 0, 40, '...')) ?>
                                                     </span>
                                                 </div>
-                                            </div>
-                                        <?php else: ?>
-                                            <span class="text-muted">Unassigned</span>
-                                        <?php endif; ?>
-                                    </td>
-                                    <td>
-                                        <?php if ($item->agenda_item_id): ?>
-                                            <?php 
-                                            try {
-                                                echo $item->agendaItem ? 
-                                                    '<span class="badge badge-light">' . 
-                                                    Html::encode(mb_strimwidth($item->agendaItem->title, 0, 30, '...')) . 
-                                                    '</span>' : 
-                                                    'Agenda Item ID: ' . $item->agenda_item_id;
-                                            } catch (\Exception $e) {
-                                                echo 'Agenda Item ID: ' . $item->agenda_item_id;
-                                            }
-                                            ?>
-                                        <?php else: ?>
-                                            <span class="text-muted">Not linked</span>
-                                        <?php endif; ?>
-                                    </td>
-                                    <td>
-                                        <div class="action-buttons">
-                                            <?= Html::a('<i class="fas fa-eye"></i>', 
-                                                ['view', 'id' => $item->id], 
-                                                [
-                                                    'class' => 'btn btn-sm btn-outline-info',
-                                                    'title' => 'View',
-                                                    'data-toggle' => 'tooltip'
-                                                ]
-                                            ) ?>
-                                            <?= Html::a('<i class="fas fa-edit"></i>', 
-                                                ['update', 'id' => $item->id], 
-                                                [
-                                                    'class' => 'btn btn-sm btn-outline-primary',
-                                                    'title' => 'Edit',
-                                                    'data-toggle' => 'tooltip'
-                                                ]
-                                            ) ?>
-                                            <?= Html::a('<i class="fas fa-trash"></i>', 
-                                                ['delete', 'id' => $item->id], 
-                                                [
-                                                    'class' => 'btn btn-sm btn-outline-danger',
-                                                    'title' => 'Delete',
-                                                    'data-toggle' => 'tooltip',
-                                                    'data' => [
-                                                        'confirm' => 'Are you sure you want to delete this action item?',
-                                                        'method' => 'post'
+                                            <?php else: ?>
+                                                <span class="text-muted">—</span>
+                                            <?php endif; ?>
+                                        </td>
+                                        <td class="text-center">
+                                            <div class="action-item-actions">
+                                                <?= Html::a('<i class="fas fa-eye"></i>', 
+                                                    ['view', 'id' => $item->id], 
+                                                    [
+                                                        'class' => 'btn btn-sm btn-outline-info',
+                                                        'title' => 'View details'
                                                     ]
-                                                ]
-                                            ) ?>
-                                        </div>
-                                    </td>
-                                </tr>
-                            <?php endforeach; ?>
-                        </tbody>
-                    </table>
-                </div>
-            </div>
-        </div>
-
-        <!-- Export Options -->
-        <div class="row">
-            <div class="col-md-12">
-                <div class="card shadow">
-                    <div class="card-body">
-                        <h6 class="card-title text-muted mb-3">
-                            <i class="fas fa-download mr-2"></i>Export Options
-                        </h6>
-                        <div class="btn-group">
-                            <?= Html::a('<i class="fas fa-file-pdf"></i> PDF', 
-                                ['export', 'format' => 'pdf', 'meeting_id' => $meeting->id], 
-                                ['class' => 'btn btn-outline-danger', 'target' => '_blank']
-                            ) ?>
-                            <?= Html::a('<i class="fas fa-file-excel"></i> Excel', 
-                                ['export', 'format' => 'excel', 'meeting_id' => $meeting->id], 
-                                ['class' => 'btn btn-outline-success']
-                            ) ?>
-                            <?= Html::a('<i class="fas fa-print"></i> Print', '#', 
-                                ['class' => 'btn btn-outline-secondary', 'onclick' => 'window.print(); return false;']
-                            ) ?>
-                        </div>
+                                                ) ?>
+                                                <?= Html::a('<i class="fas fa-edit"></i>', 
+                                                    ['update', 'id' => $item->id], 
+                                                    [
+                                                        'class' => 'btn btn-sm btn-outline-primary',
+                                                        'title' => 'Edit item'
+                                                    ]
+                                                ) ?>
+                                                <?= Html::a('<i class="fas fa-trash"></i>', 
+                                                    ['delete', 'id' => $item->id], 
+                                                    [
+                                                        'class' => 'btn btn-sm btn-outline-danger',
+                                                        'title' => 'Delete item',
+                                                        'data' => [
+                                                            'confirm' => 'Are you sure you want to delete this action item?',
+                                                            'method' => 'post'
+                                                        ]
+                                                    ]
+                                                ) ?>
+                                            </div>
+                                        </td>
+                                    </tr>
+                                <?php endforeach; ?>
+                            </tbody>
+                        </table>
                     </div>
                 </div>
-            </div>
-        </div>
 
-    <?php else: ?>
-        <!-- Empty State -->
-        <div class="text-center py-5">
-            <div class="empty-state">
-                <i class="fas fa-tasks fa-4x text-muted mb-4"></i>
-                <h3 class="text-muted">No Action Items Found</h3>
-                <p class="text-muted mb-4">Get started by creating your first action item for this meeting.</p>
-                <?= Html::a('<i class="fas fa-plus mr-2"></i> Create Action Item', 
-                    ['create', 'meeting_id' => $meeting->id], 
-                    ['class' => 'btn btn-primary btn-lg']
-                ) ?>
-            </div>
-        </div>
-    <?php endif; ?>
-</div>
+                <!-- Export Options -->
+                <div class="mt-4">
+                    <h5 class="form-header">
+                        <span class="icon-circle">
+                            <i class="fa fa-download"></i>
+                        </span>
+                        Export Options
+                    </h5>
+                    <hr class="double-line">
+                    
+                    <div class="d-flex flex-wrap gap-2">
+                        <?= Html::a('<i class="fas fa-file-pdf mr-2"></i> PDF', 
+                            ['export', 'format' => 'pdf', 'meeting_id' => $meeting->id], 
+                            ['class' => 'btn btn-outline-danger btn-sm', 'target' => '_blank']
+                        ) ?>
+                        
+                        <?= Html::a('<i class="fas fa-file-excel mr-2"></i> Excel', 
+                            ['export', 'format' => 'excel', 'meeting_id' => $meeting->id], 
+                            ['class' => 'btn btn-outline-success btn-sm']
+                        ) ?>
+                        
+                        <?= Html::a('<i class="fas fa-print mr-2"></i> Print', '#', 
+                            ['class' => 'btn btn-outline-secondary btn-sm', 'onclick' => 'window.print(); return false;']
+                        ) ?>
+                    </div>
+                </div>
 
-<!-- Description Modal -->
-<div class="modal fade" id="descriptionModal" tabindex="-1" role="dialog" aria-labelledby="descriptionModalLabel" aria-hidden="true">
-    <div class="modal-dialog modal-lg" role="document">
-        <div class="modal-content">
-            <div class="modal-header bg-primary text-white">
-                <h5 class="modal-title" id="descriptionModalLabel">
-                    <i class="fas fa-align-left mr-2"></i>Action Item Description
-                </h5>
-                <button type="button" class="close text-white" data-dismiss="modal" aria-label="Close">
-                    <span aria-hidden="true">&times;</span>
-                </button>
-            </div>
-            <div class="modal-body">
-                <p id="fullDescription"></p>
-            </div>
-            <div class="modal-footer">
-                <button type="button" class="btn btn-secondary" data-dismiss="modal">Close</button>
-            </div>
+            <?php else: ?>
+                <!-- Empty State -->
+                <div class="empty-state">
+                    <div class="empty-state-icon">
+                        <i class="fas fa-clipboard-list"></i>
+                    </div>
+                    <h5 class="empty-state-title">No Action Items Found</h5>
+                    <p class="empty-state-text">Start tracking meeting outcomes by creating your first action item.</p>
+                    <?= Html::a('<i class="fas fa-plus mr-2"></i> Create Action Item', 
+                        ['create', 'meeting_id' => $meeting->id], 
+                        ['class' => 'btn btn-submit']
+                    ) ?>
+                </div>
+            <?php endif; ?>
         </div>
     </div>
 </div>
 
 <?php
-// CSS Styles
-$css = <<<CSS
-.action-items-index {
-    background: linear-gradient(135deg, #f5f7fa 0%, #e4edf5 100%);
-    min-height: 100vh;
-    padding: 20px;
-}
-
-.page-header {
-    background: white;
-    padding: 20px;
-    border-radius: 10px;
-    box-shadow: 0 2px 10px rgba(0, 0, 0, 0.05);
-    margin-bottom: 30px;
-}
-
-.page-title {
-    color: #2d3748;
-    font-weight: 600;
-    margin-bottom: 5px;
-}
-
-.page-subtitle {
-    font-size: 1rem;
-}
-
-.stat-card {
-    border-radius: 10px;
-    transition: transform 0.3s ease;
-}
-
-.stat-card:hover {
-    transform: translateY(-5px);
-}
-
-.border-left-primary {
-    border-left: 4px solid #4e73df !important;
-}
-
-.border-left-warning {
-    border-left: 4px solid #f6c23e !important;
-}
-
-.border-left-danger {
-    border-left: 4px solid #e74a3b !important;
-}
-
-.border-left-success {
-    border-left: 4px solid #1cc88a !important;
-}
-
-.card {
-    border: none;
-    border-radius: 10px;
-    box-shadow: 0 2px 15px rgba(0, 0, 0, 0.08);
-}
-
-.card-header {
-    border-bottom: 1px solid #e3e6f0;
-    background-color: #f8f9fc;
-    border-radius: 10px 10px 0 0 !important;
-}
-
-.table th {
-    border-top: none;
-    font-weight: 600;
-    color: #4a5568;
-    font-size: 0.875rem;
-    text-transform: uppercase;
-    letter-spacing: 0.5px;
-}
-
-.table td {
-    vertical-align: middle;
-    border-top: 1px solid #e3e6f0;
-}
-
-.table-hover tbody tr:hover {
-    background-color: #f8f9fa;
-}
-
-.badge {
-    font-weight: 500;
-    padding: 5px 10px;
-}
-
-.assigned-user {
-    display: flex;
-    align-items: center;
-    gap: 10px;
-}
-
-.user-avatar {
-    width: 32px;
-    height: 32px;
-    background: #e3f2fd;
-    border-radius: 50%;
-    display: flex;
-    align-items: center;
-    justify-content: center;
-    color: #1e88e5;
-}
-
-.user-name {
-    font-weight: 500;
-    font-size: 0.9rem;
-}
-
-.action-buttons {
-    display: flex;
-    gap: 5px;
-}
-
-.action-buttons .btn {
-    width: 32px;
-    height: 32px;
-    padding: 0;
-    display: flex;
-    align-items: center;
-    justify-content: center;
-    border-radius: 6px;
-}
-
-.empty-state {
-    padding: 40px 20px;
-}
-
-.empty-state i {
-    opacity: 0.3;
-}
-
-.table-danger {
-    background-color: rgba(231, 74, 59, 0.05);
-}
-
-.table-success {
-    background-color: rgba(28, 200, 138, 0.05);
-}
-
-.table-info {
-    background-color: rgba(78, 115, 223, 0.05);
-}
-
-.action-item-description {
-    max-width: 300px;
-}
-
-.view-more {
-    color: #1e88e5;
-    text-decoration: none;
-    font-size: 0.85rem;
-}
-
-.view-more:hover {
-    text-decoration: underline;
-}
-
-.btn-group .btn {
-    border-radius: 6px;
-    margin-right: 10px;
-}
-
-@media (max-width: 768px) {
-    .page-header {
-        text-align: center;
-    }
-    
-    .page-header .text-md-right {
-        text-align: center !important;
-        margin-top: 15px;
-    }
-    
-    .stat-card {
-        margin-bottom: 15px;
-    }
-    
-    .table-responsive {
-        border: none;
-    }
-    
-    .action-buttons {
-        flex-direction: column;
-        gap: 3px;
-    }
-    
-    .action-buttons .btn {
-        width: 100%;
-    }
-}
-
-@media print {
-    .page-header, .card-header, .action-buttons, .btn-group, .empty-state .btn {
-        display: none !important;
-    }
-    
-    .card {
-        border: none !important;
-        box-shadow: none !important;
-    }
-    
-    .table {
-        border: 1px solid #dee2e6;
-    }
-    
-    .table th {
-        background-color: #f8f9fa !important;
-        color: #000 !important;
-    }
-}
-CSS;
-
-$this->registerCss($css);
-
-// JavaScript for modal and tooltips
+// JavaScript for enhanced functionality
 $js = <<<JS
-$(function () {
-    // Initialize tooltips
-    $('[data-toggle="tooltip"]').tooltip();
-    
-    // Handle view more description
-    $('.view-more').click(function(e) {
-        e.preventDefault();
-        var description = $(this).data('description');
-        $('#fullDescription').text(description);
-        $('#descriptionModal').modal('show');
-    });
-    
-    // Make table rows clickable for viewing
+$(document).ready(function() {
+    // Add click handler to table rows
     $('table tbody tr').click(function(e) {
-        if (!$(e.target).is('a, button, .btn')) {
-            var viewUrl = $(this).find('a[title="View"]').attr('href');
-            if (viewUrl) {
-                window.location.href = viewUrl;
+        // Don't trigger if clicking on buttons or links
+        if (!$(e.target).is('a, button, .btn') && !$(e.target).parents('a, button, .btn').length) {
+            var viewBtn = $(this).find('a:contains("View")');
+            if (viewBtn.length) {
+                window.location.href = viewBtn.attr('href');
             }
         }
     }).css('cursor', 'pointer');
     
-    // Add row hover effect
+    // Add hover effect
     $('table tbody tr').hover(
         function() {
             $(this).addClass('table-hover');
@@ -608,14 +796,48 @@ $(function () {
             $(this).removeClass('table-hover');
         }
     );
+    
+    // Add hover effect to action item cards
+    $('.action-item-card').hover(
+        function() {
+            $(this).addClass('action-item-hover');
+        },
+        function() {
+            $(this).removeClass('action-item-hover');
+        }
+    );
+    
+    // Print styles
+    var printCSS = '\
+        @media print {\
+            .action-card-container {\
+                box-shadow: none !important;\
+                border: 1px solid #ddd !important;\
+            }\
+            .btn, .form-actions, .empty-state .btn, .action-item-actions {\
+                display: none !important;\
+            }\
+            .action-item-card {\
+                break-inside: avoid;\
+                border: 1px solid #ddd !important;\
+                box-shadow: none !important;\
+            }\
+            .table-responsive {\
+                border: none !important;\
+            }\
+            .table th {\
+                background-color: #f8f9fa !important;\
+                color: #000 !important;\
+            }\
+        }\
+    ';
+    
+    $('<style>').text(printCSS).appendTo('head');
 });
 JS;
 
 $this->registerJs($js);
 ?>
 
-<!-- Add Font Awesome if not already added -->
+<!-- Add Font Awesome -->
 <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.0.0/css/all.min.css">
-
-<!-- Add Bootstrap JS if not already added -->
-<script src="https://cdn.jsdelivr.net/npm/bootstrap@4.6.0/dist/js/bootstrap.bundle.min.js"></script>

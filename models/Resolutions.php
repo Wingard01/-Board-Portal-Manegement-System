@@ -14,7 +14,9 @@ use yii\db\Expression;
  * @property int|null $agenda_item_id
  * @property string $resolution_text
  * @property string|null $status
- * @property int|null $priority
+ * @property string|null $priority
+ * @property string|null $resolution_date
+ * @property string|null $voting_outcome
  * @property int|null $created_by
  * @property int|null $approved_by
  * @property string|null $created_at
@@ -46,38 +48,40 @@ class Resolutions extends \yii\db\ActiveRecord
         ];
     }
 
-    public function rules()
-    {
-        return [
-            [['agenda_item_id', 'created_by', 'approved_by'], 'default', 'value' => null],
-            [['status'], 'default', 'value' => 'proposed'],
-            [['meeting_id', 'resolution_text'], 'required'],
-            [['meeting_id', 'agenda_item_id', 'created_by', 'approved_by'], 'integer'],
-            [['resolution_text'], 'string'],
-            [['created_at', 'updated_at'], 'safe'],
-            [['status'], 'string', 'max' => 20],
-            [['agenda_item_id'], 'exist', 'skipOnError' => true, 'targetClass' => AgendaItems::class, 'targetAttribute' => ['agenda_item_id' => 'id']],
-            [['meeting_id'], 'exist', 'skipOnError' => true, 'targetClass' => Meetings::class, 'targetAttribute' => ['meeting_id' => 'id']],
-            [['created_by'], 'exist', 'skipOnError' => true, 'targetClass' => Users::class, 'targetAttribute' => ['created_by' => 'id']],
-            [['approved_by'], 'exist', 'skipOnError' => true, 'targetClass' => Users::class, 'targetAttribute' => ['approved_by' => 'id']],
-        ];
-    }
+// In models/Resolutions.php
+public function rules()
+{
+    return [
+        [['agenda_item_id', 'resolution_text', 'status'], 'required'],
+        [['agenda_item_id', 'approved_by', 'priority'], 'integer'],
+        [['resolution_date'], 'safe'],
+        [['status'], 'string', 'max' => 20],
+        [['agenda_item_id'], 'exist', 'skipOnError' => true, 'targetClass' => AgendaItems::class, 'targetAttribute' => ['agenda_item_id' => 'id']],
+        [['approved_by'], 'exist', 'skipOnError' => true, 'targetClass' => User::class, 'targetAttribute' => ['approved_by' => 'id']],
+        ['approved_by', 'default', 'value' => null],
+      ['priority', 'integer'],
+['priority', 'default', 'value' => 1],
 
-    public function attributeLabels()
-    {
-        return [
-            'id' => 'ID',
-            'meeting_id' => 'Meeting',
-            'agenda_item_id' => 'Agenda Item',
-            'resolution_text' => 'Resolution Text',
-            'status' => 'Status',
-            'priority' => 'Priority',
-            'created_by' => 'Created By',
-            'approved_by' => 'Approved By',
-            'created_at' => 'Created At',
-            'updated_at' => 'Updated At',
-        ];
-    }
+        ['status', 'default', 'value' => 'proposed'],
+    ];
+}
+
+public function attributeLabels()
+{
+    return [
+        'id' => 'ID',
+        'agenda_item_id' => 'Agenda Item',
+        'resolution_text' => 'Resolution Text',
+        'resolution_date' => 'Resolution Date',
+        'status' => 'Status',
+        'priority' => 'Priority',
+        'approved_by' => 'Approved By',
+        'created_at' => 'Created At',
+        'updated_at' => 'Updated At',
+        'created_by' => 'Created By',
+        'updated_by' => 'Updated By',
+    ];
+}
 
     public function getAgendaItem()
     {
@@ -97,5 +101,46 @@ class Resolutions extends \yii\db\ActiveRecord
     public function getMeeting()
     {
         return $this->hasOne(Meetings::class, ['id' => 'meeting_id']);
+    }
+    
+    /**
+     * Get status options for dropdown
+     */
+    public static function getStatusOptions()
+    {
+        return [
+            'draft' => 'Draft',
+            'proposed' => 'Proposed',
+            'approved' => 'Approved',
+            'rejected' => 'Rejected',
+            'pending' => 'Pending'
+        ];
+    }
+    
+    /**
+     * Get priority options for dropdown
+     */
+    public static function getPriorityOptions()
+    {
+        return [
+            'normal' => 'Normal Priority',
+            'urgent' => 'Urgent Priority'
+        ];
+    }
+    
+    /**
+     * Before save hook
+     */
+    public function beforeSave($insert)
+    {
+        if (parent::beforeSave($insert)) {
+            if ($insert) {
+                if (empty($this->created_by) && Yii::$app->user->id) {
+                    $this->created_by = Yii::$app->user->id;
+                }
+            }
+            return true;
+        }
+        return false;
     }
 }

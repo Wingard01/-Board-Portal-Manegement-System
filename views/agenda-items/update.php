@@ -11,76 +11,253 @@ use yii\helpers\ArrayHelper;
 $this->title = 'Update Agenda Item: ' . Html::encode($model->title);
 ?>
 
-<div class="agenda-items-wrapper">
+<!-- Inline CSS for double line and compact inputs -->
+<style>
+    .double-line {
+        border: 0;
+        border-top: 2px solid #1a73e8;
+        height: 2px;
+        margin: 8px 0 20px;
+        position: relative;
+    }
+    .double-line::after {
+        content: '';
+        display: block;
+        width: 100%;
+        border-top: 2px solid #1a73e8;
+        position: absolute;
+        top: 3px;
+        left: 0;
+    }
+
+    /* Make all form labels bold */
+    label {
+        font-weight: 700;
+        color: #4b4a4aff;
+    }
+    
+    .form-header {
+        font-size: 0.9rem;
+        font-weight: 600;
+        color: rgb(10,12,14);
+        margin: 0;
+        padding-top: 5px;
+        display: flex;
+        align-items: center;
+        gap: 6px;
+    }
+    .form-header i { font-size: 1.1rem; color: rgb(10,12,14); }
+    .icon-circle {
+        background-color: #fff;
+        border: 2px solid #000;
+        border-radius: 50%;
+        display: inline-flex;
+        align-items: center;
+        justify-content: center;
+        width: 15px;
+        height: 15px;
+    }
+    .icon-circle i { font-size: 10px; color: #000; }
+    .form-control:not(textarea),
+    .form-select { height: 32px !important; padding: 4px 8px !important; font-size: 0.9rem; }
+    textarea.form-control { min-height: 100px !important; }
+    .form-group.d-flex { gap: 8px; justify-content: flex-start; }
+    .form-group.d-flex .btn { width: 140px; text-align: center; }
+    ::placeholder { color: #6c757d !important; opacity: 1 !important; }
+    ::-webkit-input-placeholder { color: #6c757d !important; }
+    :-ms-input-placeholder { color: #6c757d !important; }
+    ::-ms-input-placeholder { color: #6c757d !important; }
+    
+    /* Additional styles */
+    .field-hint {
+        font-size: 12px;
+        color: #6c757d;
+        margin-top: 4px;
+        font-style: italic;
+    }
+    
+    .form-actions {
+        margin-top: 20px;
+        padding-top: 20px;
+        border-top: 1px solid #dee2e6;
+        display: flex;
+        gap: 10px;
+    }
+    
+    .btn-submit {
+        background-color: #1a73e8;
+        border-color: #1a73e8;
+        color: white;
+        padding: 6px 20px;
+        font-size: 0.9rem;
+        font-weight: 600;
+    }
+    
+    .btn-submit:hover {
+        background-color: #0d62d9;
+        border-color: #0d62d9;
+        color: white;
+    }
+    
+    .btn-cancel {
+        background-color: #f8f9fa;
+        border-color: #dee2e6;
+        color: #495057;
+        padding: 6px 20px;
+        font-size: 0.9rem;
+        font-weight: 600;
+    }
+    
+    .btn-cancel:hover {
+        background-color: #e9ecef;
+        border-color: #dee2e6;
+        color: #495057;
+        text-decoration: none;
+    }
+    
+    /* Meeting info box */
+    .meeting-info {
+        background-color: #f8f9fa;
+        border: 1px solid #dee2e6;
+        border-radius: 4px;
+        padding: 12px;
+        margin-bottom: 15px;
+        font-size: 0.9rem;
+    }
+    
+    .meeting-info label {
+        font-weight: 600;
+        color: #495057;
+        display: block;
+        margin-bottom: 4px;
+    }
+    
+    .meeting-info .value {
+        color: #6c757d;
+    }
+    
+    /* Additional styles for update form */
+    .agenda-items-update {
+        background: linear-gradient(135deg, #f5f7fa 0%, #e4edf5 100%);
+        min-height: 100vh;
+        padding: 20px;
+    }
+    
+    .agenda-items-form-container {
+        max-width: 1200px;
+        margin: 0 auto;
+        background: white;
+        border-radius: 12px;
+        box-shadow: 0 10px 30px rgba(0, 82, 204, 0.1);
+        overflow: hidden;
+        border: 1px solid #e1e8f0;
+    }
+    
+    .form-body {
+        padding: 30px;
+    }
+    
+    .form-info {
+        margin-top: 20px;
+        padding-top: 15px;
+        border-top: 1px solid #dee2e6;
+        font-size: 0.85rem;
+        color: #6c757d;
+    }
+    
+    .form-info i {
+        margin-right: 5px;
+    }
+    
+    /* Action items checkbox styling */
+    .bg-light {
+        background-color: #f8f9fa !important;
+    }
+    
+    .form-check-input:checked {
+        background-color: #1a73e8;
+        border-color: #1a73e8;
+    }
+    
+    .form-check-label {
+        font-weight: normal;
+        cursor: pointer;
+    }
+    
+    .form-check {
+        padding-left: 1.5rem;
+    }
+    
+    .form-check-input {
+        margin-left: -1.5rem;
+        margin-top: 0.3rem;
+    }
+    
+    .alert-info {
+        background-color: #e7f3fe;
+        border-color: #b8daff;
+        color: #004085;
+        padding: 0.75rem 1.25rem;
+        border-radius: 0.25rem;
+        font-size: 0.9rem;
+    }
+</style>
+
+<div class="agenda-items-update">
     <div class="agenda-items-form-container">
-        <!-- Form Header -->
-        <div class="form-header">
-            <div class="header-icon">
-                <i class="fas fa-list-alt"></i>
-            </div>
-            <div class="header-title">
-                <h2>Update Agenda Item</h2>
-                <p class="text-muted">Edit existing agenda item details</p>
-            </div>
-        </div>
-
-        <?php $form = ActiveForm::begin([
-            'options' => ['class' => 'agenda-items-form'],
-            'fieldConfig' => [
-                'template' => "{label}\n<div class=\"input-group\">{input}\n{hint}</div>\n{error}",
-                'labelOptions' => ['class' => 'control-label'],
-                'inputOptions' => ['class' => 'form-control'],
-                'errorOptions' => ['class' => 'invalid-feedback']
-            ]
-        ]); ?>
-
         <div class="form-body">
+            <!-- Title with plus icon -->
+            <h4 class="form-header">
+                <span class="icon-circle">
+                    <i class="fa fa-edit"></i>
+                </span>
+                <?= Html::encode($this->title) ?>
+            </h4>
+
+            <!-- Decorative double line -->
+            <hr class="double-line">
+
             <!-- Meeting Information -->
-            <div class="form-section">
-                <div class="section-label">
-                    <i class="fas fa-calendar-alt"></i>
-                    <span>Meeting Information</span>
-                </div>
-                
-                <div class="row mb-3">
+            <div class="meeting-info mb-3">
+                <div class="row">
                     <div class="col-md-6">
-                        <?= $form->field($model, 'meeting_id', [
-                            'template' => "{label}\n<div class=\"input-group input-group-blue\">
-                                <div class=\"input-group-prepend\">
-                                    <span class=\"input-group-text\"><i class=\"fas fa-calendar-alt\"></i></span>
-                                </div>
-                                {input}
-                            </div>\n{hint}\n{error}"
-                        ])->dropDownList(
-                            ArrayHelper::map($meetings, 'id', 'title'),
-                            [
-                                'prompt' => 'Select Meeting',
-                                'class' => 'form-control select2-blue',
-                                'disabled' => true // Usually meetings shouldn't be changed
-                            ]
-                        )->label('<i class="fas fa-calendar-alt mr-1"></i> Meeting') ?>
+                        <label>Meeting Title</label>
+                        <div class="value">
+                            <?= $model->meeting ? Html::encode($model->meeting->title) : 'Meeting not found' ?>
+                        </div>
                     </div>
                     <div class="col-md-6">
-                        <div class="form-group">
-                            <label class="control-label">
-                                <i class="fas fa-clock mr-1"></i> Current Meeting Info
-                            </label>
-                            <div class="input-group input-group-blue">
-                                <div class="input-group-prepend">
-                                    <span class="input-group-text"><i class="fas fa-info-circle"></i></span>
-                                </div>
-                                <input type="text" class="form-control" 
-                                    value="<?= $model->meeting ? Html::encode($model->meeting->title) : 'Meeting not found' ?>" 
-                                    readonly>
-                            </div>
-                            <small class="form-text text-muted">
-                                Meeting date: 
-                                <?= $model->meeting && $model->meeting->start_time ? 
-                                    Yii::$app->formatter->asDate($model->meeting->start_time) : 'Date not set' ?>
-                            </small>
+                        <label>Meeting Time</label>
+                        <div class="value">
+                            <?php if ($model->meeting && $model->meeting->start_time): ?>
+                                <?= Yii::$app->formatter->asDate($model->meeting->start_time) . ' ' . Yii::$app->formatter->asTime($model->meeting->start_time, 'short') ?>
+                                <?= $model->meeting->end_time ? ' - ' . Yii::$app->formatter->asTime($model->meeting->end_time, 'short') : '' ?>
+                            <?php else: ?>
+                                Not set
+                            <?php endif; ?>
                         </div>
                     </div>
                 </div>
+            </div>
+
+            <?php $form = ActiveForm::begin([
+                'options' => ['class' => 'agenda-items-form'],
+                'fieldConfig' => [
+                    'template' => "{label}\n{input}\n{hint}\n{error}",
+                    'options' => ['class' => 'form-group mb-3']
+                ]
+            ]); ?>
+
+            <!-- Meeting Selection Dropdown -->
+            <div class="form-group">
+                <?= $form->field($model, 'meeting_id')
+                    ->dropDownList(
+                        ArrayHelper::map($meetings, 'id', 'title'),
+                        [
+                            'prompt' => 'Select Meeting',
+                            'class' => 'form-control form-select'
+                        ]
+                    )->label('Meeting') ?>
             </div>
 
             <!-- Two Column Layout -->
@@ -88,507 +265,257 @@ $this->title = 'Update Agenda Item: ' . Html::encode($model->title);
                 <!-- Left Column -->
                 <div class="col-md-6">
                     <!-- Title -->
-                    <div class="form-section">
-                        <div class="section-label">
-                            <i class="fas fa-heading"></i>
-                            <span>Basic Information</span>
-                        </div>
-                        
-                        <?= $form->field($model, 'title', [
-                            'template' => "{label}\n<div class=\"input-group input-group-blue\">
-                                <div class=\"input-group-prepend\">
-                                    <span class=\"input-group-text\"><i class=\"fas fa-heading\"></i></span>
-                                </div>
-                                {input}
-                            </div>\n{hint}\n{error}"
-                        ])->textInput([
-                            'maxlength' => true,
-                            'placeholder' => 'Enter agenda item title...'
-                        ])->label('<i class="fas fa-heading mr-1"></i> Title') ?>
+                    <div class="form-group">
+                        <?= $form->field($model, 'title')
+                            ->textInput([
+                                'maxlength' => true,
+                                'placeholder' => 'Enter agenda item title...'
+                            ])
+                            ->label('Title') ?>
                     </div>
 
                     <!-- Priority -->
-                    <div class="form-section">
-                        <?= $form->field($model, 'priority', [
-                            'template' => "{label}\n<div class=\"input-group input-group-blue\">
-                                <div class=\"input-group-prepend\">
-                                    <span class=\"input-group-text\"><i class=\"fas fa-flag\"></i></span>
-                                </div>
-                                {input}
-                            </div>\n{hint}\n{error}"
-                        ])->dropDownList([
-                            1 => 'Low Priority',
-                            2 => 'Medium Priority',
-                            3 => 'High Priority',
-                        ], [
-                            'class' => 'form-control select2-blue'
-                        ])->label('<i class="fas fa-flag mr-1"></i> Priority') ?>
-                    </div>
-                    
-                    <!-- Assigned Users -->
-                    <div class="form-section">
-                        <div class="form-group">
-                            <label class="control-label">
-                                <i class="fas fa-users mr-1"></i> Presenter / Owner (Optional)
-                            </label>
-                            <div class="input-group input-group-blue">
-                                <div class="input-group-prepend">
-                                    <span class="input-group-text"><i class="fas fa-user"></i></span>
-                                </div>
-                                <select class="form-control select2-blue" name="presenter_id" id="presenter_id">
-                                    <option value="">Select Presenter</option>
-                                    <?php foreach ($users as $user): ?>
-                                        <option value="<?= $user->id ?>" <?= isset($model->presenter_id) && $model->presenter_id == $user->id ? 'selected' : '' ?>>
-                                            <?= Html::encode($user->username) ?>
-                                        </option>
-                                    <?php endforeach; ?>
-                                </select>
-                            </div>
-                            <small class="form-text text-muted">Optional: Person responsible for presenting this agenda item</small>
-                        </div>
+                    <div class="form-group">
+                        <?= $form->field($model, 'priority')
+                            ->dropDownList([
+                                1 => 'Low Priority',
+                                2 => 'Medium Priority',
+                                3 => 'High Priority',
+                            ], [
+                                'prompt' => 'Select Priority Level',
+                                'class' => 'form-control form-select'
+                            ])->label('Priority') ?>
                     </div>
                 </div>
 
                 <!-- Right Column -->
                 <div class="col-md-6">
                     <!-- Status -->
-                    <div class="form-section">
-                        <div class="section-label">
-                            <i class="fas fa-chart-line"></i>
-                            <span>Status & Tracking</span>
-                        </div>
-                        
-                        <?= $form->field($model, 'status', [
-                            'template' => "{label}\n<div class=\"input-group input-group-blue\">
-                                <div class=\"input-group-prepend\">
-                                    <span class=\"input-group-text\"><i class=\"fas fa-chart-line\"></i></span>
-                                </div>
-                                {input}
-                            </div>\n{hint}\n{error}"
-                        ])->dropDownList([
-                            'pending' => 'Pending',
-                            'in_progress' => 'In Progress',
-                            'completed' => 'Completed',
-                            'deferred' => 'Deferred',
-                            'cancelled' => 'Cancelled'
-                        ], ['class' => 'form-control select2-blue'])->label('<i class="fas fa-chart-line mr-1"></i> Status') ?>
+                    <div class="form-group">
+                        <?= $form->field($model, 'status')
+                            ->dropDownList([
+                                'pending' => 'Pending',
+                                'in_progress' => 'In Progress',
+                                'completed' => 'Completed',
+                                'deferred' => 'Deferred',
+                                'cancelled' => 'Cancelled'
+                            ], ['class' => 'form-control form-select'])->label('Status') ?>
                     </div>
 
-                    <!-- Time Allocation -->
-                    <div class="form-section">
+                    <!-- Time Allocation (Optional) -->
+                    <div class="form-group">
+                        <label>Estimated Duration (optional)</label>
+                        <div class="input-group">
+                            <input type="number" 
+                                   class="form-control" 
+                                   placeholder="Minutes" 
+                                   min="1" 
+                                   max="240"
+                                   name="estimated_duration"
+                                   value="<?= isset($model->estimated_duration) ? $model->estimated_duration : '' ?>">
+                            <span class="input-group-text">minutes</span>
+                        </div>
+                        <div class="field-hint">Optional: Estimated time needed for this agenda item</div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Description -->
+            <div class="form-group">
+                <?= $form->field($model, 'description')
+                    ->textarea([
+                        'rows' => 5,
+                        'placeholder' => 'Enter detailed description of the agenda item. Include any background information, objectives, and expected outcomes...',
+                        'class' => 'form-control'
+                    ])
+                    ->label('Description') ?>
+                <div class="field-hint">Be specific about what needs to be discussed, any decisions required, and expected outcomes.</div>
+            </div>
+
+            <!-- Additional Information -->
+            <div class="form-group">
+                <label>Additional Information (Optional)</label>
+                <div class="row">
+                    <div class="col-md-6">
                         <div class="form-group">
-                            <label class="control-label">
-                                <i class="fas fa-hourglass-half mr-1"></i> Estimated Duration (Optional)
-                            </label>
-                            <div class="input-group input-group-blue">
-                                <div class="input-group-prepend">
-                                    <span class="input-group-text"><i class="fas fa-clock"></i></span>
-                                </div>
-                                <input type="number" class="form-control" 
-                                    name="estimated_duration" 
-                                    id="estimated_duration"
-                                    value="<?= isset($model->estimated_duration) ? $model->estimated_duration : '' ?>"
-                                    placeholder="Minutes" 
-                                    min="1" 
-                                    max="240">
-                                <div class="input-group-append">
-                                    <span class="input-group-text">minutes</span>
-                                </div>
-                            </div>
-                            <small class="form-text text-muted">Optional: Estimated time needed for this agenda item</small>
+                            <label class="form-label">Presenter / Owner</label>
+                            <input type="text" 
+                                   class="form-control" 
+                                   placeholder="Name of person presenting this item"
+                                   name="presenter"
+                                   value="<?= isset($model->presenter) ? $model->presenter : '' ?>">
                         </div>
                     </div>
-                    
-                    <!-- Updated By -->
-                    <div class="form-section">
-                        <?= $form->field($model, 'updated_by')->hiddenInput(['value' => Yii::$app->user->id])->label(false) ?>
-                        
+                    <div class="col-md-6">
                         <div class="form-group">
-                            <label class="control-label">
-                                <i class="fas fa-user-edit mr-1"></i> Updated By (Auto)
-                            </label>
-                            <div class="input-group input-group-blue">
-                                <div class="input-group-prepend">
-                                    <span class="input-group-text"><i class="fas fa-user"></i></span>
+                            <label class="form-label">Supporting Documents</label>
+                            <input type="file" class="form-control" id="supportingDocs" name="supportingDocs[]" multiple>
+                            <div class="field-hint">Upload any supporting documents (PDF, Word, Excel)</div>
+                            
+                            <?php if (isset($model->attachments) && !empty($model->attachments)): ?>
+                                <div class="mt-2">
+                                    <small class="text-muted">Current documents:</small>
+                                    <ul class="list-unstyled mb-0">
+                                        <?php foreach ($model->attachments as $attachment): ?>
+                                            <li>
+                                                <small>
+                                                    <i class="fas fa-file-pdf text-danger"></i>
+                                                    <?= Html::encode($attachment->filename) ?>
+                                                    <?= Html::a('<i class="fas fa-trash-alt text-danger"></i>', 
+                                                        ['delete-attachment', 'id' => $model->id, 'attachmentId' => $attachment->id], 
+                                                        [
+                                                            'class' => 'ml-2',
+                                                            'title' => 'Delete document',
+                                                            'data-confirm' => 'Are you sure you want to delete this document?'
+                                                        ]
+                                                    ) ?>
+                                                </small>
+                                            </li>
+                                        <?php endforeach; ?>
+                                    </ul>
                                 </div>
-                                <input type="text" class="form-control" 
-                                    value="<?= Yii::$app->user->identity->username ?>" 
-                                    readonly>
-                            </div>
-                            <small class="form-text text-muted">This will be automatically set to your user account</small>
+                            <?php endif; ?>
                         </div>
                     </div>
                 </div>
             </div>
 
-            <!-- Full Width Description -->
-            <div class="row">
-                <div class="col-12">
-                    <div class="form-section">
-                        <div class="section-label">
-                            <i class="fas fa-align-left"></i>
-                            <span>Detailed Description</span>
-                        </div>
+            <!-- Link Existing Action Items -->
+            <div class="form-group">
+                <label>Link Existing Action Items (Optional)</label>
+                <div class="bg-light p-3 rounded border">
+                    <small class="text-muted d-block mb-2">Select action items from this meeting to link to this agenda item:</small>
+                    <div class="row">
+                        <?php 
+                        // Get all action items for this meeting
+                        $actionItems = \app\models\ActionItems::find()
+                            ->where(['meeting_id' => $model->meeting_id])
+                            ->orderBy(['created_at' => SORT_DESC])
+                            ->all();
                         
-                        <?= $form->field($model, 'description', [
-                            'template' => "{label}\n{input}\n{hint}\n{error}"
-                        ])->textarea([
-                            'rows' => 6,
-                            'placeholder' => 'Enter detailed description of the agenda item. Include any background information, objectives, and expected outcomes...',
-                            'class' => 'form-control description-textarea'
-                        ])->label('<i class="fas fa-align-left mr-1"></i> Description') ?>
+                        // Get action items already linked to this agenda item
+                        $linkedActionItemIds = ArrayHelper::getColumn($model->actionItems, 'id');
+                        ?>
                         
-                        <div class="description-tips">
-                            <small class="text-muted">
-                                <i class="fas fa-lightbulb"></i> 
-                                <strong>Tips:</strong> Be specific about what needs to be discussed, any decisions required, and expected outcomes.
-                            </small>
-                        </div>
-                    </div>
-                </div>
-            </div>
-
-            <!-- Discussion Points (Optional) -->
-            <div class="row">
-                <div class="col-12">
-                    <div class="form-section">
-                        <div class="section-label">
-                            <i class="fas fa-comments"></i>
-                            <span>Discussion Points (Optional)</span>
-                        </div>
-                        
-                        <div class="card border-light">
-                            <div class="card-body">
-                                <div class="form-group">
-                                    <label class="control-label">
-                                        <i class="fas fa-list-ol mr-1"></i> Key Points to Discuss
+                        <?php if (!empty($actionItems)): ?>
+                            <?php foreach ($actionItems as $actionItem): ?>
+                            <div class="col-md-6 mb-2">
+                                <div class="form-check">
+                                    <input type="checkbox" 
+                                           class="form-check-input" 
+                                           name="linked_action_items[]" 
+                                           value="<?= $actionItem->id ?>"
+                                           id="action_item_<?= $actionItem->id ?>"
+                                           <?= in_array($actionItem->id, $linkedActionItemIds) ? 'checked' : '' ?>>
+                                    <label class="form-check-label" for="action_item_<?= $actionItem->id ?>">
+                                        <small>
+                                            <strong><?= Html::encode(substr($actionItem->description, 0, 50)) ?>...</strong><br>
+                                            <span class="text-muted">
+                                                Status: <?= ucfirst($actionItem->status) ?>,
+                                                Due: <?= $actionItem->due_date ? date('Y-m-d', strtotime($actionItem->due_date)) : 'No due date' ?>
+                                            </span>
+                                        </small>
                                     </label>
-                                    <textarea class="form-control" 
-                                        name="discussion_points" 
-                                        id="discussion_points"
-                                        rows="3" 
-                                        placeholder="List key points or questions to be discussed during this agenda item..."><?= isset($model->discussion_points) ? $model->discussion_points : '' ?></textarea>
-                                    <small class="form-text text-muted">One point per line or separated by bullets</small>
                                 </div>
                             </div>
-                        </div>
+                            <?php endforeach; ?>
+                        <?php else: ?>
+                            <div class="col-12">
+                                <div class="alert alert-info mb-0">
+                                    <i class="fas fa-info-circle"></i> No action items have been created for this meeting yet.
+                                </div>
+                            </div>
+                        <?php endif; ?>
+                    </div>
+                    <div class="field-hint mt-2">
+                        Check the boxes to link existing action items to this agenda item. Uncheck to unlink.
                     </div>
                 </div>
             </div>
-        </div>
 
-        <!-- Form Footer -->
-        <div class="form-footer">
-            <div class="action-buttons">
+            <!-- Updated By (hidden field) -->
+            <?= $form->field($model, 'updated_by')->hiddenInput(['value' => Yii::$app->user->id])->label(false) ?>
+
+            <!-- Form Actions -->
+            <div class="form-actions">
                 <?= Html::a(
-                    '<i class="fas fa-times"></i> Cancel',
+                    '<i class="fa fa-times"></i> Cancel',
                     ['view', 'id' => $model->id],
-                    ['class' => 'btn btn-outline-secondary btn-cancel']
+                    ['class' => 'btn btn-cancel']
+                ) ?>
+                
+                <?= Html::a(
+                    '<i class="fa fa-eye"></i> View',
+                    ['view', 'id' => $model->id],
+                    ['class' => 'btn btn-outline-info btn-cancel']
                 ) ?>
                 
                 <?= Html::submitButton(
-                    '<i class="fas fa-save"></i> Update Agenda Item',
-                    ['class' => 'btn btn-primary btn-submit']
+                    '<i class="fa fa-save"></i> Update Agenda Item',
+                    ['class' => 'btn btn-submit']
                 ) ?>
             </div>
-            
+
+            <!-- Form Info -->
             <div class="form-info">
                 <p class="mb-0">
-                    <small class="text-muted">
-                        <i class="fas fa-info-circle"></i>
-                        Created: <?= $model->created_at ? date('F j, Y, g:i a', strtotime($model->created_at)) : 'N/A' ?>
-                        <?php if ($model->updated_at && $model->updated_at != $model->created_at): ?>
-                            | Last updated: <?= date('F j, Y, g:i a', strtotime($model->updated_at)) ?>
-                        <?php endif; ?>
-                    </small>
+                    <i class="fa fa-info-circle"></i>
+                    Created: <?= $model->created_at ? date('F j, Y, g:i a', strtotime($model->created_at)) : 'N/A' ?>
+                    <?php if ($model->updated_at && $model->updated_at != $model->created_at): ?>
+                        | Last updated: <?= date('F j, Y, g:i a', strtotime($model->updated_at)) ?>
+                    <?php endif; ?>
+                    <?php if (isset($model->createdBy) && $model->createdBy): ?>
+                        | Created by: <?= Html::encode($model->createdBy->username) ?>
+                    <?php endif; ?>
                 </p>
             </div>
-        </div>
 
-        <?php ActiveForm::end(); ?>
+            <?php ActiveForm::end(); ?>
+        </div>
     </div>
 </div>
 
 <?php
-// CSS Styles
-$css = <<<CSS
-.agenda-items-wrapper {
-    background: linear-gradient(135deg, #f5f7fa 0%, #e4edf5 100%);
-    min-height: 100vh;
-    padding: 20px;
-}
-
-.agenda-items-form-container {
-    max-width: 1200px;
-    margin: 0 auto;
-    background: white;
-    border-radius: 12px;
-    box-shadow: 0 10px 30px rgba(0, 82, 204, 0.1);
-    overflow: hidden;
-    border: 1px solid #e1e8f0;
-}
-
-.form-header {
-    background: linear-gradient(135deg, #1e88e5 0%, #1565c0 100%);
-    color: white;
-    padding: 25px 30px;
-    display: flex;
-    align-items: center;
-    gap: 20px;
-}
-
-.header-icon {
-    background: rgba(255, 255, 255, 0.15);
-    width: 60px;
-    height: 60px;
-    border-radius: 12px;
-    display: flex;
-    align-items: center;
-    justify-content: center;
-    font-size: 28px;
-    backdrop-filter: blur(10px);
-}
-
-.header-title h2 {
-    margin: 0;
-    font-weight: 600;
-    font-size: 1.8rem;
-}
-
-.header-title p {
-    margin: 5px 0 0 0;
-    opacity: 0.9;
-    font-size: 0.95rem;
-}
-
-.form-body {
-    padding: 30px;
-}
-
-.form-section {
-    margin-bottom: 25px;
-}
-
-.section-label {
-    display: flex;
-    align-items: center;
-    gap: 10px;
-    margin-bottom: 15px;
-    padding-bottom: 8px;
-    border-bottom: 2px solid #e3f2fd;
-    color: #1565c0;
-    font-weight: 600;
-    font-size: 0.95rem;
-    text-transform: uppercase;
-    letter-spacing: 0.5px;
-}
-
-.section-label i {
-    font-size: 1rem;
-}
-
-.input-group-blue {
-    border-radius: 8px;
-    overflow: hidden;
-    border: 1px solid #e1e8f0;
-    transition: all 0.3s ease;
-}
-
-.input-group-blue:focus-within {
-    border-color: #1e88e5;
-    box-shadow: 0 0 0 3px rgba(30, 136, 229, 0.1);
-}
-
-.input-group-blue .input-group-text {
-    background: #e3f2fd;
-    border: none;
-    color: #1565c0;
-    font-size: 1rem;
-    padding: 0 15px;
-}
-
-.input-group-blue .form-control {
-    border: none;
-    border-left: 1px solid #e1e8f0;
-    padding: 12px 15px;
-    height: auto;
-}
-
-.input-group-blue .form-control:focus {
-    box-shadow: none;
-}
-
-.input-group-blue .form-control[readonly] {
-    background-color: #f8f9fa;
-    cursor: not-allowed;
-}
-
-.select2-blue {
-    border: none !important;
-}
-
-.select2-blue:focus {
-    box-shadow: none !important;
-}
-
-.description-textarea {
-    border: 1px solid #e1e8f0;
-    border-radius: 8px;
-    padding: 15px;
-    font-size: 0.95rem;
-    transition: all 0.3s ease;
-    resize: vertical;
-    min-height: 150px;
-}
-
-.description-textarea:focus {
-    border-color: #1e88e5;
-    box-shadow: 0 0 0 3px rgba(30, 136, 229, 0.1);
-}
-
-.description-tips {
-    margin-top: 10px;
-    padding: 10px 15px;
-    background-color: #f8f9fa;
-    border-radius: 6px;
-    border-left: 3px solid #1e88e5;
-}
-
-.card.border-light {
-    border: 1px solid #e1e8f0 !important;
-    border-radius: 8px;
-}
-
-.form-footer {
-    background: #f8fafc;
-    padding: 20px 30px;
-    border-top: 1px solid #e1e8f0;
-    display: flex;
-    justify-content: space-between;
-    align-items: center;
-}
-
-.action-buttons {
-    display: flex;
-    gap: 15px;
-}
-
-.btn-cancel {
-    padding: 10px 25px;
-    border-radius: 8px;
-    font-weight: 500;
-    transition: all 0.3s ease;
-    border: 1px solid #cbd5e0;
-}
-
-.btn-cancel:hover {
-    background: #e2e8f0;
-    border-color: #a0aec0;
-}
-
-.btn-submit {
-    background: linear-gradient(135deg, #1e88e5 0%, #1565c0 100%);
-    border: none;
-    padding: 10px 30px;
-    border-radius: 8px;
-    font-weight: 500;
-    transition: all 0.3s ease;
-}
-
-.btn-submit:hover {
-    transform: translateY(-2px);
-    box-shadow: 0 5px 15px rgba(30, 136, 229, 0.3);
-}
-
-.btn-submit:active {
-    transform: translateY(0);
-}
-
-.form-info {
-    text-align: right;
-}
-
-.invalid-feedback {
-    color: #e53935;
-    font-size: 0.875rem;
-    margin-top: 5px;
-}
-
-.control-label {
-    color: #2d3748;
-    font-weight: 500;
-    margin-bottom: 8px;
-    display: flex;
-    align-items: center;
-}
-
-.control-label i {
-    margin-right: 8px;
-    color: #1e88e5;
-}
-
-.form-text.text-muted {
-    margin-top: 5px;
-    font-size: 0.85rem;
-}
-
-/* Responsive Design */
-@media (max-width: 768px) {
-    .agenda-items-form-container {
-        margin: 10px;
-        border-radius: 8px;
-    }
-    
-    .form-header {
-        padding: 20px;
-        flex-direction: column;
-        text-align: center;
-        gap: 15px;
-    }
-    
-    .header-icon {
-        width: 50px;
-        height: 50px;
-        font-size: 24px;
-    }
-    
-    .form-body {
-        padding: 20px;
-    }
-    
-    .form-footer {
-        flex-direction: column;
-        gap: 15px;
-        text-align: center;
-    }
-    
-    .action-buttons {
-        flex-direction: column;
-        width: 100%;
-    }
-    
-    .btn-cancel, .btn-submit {
-        width: 100%;
-    }
-    
-    .form-info {
-        text-align: center;
-    }
-}
-CSS;
-
-$this->registerCss($css);
-
 // JavaScript for enhanced form functionality
 $js = <<<JS
 $(document).ready(function() {
-    // Initialize Select2 if available
-    if ($.fn.select2) {
-        $('.select2-blue').select2({
-            theme: 'bootstrap4',
-            minimumResultsForSearch: 10
-        });
-    }
+    // File upload preview
+    $('#supportingDocs').on('change', function() {
+        const files = this.files;
+        if (files.length > 0) {
+            let fileList = $('<div class="mt-2"><small class="text-muted">Selected files:</small><ul class="list-unstyled mb-0"></ul></div>');
+            const list = fileList.find('ul');
+            
+            for (let i = 0; i < files.length; i++) {
+                const file = files[i];
+                const listItem = $('<li><small><i class="fas fa-file text-primary mr-1"></i>' + 
+                                 file.name + ' (' + (file.size / 1024).toFixed(2) + ' KB)</small></li>');
+                list.append(listItem);
+            }
+            
+            $(this).next('.field-hint').before(fileList);
+        }
+    });
+    
+    // Form validation
+    $('form').on('submit', function() {
+        const title = $('#agendaitems-title').val().trim();
+        const meetingId = $('#agendaitems-meeting_id').val();
+        
+        if (!title) {
+            alert('Please enter a title for the agenda item.');
+            return false;
+        }
+        
+        if (!meetingId) {
+            alert('Please select a meeting.');
+            return false;
+        }
+        
+        // Show loading indicator
+        $('.btn-submit').html('<i class="fa fa-spinner fa-spin"></i> Updating...').prop('disabled', true);
+        return true;
+    });
     
     // Add character counter for description
     const descriptionTextarea = $('#agendaitems-description');
@@ -611,8 +538,24 @@ $(document).ready(function() {
         updateCounter();
     }
     
-    // The updated_by field is already pre-filled with current user ID via PHP
-    // No need for JavaScript to set it
+    // Select all/none for action items
+    if ($('input[name="linked_action_items[]"]').length > 0) {
+        const selectAllCheckbox = $('<div class="mb-2"><div class="form-check"><input type="checkbox" class="form-check-input" id="select_all_action_items"><label class="form-check-label" for="select_all_action_items"><small><strong>Select All / Deselect All</strong></small></label></div></div>');
+        
+        $('.bg-light .text-muted.mb-2').after(selectAllCheckbox);
+        
+        $('#select_all_action_items').on('change', function() {
+            const isChecked = $(this).prop('checked');
+            $('input[name="linked_action_items[]"]').prop('checked', isChecked);
+        });
+        
+        // Update select all checkbox state when individual checkboxes change
+        $('input[name="linked_action_items[]"]').on('change', function() {
+            const totalCheckboxes = $('input[name="linked_action_items[]"]').length;
+            const checkedCheckboxes = $('input[name="linked_action_items[]"]:checked').length;
+            $('#select_all_action_items').prop('checked', totalCheckboxes === checkedCheckboxes);
+        });
+    }
 });
 JS;
 
@@ -621,8 +564,3 @@ $this->registerJs($js);
 
 <!-- Add Font Awesome -->
 <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.0.0/css/all.min.css">
-
-<!-- Add Select2 for better dropdowns -->
-<link href="https://cdn.jsdelivr.net/npm/select2@4.1.0-rc.0/dist/css/select2.min.css" rel="stylesheet" />
-<link href="https://cdn.jsdelivr.net/npm/@ttskch/select2-bootstrap4-theme@1.5.2/dist/select2-bootstrap4.min.css" rel="stylesheet">
-<script src="https://cdn.jsdelivr.net/npm/select2@4.1.0-rc.0/dist/js/select2.min.js"></script>

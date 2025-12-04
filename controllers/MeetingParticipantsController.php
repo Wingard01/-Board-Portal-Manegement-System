@@ -2,6 +2,7 @@
 
 namespace app\controllers;
 
+use app\models\User;
 use Yii;
 use app\models\MeetingParticipants;
 use app\models\Meetings;
@@ -10,6 +11,7 @@ use yii\web\Controller;
 use yii\web\NotFoundHttpException;
 use yii\filters\AccessControl;
 use yii\filters\VerbFilter;
+
 
 class MeetingParticipantsController extends Controller
 {
@@ -76,66 +78,63 @@ class MeetingParticipantsController extends Controller
         ]);
     }
 
-    /**
-     * Add a participant to a meeting with company-based filtering
-     */
-    public function actionCreate($meeting_id)
-    {
-        $user = Yii::$app->user->identity;
-        if (!$user) {
-            return $this->redirect(['site/login']);
-        }
-        
-        $meeting = Meetings::findOne([
-            'id' => $meeting_id,
-            'company_id' => $user->company_id // Security check
-        ]);
-        
-        if (!$meeting) {
-            throw new NotFoundHttpException("Meeting not found or you don't have access.");
-        }
-
-        $model = new MeetingParticipants();
-        $model->meeting_id = $meeting_id;
-        
-        // Get users filtered by the meeting's company only
-        $users = $this->getCompanyUsers($meeting);
-        
-        // Get existing participant IDs to exclude or mark them
-        $existingParticipantIds = MeetingParticipants::find()
-            ->select('user_id')
-            ->where(['meeting_id' => $meeting_id])
-            ->column();
-
-        if ($model->load(Yii::$app->request->post())) {
-            // Validate that selected user belongs to the correct company
-            $selectedUser = Users::findOne($model->user_id);
-            
-            if (!$selectedUser) {
-                Yii::$app->session->setFlash('error', 'Selected user not found.');
-            } elseif ($selectedUser->company_id != $meeting->company_id) {
-                Yii::$app->session->setFlash('error', 'Selected user does not belong to this company.');
-            } elseif (in_array($model->user_id, $existingParticipantIds)) {
-                Yii::$app->session->setFlash('error', 'This user is already a participant in this meeting.');
-            } elseif ($model->save()) {
-                Yii::$app->session->setFlash('success', 'Participant added successfully.');
-                
-                // Optionally assign RBAC role if specified
-                if ($model->role_name) {
-                    $this->assignUserRole($model->user_id, $model->role_name);
-                }
-                
-                return $this->redirect(['index', 'meeting_id' => $meeting_id]);
-            }
-        }
-
-        return $this->render('create', [
-            'model' => $model,
-            'meeting' => $meeting,
-            'users' => $users,
-            'existingParticipantIds' => $existingParticipantIds
-        ]);
+ public function actionCreate($meeting_id)
+{
+    $meeting = $this->findMeetingModel($meeting_id);
+    $user = Yii::$app->user->identity;
+    
+    // Check if user has access to this meeting (company check)
+    if ($meeting->company_id != $user->company_id) {
+        throw new \yii\web\ForbiddenHttpException('You are not authorized to add participants to this meeting.');
     }
+    
+    $model = new MeetingParticipants();
+    $model->meeting_id = $meeting_id;
+    
+    // Get all users from the same company
+    $users = User::find()->where(['company_id' => $meeting->company_id])->all();
+    
+    // Get existing participant IDs to show as already added
+    $existingParticipantIds = MeetingParticipants::find()
+        ->where(['meeting_id' => $meeting_id])
+        ->select('user_id')
+        ->column();
+    
+    if ($model->load(Yii::$app->request->post())) {
+        // Check if user is already a participant
+        $existingParticipant = MeetingParticipants::find()
+            ->where(['meeting_id' => $meeting_id, 'user_id' => $model->user_id])
+            ->one();
+            
+        if ($existingParticipant) {
+            Yii::$app->session->setFlash('error', 'This user is already a participant in this meeting.');
+            return $this->refresh();
+        }
+        
+        // Set default values if not provided
+        if (empty($model->rsvp_status)) {
+            $model->rsvp_status = 'tentative';
+        }
+        
+        if (empty($model->attendance_status)) {
+            $model->attendance_status = 'pending';
+        }
+        
+        if ($model->save()) {
+            Yii::$app->session->setFlash('success', 'Participant added successfully.');
+            return $this->redirect(['index', 'meeting_id' => $meeting_id]);
+        } else {
+            Yii::$app->session->setFlash('error', 'Failed to add participant. Please check the form.');
+        }
+    }
+    
+    return $this->render('create', [
+        'model' => $model,
+        'meeting' => $meeting,
+        'users' => $users,
+        'existingParticipantIds' => $existingParticipantIds,
+    ]);
+}
 
     /**
      * Delete a participant
@@ -284,4 +283,19 @@ class MeetingParticipantsController extends Controller
             'existingParticipantIds' => $existingParticipantIds
         ]);
     }
+    /**
+ * Finds the Meeting model based on its primary key value.
+ * If the model is not found, a 404 HTTP exception will be thrown.
+ * @param integer $id
+ * @return Meetings the loaded model
+ * @throws NotFoundHttpException if the model cannot be found
+ */
+protected function findMeetingModel($id)
+{
+    $model = Meetings::findOne($id);
+    if ($model !== null) {
+        return $model;
+    }
+    throw new NotFoundHttpException('The requested meeting does not exist.');
+}
 }

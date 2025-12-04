@@ -111,38 +111,47 @@ class AgendaItemsController extends Controller
     /**
      * Create a new agenda item for a meeting
      */
-    public function actionCreate($meeting_id)
-    {
-        $user = Yii::$app->user->identity;
-        if (!$user) {
-            return $this->redirect(['site/login']);
+   public function actionCreate($meeting_id)
+{
+    $meeting = Meetings::findOne($meeting_id);
+    if (!$meeting) {
+        throw new NotFoundHttpException('The requested meeting does not exist.');
+    }
+    
+    $model = new AgendaItems();
+    $model->meeting_id = $meeting_id;
+    $model->created_by = Yii::$app->user->id;
+    $model->status = 'pending'; // Default status
+    $model->priority = 2; // Default priority (Medium)
+    
+    // Get action items for this meeting
+    $actionItems = ActionItems::find()
+        ->where(['meeting_id' => $meeting_id])
+        ->orderBy(['created_at' => SORT_DESC])
+        ->all();
+    
+    if ($model->load(Yii::$app->request->post())) {
+        // Set created_by if not set
+        if (empty($model->created_by)) {
+            $model->created_by = Yii::$app->user->id;
         }
         
-        $meeting = Meetings::findOne([
-            'id' => $meeting_id,
-            'company_id' => $user->company_id
-        ]);
-        
-        if (!$meeting) {
-            throw new NotFoundHttpException("Meeting not found or you don't have access.");
-        }
-
-        $model = new AgendaItems();
-        $model->meeting_id = $meeting_id;
-        $model->created_by = $user->id;
-        $model->status = 'pending'; // Default status
-        $model->priority = 2; // Default to medium priority
-
-        if ($model->load(Yii::$app->request->post()) && $model->save()) {
+        if ($model->save()) {
+            // Handle linked action items
+            $linkedActionItems = Yii::$app->request->post('linked_action_items', []);
+            $this->linkActionItems($model->id, $linkedActionItems, $meeting_id);
+            
             Yii::$app->session->setFlash('success', 'Agenda item created successfully.');
             return $this->redirect(['view', 'id' => $model->id]);
         }
-
-        return $this->render('create', [
-            'model' => $model,
-            'meeting' => $meeting,
-        ]);
     }
+    
+    return $this->render('create', [
+        'model' => $model,
+        'meeting' => $meeting,
+        'actionItems' => $actionItems,
+    ]);
+}
 
     /**
      * Update an agenda item
@@ -151,48 +160,32 @@ class AgendaItemsController extends Controller
      * @throws NotFoundHttpException if the model cannot be found
      */
     public function actionUpdate($id)
-    {
-        $user = Yii::$app->user->identity;
-        if (!$user) {
-            return $this->redirect(['site/login']);
-        }
-        
-        $model = $this->findModel($id);
-        
-        // Check if the agenda item has a meeting associated
-        if (!$model->meeting) {
-            throw new NotFoundHttpException("The associated meeting for this agenda item was not found.");
-        }
-        
-        // Check if user has access to this agenda item (based on company)
-        if ($model->meeting->company_id != $user->company_id) {
-            throw new \yii\web\ForbiddenHttpException('You are not authorized to update this agenda item.');
-        }
-
-        // Set updated_by
-        $model->updated_by = $user->id;
-
-        if ($model->load(Yii::$app->request->post()) && $model->save()) {
+{
+    $model = $this->findModel($id);
+    $model->updated_by = Yii::$app->user->id;
+    
+    // Get meetings for dropdown
+    $meetings = Meetings::find()
+        ->where(['company_id' => Yii::$app->user->identity->company_id])
+        ->orderBy(['start_time' => SORT_DESC])
+        ->all();
+    
+    if ($model->load(Yii::$app->request->post())) {
+        if ($model->save()) {
+            // Handle linked action items
+            $linkedActionItems = Yii::$app->request->post('linked_action_items', []);
+            $this->linkActionItems($model->id, $linkedActionItems, $model->meeting_id);
+            
             Yii::$app->session->setFlash('success', 'Agenda item updated successfully.');
             return $this->redirect(['view', 'id' => $model->id]);
         }
-
-        // Get meetings for dropdown (only from user's company)
-        $meetings = Meetings::find()
-            ->where(['company_id' => $user->company_id])
-            ->all();
-
-        // Get users for presenter dropdown
-        $users = User::find()
-            ->where(['company_id' => $user->company_id])
-            ->all();
-
-        return $this->render('update', [
-            'model' => $model,
-            'meetings' => $meetings,
-            'users' => $users,
-        ]);
     }
+    
+    return $this->render('update', [
+        'model' => $model,
+        'meetings' => $meetings,
+    ]);
+}
 
     /**
      * Delete an agenda item
@@ -232,43 +225,29 @@ class AgendaItemsController extends Controller
      * @return mixed
      * @throws NotFoundHttpException if the model cannot be found
      */
-    public function actionLinkActionItems($id)
-    {
-        $user = Yii::$app->user->identity;
-        if (!$user) {
-            return $this->redirect(['site/login']);
-        }
-        
-        $model = $this->findModel($id);
-        
-        // Check if the agenda item has a meeting associated
-        if (!$model->meeting) {
-            throw new NotFoundHttpException("The associated meeting for this agenda item was not found.");
-        }
-        
-        // Check if user has access to this agenda item
-        if ($model->meeting->company_id != $user->company_id) {
-            throw new \yii\web\ForbiddenHttpException('You are not authorized to modify this agenda item.');
-        }
-        
-        if (Yii::$app->request->isPost) {
-            $actionItemIds = Yii::$app->request->post('action_item_ids', []);
-            
-            foreach ($actionItemIds as $actionItemId) {
-                $actionItem = ActionItems::findOne($actionItemId);
-                
-                // Verify the action item belongs to the same meeting
-                if ($actionItem && $actionItem->meeting_id == $model->meeting_id) {
-                    $actionItem->agenda_item_id = $model->id;
-                    $actionItem->save();
-                }
+   private function linkActionItems($agendaItemId, $linkedActionItems, $meetingId)
+{
+    // Get all action items for this meeting
+    $allActionItems = ActionItems::find()
+        ->where(['meeting_id' => $meetingId])
+        ->all();
+    
+    foreach ($allActionItems as $actionItem) {
+        if (in_array($actionItem->id, $linkedActionItems)) {
+            // Link if checked
+            if ($actionItem->agenda_item_id != $agendaItemId) {
+                $actionItem->agenda_item_id = $agendaItemId;
+                $actionItem->save(false);
             }
-            
-            Yii::$app->session->setFlash('success', 'Action items linked successfully.');
+        } else {
+            // Unlink if unchecked and currently linked to this agenda item
+            if ($actionItem->agenda_item_id == $agendaItemId) {
+                $actionItem->agenda_item_id = null;
+                $actionItem->save(false);
+            }
         }
-        
-        return $this->redirect(['view', 'id' => $model->id]);
     }
+}
 
     /**
      * Unlink action item from agenda item
@@ -322,4 +301,5 @@ class AgendaItemsController extends Controller
 
         throw new NotFoundHttpException('The requested agenda item does not exist.');
     }
+    
 }
