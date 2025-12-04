@@ -77,14 +77,14 @@ $this->params['breadcrumbs'][] = $this->title;
 
     <div class="mb-3 d-flex gap-2 flex-wrap">
         <?php if ($model->file_path): ?>
-            <?= Html::a('<i class="fa fa-download"></i> Download', ['download', 'id' => $model->id], ['class' => 'btn btn-success btn-modern']) ?>
+            <?= Html::a('<i class="fa fa-download"></i> Download', ['download', 'id' => $model->id], ['class' => 'btn btn-primary btn-modern']) ?>
         <?php endif; ?>
 
         <?php if (Yii::$app->user->can('reviewReports')): ?>
-            <?= Html::a('<i class="fa fa-edit"></i> Update Status', ['update-status', 'id' => $model->id], ['class' => 'btn btn-warning btn-modern']) ?>
+            <?= Html::a('<i class="fa fa-edit"></i> Update Status', ['update-status', 'id' => $model->id], ['class' => 'btn btn-primary btn-modern']) ?>
         <?php endif; ?>
 
-        <?= Html::a('<i class="fa fa-list"></i> Back to List', ['submissions', 'company_id' => $model->company_id], ['class' => 'btn btn-secondary btn-modern']) ?>
+        <?= Html::a('<i class="fa fa-list"></i> Back to List', ['submissions', 'company_id' => $model->company_id], ['class' => 'btn btn-primary btn-modern']) ?>
     </div>
 
     <div class="row">
@@ -199,8 +199,8 @@ $this->params['breadcrumbs'][] = $this->title;
                     <div class="mb-3"><i class="fa <?= $icon ?> fa-5x <?= $color ?>"></i></div>
                     <h5><?= Html::encode($model->original_filename) ?></h5>
                     <div class="text-muted mb-3"><?= Yii::$app->formatter->asShortSize($model->file_size) ?> • <?= strtoupper($ext) ?> File</div>
-                    <?= Html::a('<i class="fa fa-download"></i> Download File', ['download', 'id' => $model->id], ['class' => 'btn btn-success btn-block btn-modern']) ?>
-                    <?= Html::a('<i class="fa fa-eye"></i> Preview', Yii::getAlias('@web') . $model->file_path, ['class' => 'btn btn-info btn-block btn-modern mt-2', 'target' => '_blank']) ?>
+                    <?= Html::a('<i class="fa fa-download"></i> Download File', ['download', 'id' => $model->id], ['class' => 'btn btn-primary btn-block btn-modern']) ?>
+                    <?= Html::a('<i class="fa fa-eye"></i> Preview', Yii::getAlias('@web') . $model->file_path, ['class' => 'btn btn-primary btn-block btn-modern mt-2', 'target' => '_blank']) ?>
                 <?php else: ?>
                     <div class="mb-3"><i class="fa fa-file fa-5x text-muted"></i></div>
                     <h5 class="text-muted">No File Attached</h5>
