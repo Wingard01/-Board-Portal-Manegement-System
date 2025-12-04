@@ -133,6 +133,7 @@ $this->params['breadcrumbs'][] = $this->title;
                 <?= Html::a('<i class="fa fa-calendar-check"></i> Attendance Reports', ['attendance', 'company_id' => $companyId], ['class' => 'list-group-item list-group-item-action']) ?>
                 <?= Html::a('<i class="fa fa-chart-line"></i> Performance Reports', ['performance', 'company_id' => $companyId], ['class' => 'list-group-item list-group-item-action']) ?>
                 <?= Html::a('<i class="fa fa-gavel"></i> Resolutions Reports', ['resolutions', 'company_id' => $companyId], ['class' => 'list-group-item list-group-item-action']) ?>
+                
             </div>
         </div>
     </div>
@@ -178,12 +179,14 @@ $this->params['breadcrumbs'][] = $this->title;
                                     <?= CompanyReport::getStatusOptions()[$report->status] ?>
                                 </span>
                             </td>
-                            <td>
-                                <?= Html::a('<i class="fa fa-eye"></i>', ['view', 'id' => $report->id], ['class' => 'btn btn-primary btn-sm btn-modern']) ?>
-                                <?php if ($report->file_path): ?>
-                                    <?= Html::a('<i class="fa fa-download"></i>', ['download', 'id' => $report->id], ['class' => 'btn btn-primary btn-sm btn-modern']) ?>
-                                <?php endif; ?>
-                            </td>
+                          <td>
+    <?= Html::a('<i class="fa fa-eye"></i>', ['view', 'id' => $report->id], ['class' => 'btn btn-primary btn-sm btn-modern']) ?>
+    <?php if ($report->file_path): ?>
+        <?= Html::a('<i class="fa fa-download"></i>', ['download', 'id' => $report->id], ['class' => 'btn btn-primary btn-sm btn-modern']) ?>
+    <?php endif; ?>
+    <?= Html::a('<i class="fa fa-edit"></i>', ['update-status', 'id' => $report->id], ['class' => 'btn btn-primary btn-sm btn-modern']) ?>
+</td>
+
                         </tr>
                     <?php endforeach; ?>
                 <?php endif; ?>
