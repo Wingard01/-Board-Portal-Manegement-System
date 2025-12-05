@@ -66,63 +66,129 @@ class SiteController extends Controller
     }
 
 
+    // public function actionIndex()
+    // {
+    //     $user = Yii::$app->user->identity;
+    
+    //     // Guest: show login form
+    //     if (!$user) {
+    //         $this->layout = 'mainlog';
+    //         $model = new LoginForm();
+    
+    //         if ($model->load(Yii::$app->request->post()) && $model->login()) {
+    //             $user = Yii::$app->user->identity;
+    
+    //             // Redirect based on accessible dashboards
+    //             $dashboards = \app\components\UserAccessHelper::getAccessibleDashboards($user->id);
+    //             if (empty($dashboards)) {
+    //                 Yii::$app->user->logout();
+    //                 Yii::$app->session->setFlash('error', 'You do not have access to any dashboard.');
+    //                 return $this->refresh();
+    //             }
+    
+    //             $priority = ['superadmin', 'group', 'company', 'branch'];
+    //             foreach ($priority as $type) {
+    //                 foreach ($dashboards as $dash) {
+    //                     if ($dash['type'] === $type) {
+    //                         return $this->redirect($dash['dashboard']);
+    //                     }
+    //                 }
+    //             }
+    
+    //             // fallback
+    //             return $this->redirect($dashboards[0]['dashboard']);
+    //         }
+    
+    //         $model->password = '';
+    //         return $this->render('index', ['model' => $model]);
+    //     }
+    
+    //     // Logged-in user: redirect directly
+    //     $dashboards = \app\components\UserAccessHelper::getAccessibleDashboards($user->id);
+    //     if (empty($dashboards)) {
+    //         Yii::$app->user->logout();
+    //         Yii::$app->session->setFlash('error', 'You do not have access to any dashboard.');
+    //         return $this->render('no-access');
+    //     }
+    
+    //     $priority = ['superadmin', 'group', 'company', 'branch'];
+    //     foreach ($priority as $type) {
+    //         foreach ($dashboards as $dash) {
+    //             if ($dash['type'] === $type) {
+    //                 return $this->redirect($dash['dashboard']);
+    //             }
+    //         }
+    //     }
+    
+    //     return $this->redirect($dashboards[0]['dashboard']);
+    // }
+    
+    
     public function actionIndex()
-    {
-        $user = Yii::$app->user->identity;
-    
-        // Guest: show login form
-        if (!$user) {
-            $this->layout = 'mainlog';
-            $model = new LoginForm();
-    
-            if ($model->load(Yii::$app->request->post()) && $model->login()) {
-                $user = Yii::$app->user->identity;
-    
-                // Redirect based on accessible dashboards
-                $dashboards = \app\components\UserAccessHelper::getAccessibleDashboards($user->id);
-                if (empty($dashboards)) {
-                    Yii::$app->user->logout();
-                    Yii::$app->session->setFlash('error', 'You do not have access to any dashboard.');
-                    return $this->refresh();
-                }
-    
-                $priority = ['superadmin', 'group', 'company', 'branch'];
-                foreach ($priority as $type) {
-                    foreach ($dashboards as $dash) {
-                        if ($dash['type'] === $type) {
-                            return $this->redirect($dash['dashboard']);
-                        }
+{
+    $user = Yii::$app->user->identity;
+
+    // ==============================
+    // 1. GUEST: Show login
+    // ==============================
+    if (!$user) {
+        $this->layout = 'mainlog';
+        $model = new LoginForm();
+
+        if ($model->load(Yii::$app->request->post()) && $model->login()) {
+            $user = Yii::$app->user->identity;
+
+            // Fetch dashboards
+            $dashboards = \app\components\UserAccessHelper::getAccessibleDashboards($user->id);
+
+            if (empty($dashboards)) {
+                Yii::$app->user->logout();
+                Yii::$app->session->setFlash('error', 'You do not have access to any dashboard.');
+                return $this->refresh();
+            }
+
+            // Redirect by priority
+            $priority = ['superadmin', 'company'];
+            foreach ($priority as $type) {
+                foreach ($dashboards as $dash) {
+                    if ($dash['type'] === $type) {
+                        return $this->redirect($dash['dashboard']);
                     }
                 }
-    
-                // fallback
-                return $this->redirect($dashboards[0]['dashboard']);
             }
-    
-            $model->password = '';
-            return $this->render('index', ['model' => $model]);
+
+            // fallback
+            return $this->redirect($dashboards[0]['dashboard']);
         }
-    
-        // Logged-in user: redirect directly
-        $dashboards = \app\components\UserAccessHelper::getAccessibleDashboards($user->id);
-        if (empty($dashboards)) {
-            Yii::$app->user->logout();
-            Yii::$app->session->setFlash('error', 'You do not have access to any dashboard.');
-            return $this->render('no-access');
-        }
-    
-        $priority = ['superadmin', 'group', 'company', 'branch'];
-        foreach ($priority as $type) {
-            foreach ($dashboards as $dash) {
-                if ($dash['type'] === $type) {
-                    return $this->redirect($dash['dashboard']);
-                }
-            }
-        }
-    
-        return $this->redirect($dashboards[0]['dashboard']);
+
+        $model->password = '';
+        return $this->render('index', ['model' => $model]);
     }
-    
+
+    // ==============================
+    // 2. LOGGED-IN USER
+    // ==============================
+    $dashboards = \app\components\UserAccessHelper::getAccessibleDashboards($user->id);
+
+    if (empty($dashboards)) {
+        Yii::$app->user->logout();
+        Yii::$app->session->setFlash('error', 'You do not have access to any dashboard.');
+        return $this->render('no-access');
+    }
+
+    // Redirect by priority
+    $priority = ['superadmin', 'company'];
+    foreach ($priority as $type) {
+        foreach ($dashboards as $dash) {
+            if ($dash['type'] === $type) {
+                return $this->redirect($dash['dashboard']);
+            }
+        }
+    }
+
+    return $this->redirect($dashboards[0]['dashboard']);
+}
+
     public function actionTestCompanies()
     {
         if (Yii::$app->user->isGuest) {

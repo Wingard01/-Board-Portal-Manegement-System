@@ -2,9 +2,6 @@
 
 use yii\helpers\Html;
 
-/* @var $this yii\web\View */
-/* @var $model app\models\Company */
-
 $this->title = 'Add Company';
 $this->params['breadcrumbs'][] = ['label' => 'Companies', 'url' => ['index']];
 $this->params['breadcrumbs'][] = $this->title;
@@ -130,30 +127,18 @@ $this->params['breadcrumbs'][] = $this->title;
 
 
 <div class="company-create">
+    <div class="card shadow-sm border-0">
+        <div class="card-body p-4">
+            <h4 class="form-header">
+                <span class="icon-circle"><i class="fa fa-plus"></i></span>
+                <?= Html::encode($this->title) ?>
+            </h4>
+            <hr class="double-line">
 
-    <div class="letter">
-        <!-- Card container -->
-        <div class="card shadow-sm border-0">
-            <div class="card-body p-4">
-
-                <!-- Title with plus icon -->
-                <h4 class="form-header">
-                    <span class="icon-circle">
-                        <i class="fa fa-plus"></i>
-                    </span>
-                    <?= Html::encode($this->title) ?>
-                </h4>
-
-                <!-- Decorative double line under title -->
-                <hr class="double-line">
-
-                <!-- Render the form -->
-                <?= $this->render('_form', [
-                    'model' => $model,
-                ]) ?>
-
-            </div>
+            <?= $this->render('_form', [
+                'model'=>$model,
+                'disableGroupSelect'=>$disableGroupSelect ?? false,
+            ]) ?>
         </div>
     </div>
-
 </div>

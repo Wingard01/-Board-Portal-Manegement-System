@@ -1,4 +1,5 @@
 <?php
+
 use yii\helpers\Html;
 use yii\helpers\ArrayHelper;
 use yii\bootstrap5\ActiveForm as Bootstrap5ActiveForm;
@@ -10,6 +11,8 @@ use app\models\Company;
 
 $this->title = 'Add User';
 $companyList = ArrayHelper::map(Company::find()->all(), 'id', 'name');
+$isSuperAdmin = ($currentUser && $currentUser->role === 'superadmin');
+
 ?>
 
 <style>
@@ -99,6 +102,7 @@ $companyList = ArrayHelper::map(Company::find()->all(), 'id', 'name');
     }
 </style>
 
+
 <div class="user-create">
     <div class="card shadow-sm border-0">
         <div class="card-body p-4">
@@ -115,9 +119,17 @@ $companyList = ArrayHelper::map(Company::find()->all(), 'id', 'name');
 
             <?php $form = Bootstrap5ActiveForm::begin([
                 'options' => ['autocomplete' => 'off'],
+                'enableAjaxValidation' => false,
+                'enableClientValidation' => true,
                 'fieldConfig' => ['labelOptions' => ['class' => 'fw-bold']],
             ]); ?>
 
+            <?php if ($model->hasErrors()): ?>
+                <div class="alert alert-danger">
+                    <?= $form->errorSummary($model); ?>
+                </div>
+            <?php endif; ?>
+            
             <!-- First + Last Name -->
             <div class="row">
                 <div class="col-md-6 mb-3">
@@ -171,10 +183,21 @@ $companyList = ArrayHelper::map(Company::find()->all(), 'id', 'name');
             <!-- Company + Role -->
             <div class="row">
                 <div class="col-md-6 mb-3">
-                    <?= $form->field($model, 'company_id')->dropDownList(
-                        $companyList,
-                        ['prompt' => 'Select Company']
-                    )->label('Company') ?>
+                    <?php if ($isSuperAdmin): ?>
+
+                        <!-- Hide company_id completely for superadmin -->
+                        <?= $form->field($model, 'company_id')->hiddenInput(['value' => null])->label(false) ?>
+
+                    <?php else: ?>
+
+                        <!-- Company users must select or be assigned a company -->
+                        <?= $form->field($model, 'company_id')->dropDownList(
+                            $companyList,
+                            ['prompt' => 'Select Company']
+                        )->label('Company') ?>
+
+                    <?php endif; ?>
+
                 </div>
 
                 <div class="col-md-6 mb-3">

@@ -5,12 +5,11 @@ namespace app\controllers;
 use Yii;
 use app\models\Company;
 use app\models\CompanySearch;
-// Remove: use yii\web\Controller;
 use yii\web\NotFoundHttpException;
 use yii\web\UploadedFile;
 use yii\filters\AccessControl;
 
-class CompanyController extends CompanyBaseController  // ← Extend CompanyBaseController instead of Controller
+class CompanyController extends CompanyBaseController
 {
     public function behaviors()
     {
@@ -20,19 +19,13 @@ class CompanyController extends CompanyBaseController  // ← Extend CompanyBase
                 'rules' => [
                     [
                         'allow' => true,
-                        'actions' => ['index', 'view', 'dashboard', 'add-choice', 
-                        'add-subsidiary-company', 'add-branch', 'all-companies-menu'],
-                        'roles' => ['@'], // Any authenticated user
+                        'actions' => ['index', 'view', 'dashboard', 'subsidiaries'],
+                        'roles' => ['@'],
                     ],
                     [
                         'allow' => true,
-                        'actions' => ['add', 'create'],
-                        'roles' => ['company.create'],
-                    ],
-                    [
-                        'allow' => true,
-                        'actions' => ['update', 'edit'],
-                        'roles' => ['company.update'],
+                        'actions' => ['add', 'update', 'edit'],
+                        'roles' => ['company.create', 'company.update'],
                     ],
                     [
                         'allow' => true,
@@ -44,16 +37,12 @@ class CompanyController extends CompanyBaseController  // ← Extend CompanyBase
         ];
     }
 
-    //showing all single companies only
+    // List all companies (parent + child)
     public function actionIndex()
     {
         $searchModel = new CompanySearch();
         $dataProvider = $searchModel->search(Yii::$app->request->queryParams);
 
-        // Only show companies not under any group
-        $dataProvider->query->andWhere(['group_id' => null]);
-
-        // Optional: filter for regular users to only see their company
         if (!Yii::$app->user->identity->isSuperAdmin()) {
             $userCompanyId = Yii::$app->session->get('company_id');
             $dataProvider->query->andWhere($userCompanyId ? ['id' => $userCompanyId] : '1=0');
@@ -65,179 +54,110 @@ class CompanyController extends CompanyBaseController  // ← Extend CompanyBase
         ]);
     }
 
-    public function actionAllCompaniesMenu()
-    {
-        return $this->render('all-companies-menu');
-    }
-
-
+    // View single company
     public function actionView($id)
     {
         $model = $this->findModel($id);
-
-        // Check if user has access to this company
         $this->checkCompanyAccess($model->id);
 
-        return $this->render('view', [
-            'model' => $model,
-        ]);
+        return $this->render('view', ['model' => $model]);
     }
 
-    public function actionAdd($group_id = null)
+
+    // Add a company (parent or child)
+    public function actionAdd($parent_id = null)
     {
         $model = new Company();
-
-        // Prefill group_id if coming from a group
-        if ($group_id) {
-            $model->group_id = $group_id;
-        }
+        $model->parent_id = $parent_id;
+        
 
         if ($model->load(Yii::$app->request->post())) {
-            // Handle logo upload
-            $uploadedLogo = UploadedFile::getInstance($model, 'logo');
-            if ($uploadedLogo) {
-                $uploadPath = 'uploads/companies/' . time() . '_' . $uploadedLogo->name;
-                if ($uploadedLogo->saveAs($uploadPath)) {
-                    $model->logo = $uploadPath;
-                }
-            }
+            $this->handleCompanyLogo($model);
 
             if ($model->save()) {
-                // Save members
-                \app\models\CompanyMember::deleteAll(['company_id' => $model->id]);
-                if (!empty($model->memberIds)) {
-                    foreach ($model->memberIds as $userId) {
-                        $cm = new \app\models\CompanyMember([
-                            'company_id' => $model->id,
-                            'user_id' => $userId,
-                        ]);
-                        $cm->save();
-                    }
-                }
-
-                // Redirect to add branch/subsidiary (with skip option)
-                return $this->redirect(['company/add-branch', 'company_id' => $model->id]);
+                $this->saveCompanyMembers($model);
+                Yii::$app->session->setFlash('success', 'Company added successfully.');
+                return $this->redirect(['index']);
             }
         }
 
         return $this->render('add', [
             'model' => $model,
-            'disableGroupSelect' => $group_id !== null,
-            'isSubsidiary' => false,
+            'isSubCompany' => $parent_id !== null,
         ]);
     }
 
-
-
-
-    // adding a subsidiary company
-    public function actionAddSubsidiaryCompany($group_id)
-    {
-        $model = new Company();
-        $model->group_id = $group_id; // prefill group automatically
-
-        if ($model->load(Yii::$app->request->post())) {
-            $model->logo = UploadedFile::getInstance($model, 'logo');
-
-            if ($model->logo) {
-                $filePath = 'uploads/companies/' . time() . '_' . $model->logo->name;
-                if ($model->logo->saveAs($filePath)) {
-                    $model->logo = $filePath;
-                }
-            }
-
-            if ($model->save()) {
-                Yii::$app->session->setFlash('success', 'Subsidiary company added successfully.');
-                return $this->redirect(['branch/add-branch', 'company_id' => $model->id]);
-            }
-        }
-
-        return $this->render('add-subsidiary-company', [
-            'model' => $model,
-            'disableGroupSelect' => true, // disable group dropdown
-        ]);
-    }
-
-
-    // Alternative action name (common in Yii2)
-    public function actionCreate()
-    {
-        return $this->actionAdd();
-    }
-
+    // Update company
     public function actionUpdate($id)
     {
         $model = $this->findModel($id);
 
-        // Check if user has access to update this company
-        $this->checkCompanyAccess($model->id);
-
-        // Regular users can only update their own company
-        if (!Yii::$app->user->identity->isSuperAdmin()) {
-            $userCompanyId = Yii::$app->session->get('company_id');
-            if ($model->id != $userCompanyId) {
-                throw new \yii\web\ForbiddenHttpException('You can only update your own company.');
-            }
-        }
-
         if ($model->load(Yii::$app->request->post())) {
-            $logoFile = UploadedFile::getInstance($model, 'logo');
-            if ($logoFile) {
-                $filePath = 'uploads/companies/' . time() . '_' . $logoFile->name;
-                if ($logoFile->saveAs($filePath)) {
-                    $model->logo = $filePath;
-                }
-            }
+            $this->handleCompanyLogo($model);
+
             if ($model->save()) {
+                $this->saveCompanyMembers($model);
                 Yii::$app->session->setFlash('success', 'Company updated successfully.');
-                return $this->redirect(['index', 'id' => $model->id]);
+                return $this->redirect(['index']);
             }
         }
 
         return $this->render('update', ['model' => $model]);
     }
 
-    // Alternative action name
+    /**
+     * Handle logo upload for a company
+     */
+    protected function handleCompanyLogo(Company $model)
+    {
+        $logo = UploadedFile::getInstance($model, 'logo');
+        if ($logo) {
+            $filePath = 'uploads/companies/' . time() . '_' . $logo->name;
+            if ($logo->saveAs($filePath)) {
+                $model->logo = $filePath;
+            }
+        }
+    }
+
+    /**
+     * Save company members from memberIds array
+     */
+    protected function saveCompanyMembers(Company $model)
+    {
+        \app\models\CompanyMember::deleteAll(['company_id' => $model->id]);
+
+        if (!empty($model->memberIds)) {
+            foreach ($model->memberIds as $userId) {
+                $cm = new \app\models\CompanyMember([
+                    'company_id' => $model->id,
+                    'user_id' => $userId,
+                ]);
+                $cm->save();
+            }
+        }
+    }
+
+    // Edit alias
     public function actionEdit($id)
     {
         return $this->actionUpdate($id);
     }
 
+    // Delete company
     public function actionDelete($id)
     {
-        // Only super admin should be able to delete companies
         if (!Yii::$app->user->identity->isSuperAdmin()) {
             throw new \yii\web\ForbiddenHttpException('Only system administrators can delete companies.');
         }
 
-        $model = $this->findModel($id);
-        $model->delete();
-
+        $this->findModel($id)->delete();
         Yii::$app->session->setFlash('success', 'Company deleted successfully.');
         return $this->redirect(['index']);
     }
 
-    protected function findModel($id)
-    {
-        $model = Company::findOne($id);
-        if ($model === null) {
-            throw new NotFoundHttpException('The requested company does not exist.');
-        }
-
-        // For regular users, ensure they can only access their own company
-        if (!Yii::$app->user->identity->isSuperAdmin()) {
-            $userCompanyId = Yii::$app->session->get('company_id');
-            if ($model->id != $userCompanyId) {
-                throw new NotFoundHttpException('The requested company does not exist.');
-            }
-        }
-
-        return $model;
-    }
-
+    // Dashboard (original code preserved)
     public function actionDashboard($id = null)
     {
-        // Determine company ID
         if ($id === null && !Yii::$app->user->identity->isSuperAdmin()) {
             $id = Yii::$app->session->get('company_id');
         }
@@ -249,7 +169,6 @@ class CompanyController extends CompanyBaseController  // ← Extend CompanyBase
 
         $company = $this->findModel($id);
 
-        // Example stats (replace with real queries)
         $meetingStats = [
             'total' => \app\models\Meetings::find()->where(['company_id' => $company->id])->count(),
             'monthly' => \app\models\Meetings::find()
@@ -259,19 +178,19 @@ class CompanyController extends CompanyBaseController  // ← Extend CompanyBase
         ];
 
         $resolutionStats = [
-            'pending' => 5,   // fetch from Resolutions model
+            'pending' => 5,
             'urgent' => 2,
             'approved' => 10,
             'rejected' => 1,
         ];
 
         $taskStats = [
-            'active' => 12,          // fetch from ActionItems model
-            'completion_rate' => 75, // calculate based on completed tasks
+            'active' => 12,
+            'completion_rate' => 75,
         ];
 
         $committeeStats = [
-            'total' => 8,  // fetch from Committees model
+            'total' => 8,
             'active' => 6,
         ];
 
@@ -281,9 +200,9 @@ class CompanyController extends CompanyBaseController  // ← Extend CompanyBase
             ->orderBy(['start_time' => SORT_ASC])
             ->all();
 
-        $pendingActions = [];      // fetch from ActionItems
-        $recentDocuments = [];     // fetch from Documents
-        $committeePerformance = []; // fetch from Committees + performance data
+        $pendingActions = [];
+        $recentDocuments = [];
+        $committeePerformance = [];
 
         return $this->render('dashboard', [
             'company' => $company,
@@ -298,9 +217,59 @@ class CompanyController extends CompanyBaseController  // ← Extend CompanyBase
         ]);
     }
 
-    //choosing between group and single company
-    public function actionAddChoice()
+    // Find model with access check
+    protected function findModel($id)
     {
-        return $this->render('add-choice');
+        $model = Company::findOne($id);
+        if (!$model) {
+            throw new NotFoundHttpException('The requested company does not exist.');
+        }
+
+        $user = Yii::$app->user->identity;
+        $userCompanyId = Yii::$app->session->get('company_id');
+
+        // SuperAdmin can view all
+        if ($user->isSuperAdmin()) {
+            return $model;
+        }
+
+        // Accessible companies: own company + parent + children
+        $accessibleIds = [$userCompanyId];
+
+        $userCompany = Company::findOne($userCompanyId);
+        if ($userCompany) {
+            // Add parent if exists
+            if ($userCompany->parent_id) {
+                $accessibleIds[] = $userCompany->parent_id;
+            }
+            // Add children
+            foreach ($userCompany->subsidiaries as $child) {
+                $accessibleIds[] = $child->id;
+            }
+        }
+
+        if (!in_array($model->id, $accessibleIds)) {
+            throw new \yii\web\ForbiddenHttpException('You are not allowed to access this company data.');
+        }
+
+        return $model;
+    }
+
+    
+    public function actionSubsidiaries($id)
+    {
+        $company = $this->findModel($id); // already handles permissions
+
+        $dataProvider = new \yii\data\ActiveDataProvider([
+            'query' => $company->getSubsidiaries(),
+            'pagination' => [
+                'pageSize' => 20,
+            ],
+        ]);
+
+        return $this->render('subsidiaries', [
+            'company' => $company,
+            'dataProvider' => $dataProvider,
+        ]);
     }
 }
