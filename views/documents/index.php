@@ -117,6 +117,12 @@ td {
     box-shadow: 0 2px 10px rgba(0,0,0,0.05);
     padding: 1rem 1.25rem;
 }
+
+.badge {
+    padding: 3px 7px;
+    font-size: 0.75rem;
+    font-weight: 600;
+}
 CSS;
 $this->registerCss($css);
 ?>
@@ -170,13 +176,27 @@ $this->registerCss($css);
             'columns' => [
                 ['class' => 'yii\grid\SerialColumn'],
                 [
-                    'attribute' => 'file_name',
-                    'header' => '<div class="th-flex"><i class="fas fa-file"></i> File Name</div>',
+                    'attribute' => 'document_number',
+                    'header' => '<div class="th-flex"><i class="fas fa-hashtag"></i> Doc #</div>',
+                    'encodeLabel' => false,
+                ],
+                [
+                    'attribute' => 'title',
+                    'header' => '<div class="th-flex"><i class="fas fa-file"></i> Title</div>',
+                    'encodeLabel' => false,
+                    'value' => function($model) {
+                        return Html::a(Html::encode($model->title), ['view', 'id' => $model->id]);
+                    },
+                    'format' => 'raw',
+                ],
+                [
+                    'attribute' => 'category',
+                    'header' => '<div class="th-flex"><i class="fas fa-folder"></i> Category</div>',
                     'encodeLabel' => false,
                 ],
                 [
                     'attribute' => 'document_type',
-                    'header' => '<div class="th-flex"><i class="fas fa-tag"></i> Document Type</div>',
+                    'header' => '<div class="th-flex"><i class="fas fa-tag"></i> Type</div>',
                     'encodeLabel' => false,
                 ],
                 [
@@ -185,13 +205,38 @@ $this->registerCss($css);
                     'encodeLabel' => false,
                 ],
                 [
-                    'label' => '<div class="th-flex"><i class="fas fa-list"></i> Agenda</div>',
-                    'value' => fn($doc) => $doc->agendaItem ? $doc->agendaItem->title : '-',
+                    'attribute' => 'status',
+                    'header' => '<div class="th-flex"><i class="fas fa-info-circle"></i> Status</div>',
                     'encodeLabel' => false,
+                    'value' => function($model) {
+                        $badges = [
+                            Documents::STATUS_DRAFT => 'badge-secondary',
+                            Documents::STATUS_UNDER_REVIEW => 'badge-info',
+                            Documents::STATUS_APPROVED => 'badge-success',
+                            Documents::STATUS_PUBLISHED => 'badge-primary',
+                            Documents::STATUS_ARCHIVED => 'badge-dark',
+                        ];
+                        $class = $badges[$model->status] ?? 'badge-secondary';
+                        return '<span class="badge ' . $class . '">' . Html::encode($model->getStatusLabel()) . '</span>';
+                    },
+                    'format' => 'raw',
+                ],
+                [
+                    'attribute' => 'version',
+                    'header' => '<div class="th-flex"><i class="fas fa-code-branch"></i> Ver</div>',
+                    'encodeLabel' => false,
+                    'value' => function($model) {
+                        $version = Html::encode($model->version);
+                        if ($model->is_latest_version) {
+                            $version .= ' <span class="badge badge-success">Latest</span>';
+                        }
+                        return $version;
+                    },
+                    'format' => 'raw',
                 ],
                 [
                     'attribute' => 'created_at',
-                    'header' => '<div class="th-flex"><i class="fas fa-clock"></i> Created At</div>',
+                    'header' => '<div class="th-flex"><i class="fas fa-clock"></i> Created</div>',
                     'format' => ['datetime', 'php:Y-m-d H:i'],
                     'encodeLabel' => false,
                 ],
@@ -203,16 +248,15 @@ $this->registerCss($css);
                             'class' => 'action-icon',
                             'title' => 'View'
                         ]),
-                           'download' => fn($url, $model) => Html::a(
-                     '<i class="fas fa-download"></i>',
-                   ['download', 'id' => $model->id],
-                          [
-        'class' => 'action-icon',
-        'title' => 'Download',
-        'data-pjax' => '0'
-    ]
-),
-
+                        'download' => fn($url, $model) => Html::a(
+                            '<i class="fas fa-download"></i>',
+                            ['download', 'id' => $model->id],
+                            [
+                                'class' => 'action-icon',
+                                'title' => 'Download',
+                                'data-pjax' => '0'
+                            ]
+                        ),
                         'update' => fn($url, $model) => Html::a('<i class="fas fa-edit"></i>', ['update', 'id' => $model->id], [
                             'class' => 'action-icon',
                             'title' => 'Edit'
