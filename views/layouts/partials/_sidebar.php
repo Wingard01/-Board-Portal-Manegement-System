@@ -360,32 +360,15 @@ $canManageCompanyData = $companyId; // Both super admin and regular users if the
             <?php endif; ?>
 
             <!-- Documents (Company Specific) -->
-            <?php if (canAccessAny(['documents.view', 'documents.create'], $isSuperAdmin)): ?>
-                <li class="nav-item">
-                    <a class="nav-link <?= $documentsOpen ? '' : 'collapsed' ?>"
-                        data-toggle="collapse"
-                        href="#documents-collapse"
-                        aria-expanded="<?= $documentsOpen ? 'true' : 'false' ?>"
-                        aria-controls="documents-collapse">
-                        <span class="icon-bg"><i class="mdi mdi-folder-multiple menu-icon"></i></span>
-                        <span class="menu-title">Documents</span>
-                        <i class="menu-arrow"></i>
-                    </a>
-                    <div class="collapse <?= $documentsOpen ?>" id="documents-collapse">
-                        <ul class="nav flex-column sub-menu">
-                            <?php if (canAccess('documents.create', $isSuperAdmin)): ?>
-                                <li class="nav-item">
-                                    <a class="nav-link <?= $currentRoute == 'documents/create' ? 'active' : '' ?>" href="<?= Url::to(['/documents/create', 'company_id' => $companyId]) ?>">Upload Document</a>
-                                </li>
-                            <?php endif; ?>
-
-                            <li class="nav-item">
-                                <a class="nav-link <?= $currentRoute == 'documents/index' ? 'active' : '' ?>" href="<?= Url::to(['/documents/index', 'company_id' => $companyId]) ?>">View Documents</a>
-                            </li>
-                        </ul>
-                    </div>
-                </li>
-            <?php endif; ?>
+      <?php if (canAccessAny(['documents.view', 'documents.create'], $isSuperAdmin)): ?>
+    <li class="nav-item">
+    <a class="nav-link <?= $currentRoute == 'documents/index' ? 'active' : '' ?>" 
+       href="<?= Url::to(['/documents/index', 'company_id' => $companyId]) ?>">
+        <span class="icon-bg"><i class="mdi mdi-folder-multiple menu-icon"></i></span>
+        <span class="menu-title">Documents</span>
+    </a>
+    </li>
+   <?php endif; ?>
 
            <!-- Reports (Company Specific) -->
 <?php if (canAccess('reports.view', $isSuperAdmin)): ?>
@@ -620,29 +603,15 @@ $canManageCompanyData = $companyId; // Both super admin and regular users if the
             <?php endif; ?>
 
             <!-- Global Documents (Super Admin - All Documents) -->
-            <?php if (canAccessAny(['documents.view', 'documents.create'], $isSuperAdmin)): ?>
-                <li class="nav-item">
-                    <a class="nav-link <?= $documentsOpen ? '' : 'collapsed' ?>"
-                        data-toggle="collapse"
-                        href="#documents-collapse"
-                        aria-expanded="<?= $documentsOpen ? 'true' : 'false' ?>"
-                        aria-controls="documents-collapse">
-                        <span class="icon-bg"><i class="mdi mdi-folder-multiple menu-icon"></i></span>
-                        <span class="menu-title">Documents</span>
-                        <i class="menu-arrow"></i>
-                    </a>
-                    <div class="collapse <?= $documentsOpen ?>" id="documents-collapse">
-                        <ul class="nav flex-column sub-menu">
-                            <li class="nav-item">
-                                <a class="nav-link <?= $currentRoute == 'documents/create' ? 'active' : '' ?>" href="<?= Url::to(['/documents/create']) ?>">Upload Document</a>
-                            </li>
-                            <li class="nav-item">
-                                <a class="nav-link <?= $currentRoute == 'documents/index' ? 'active' : '' ?>" href="<?= Url::to(['/documents/index']) ?>">All Documents</a>
-                            </li>
-                        </ul>
-                    </div>
-                </li>
-            <?php endif; ?>
+     <?php if (canAccessAny(['documents.view', 'documents.create'], $isSuperAdmin)): ?>
+              <li class="nav-item">
+       <a class="nav-link <?= $currentRoute == 'documents/index' ? 'active' : '' ?>" 
+       href="<?= Url::to(['/documents/index']) ?>">
+        <span class="icon-bg"><i class="mdi mdi-folder-multiple menu-icon"></i></span>
+        <span class="menu-title">Documents</span>
+    </a>
+</li>
+<?php endif; ?>
 
             <!-- Global Reports (Super Admin - All Reports) -->
             <?php if (canAccess('reports.view', $isSuperAdmin)): ?>
