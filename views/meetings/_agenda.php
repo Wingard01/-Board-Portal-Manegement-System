@@ -50,35 +50,101 @@ $css = <<<CSS
     border-color: #155ab6 !important;
 }
 
+/* Action icons container - FIXED FOR SINGLE LINE */
+.agenda-card .action-icons {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    gap: 8px;
+    white-space: nowrap;
+    flex-wrap: nowrap;
+    min-height: 32px;
+}
+
 /* Action icons */
 .agenda-card .action-icon {
     color: #1a73e8;
-    font-size: 1.1rem;
-    padding: 0 6px;
+    font-size: 14px;
+    width: 28px;
+    height: 28px;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
     text-decoration: none;
-    transition: color 0.2s ease;
-}
-.agenda-card .action-icon:hover {
-    color: #0c47a1;
+    transition: all 0.2s ease;
+    border-radius: 4px;
+    background-color: transparent;
+    line-height: 1;
+    vertical-align: middle;
 }
 
-/* Compact action icons */
-.action-icon {
-    color: #1a73e8 !important;
-    font-size: 12px !important;
-    margin: 0 2px !important;
-    padding: 0 !important;
-    line-height: 1 !important;
-    display: inline-block;
+.agenda-card .action-icon:hover {
+    color: #0c47a1;
+    background-color: rgba(26, 115, 232, 0.1);
+    transform: translateY(-1px);
 }
-.action-icon:hover {
-    color: #155ab6 !important;
+
+/* Status badge styling */
+.status-badge {
+    display: inline-block;
+    padding: 4px 10px;
+    border-radius: 12px;
+    font-size: 0.75rem;
+    font-weight: 600;
+    text-transform: uppercase;
+    letter-spacing: 0.5px;
+    white-space: nowrap;
+}
+
+.status-pending {
+    background-color: #fff3cd;
+    color: #856404;
+    border: 1px solid #ffeaa7;
+}
+
+.status-in-progress {
+    background-color: #cce5ff;
+    color: #004085;
+    border: 1px solid #b8daff;
+}
+
+.status-completed {
+    background-color: #d4edda;
+    color: #155724;
+    border: 1px solid #c3e6cb;
+}
+
+.status-cancelled {
+    background-color: #f8d7da;
+    color: #721c24;
+    border: 1px solid #f5c6cb;
+}
+
+/* Table cell alignment - FIXED */
+.agenda-card .table td {
+    vertical-align: middle !important;
+    border-top: 1px solid #dee2e6;
+}
+
+/* Action column styling - FIXED */
+.agenda-card .table .action-column {
+    width: 140px;
+    min-width: 140px;
+    text-align: center;
+}
+
+/* Status column styling */
+.agenda-card .table .status-column {
+    width: 100px;
+    min-width: 100px;
+    text-align: center;
 }
 
 .th-flex {
     display: flex;
     align-items: center;
     gap: 4px;
+    justify-content: center;
 }
 
 th .th-flex i {
@@ -103,11 +169,15 @@ th .th-flex i {
 
 .agenda-card .table {
     margin-bottom: 0;
+    width: 100%;
+    table-layout: fixed; /* Ensures consistent column widths */
 }
 
 .agenda-card .table thead th {
     background-color: #f8f9fa;
     font-weight: 600;
+    vertical-align: middle !important;
+    border-bottom: 2px solid #dee2e6;
 }
 
 .agenda-card .btn-light {
@@ -120,6 +190,71 @@ th .th-flex i {
     background-color: #f8f9fa;
     color: #155ab6;
     transform: translateY(-1px);
+}
+
+/* Ensure proper table layout */
+.agenda-card .table > tbody > tr > td {
+    padding: 12px 8px;
+}
+
+/* Remove Yii GridView default action column styling */
+.yii-grid .action-column {
+    padding: 0 !important;
+}
+
+.yii-grid .action-column a {
+    margin: 0 !important;
+}
+
+/* Force action icons to stay on one line */
+table.table .action-column {
+    padding: 8px !important;
+}
+
+table.table .action-column .action-icons {
+    display: flex !important;
+    justify-content: center !important;
+    align-items: center !important;
+    gap: 8px !important;
+    flex-wrap: nowrap !important;
+}
+
+table.table .action-column .action-icon {
+    margin: 0 !important;
+    padding: 0 !important;
+    display: inline-flex !important;
+}
+
+/* Responsive adjustments */
+@media (max-width: 768px) {
+    .agenda-card .action-icons {
+        gap: 6px;
+    }
+    
+    .agenda-card .action-icon {
+        width: 24px;
+        height: 24px;
+        font-size: 12px;
+    }
+    
+    .agenda-card .table > tbody > tr > td {
+        padding: 8px 4px;
+    }
+    
+    .agenda-card .action-column {
+        width: 120px;
+        min-width: 120px;
+    }
+    
+    .agenda-card .status-column {
+        width: 80px;
+        min-width: 80px;
+    }
+    
+    .status-badge {
+        padding: 3px 8px;
+        font-size: 0.7rem;
+    }
 }
 CSS;
 
@@ -153,32 +288,88 @@ $this->registerCss($css);
                 'layout' => "{items}",
                 'tableOptions' => ['class' => 'table table-striped table-hover'],
                 'columns' => [
-                    ['class' => 'yii\grid\SerialColumn'],
+                    [
+                        'class' => 'yii\grid\SerialColumn',
+                        'contentOptions' => ['style' => 'text-align: center; vertical-align: middle; width: 50px;'],
+                        'headerOptions' => ['style' => 'text-align: center; width: 50px;'],
+                    ],
                     [
                         'attribute' => 'title',
-                        'header' => '<i class="fas fa-heading"></i> Title',
+                        'header' => '<div class="th-flex"><i class="fas fa-heading"></i> Title</div>',
                         'format' => 'raw',
                         'headerOptions' => ['style' => 'text-align:left;'],
+                        'contentOptions' => ['style' => 'vertical-align: middle;'],
                     ],
                     [
                         'attribute' => 'description',
-                        'header' => '<i class="fas fa-align-left"></i> Description',
+                        'header' => '<div class="th-flex"><i class="fas fa-align-left"></i> Description</div>',
                         'format' => 'raw',
                         'value' => function($model) {
                             return Html::encode($model->description);
                         },
                         'headerOptions' => ['style' => 'text-align:left;'],
+                        'contentOptions' => ['style' => 'vertical-align: middle;'],
+                    ],
+                    [
+                        'attribute' => 'status',
+                        'header' => '<div class="th-flex"><i class="fas fa-info-circle"></i> Status</div>',
+                        'format' => 'raw',
+                        'headerOptions' => [
+                            'class' => 'status-column',
+                            'style' => 'text-align: center;'
+                        ],
+                        'contentOptions' => [
+                            'class' => 'status-column',
+                            'style' => 'text-align: center; vertical-align: middle;'
+                        ],
+                        'value' => function($model) {
+                            $status = $model->status ?? 'pending';
+                            $statusMap = [
+                                'pending' => ['label' => 'Pending', 'class' => 'status-pending'],
+                                'in-progress' => ['label' => 'In Progress', 'class' => 'status-in-progress'],
+                                'completed' => ['label' => 'Completed', 'class' => 'status-completed'],
+                                'cancelled' => ['label' => 'Cancelled', 'class' => 'status-cancelled'],
+                            ];
+                            
+                            $statusInfo = $statusMap[$status] ?? $statusMap['pending'];
+                            return '<span class="status-badge ' . $statusInfo['class'] . '">' . $statusInfo['label'] . '</span>';
+                        },
                     ],
                     [
                         'class' => 'yii\grid\ActionColumn',
-                        'template' => '{update} {delete}',
+                        'template' => '{view} {update} {delete}',
+                        'header' => '<div class="th-flex"><i class="fas fa-cog"></i> Actions</div>',
+                        'headerOptions' => [
+                            'class' => 'action-column',
+                            'style' => 'text-align: center; min-width: 140px; width: 140px;'
+                        ],
+                        'contentOptions' => [
+                            'class' => 'action-column',
+                            'style' => 'text-align: center; vertical-align: middle; min-width: 140px; width: 140px;'
+                        ],
                         'buttons' => [
+                            'view' => function ($url, $model) {
+                                return Html::a('<i class="fas fa-eye"></i>', ['agenda-items/view', 'id' => $model->id], [
+                                    'class' => 'action-icon',
+                                    'title' => 'View',
+                                    'data-toggle' => 'tooltip',
+                                    'data-placement' => 'top'
+                                ]);
+                            },
                             'update' => function ($url, $model) {
-                                return Html::a('<i class="fas fa-edit"></i>', ['agenda-items/update', 'id' => $model->id], ['class' => 'action-icon', 'title' => 'Edit']);
+                                return Html::a('<i class="fas fa-edit"></i>', ['agenda-items/update', 'id' => $model->id], [
+                                    'class' => 'action-icon',
+                                    'title' => 'Edit',
+                                    'data-toggle' => 'tooltip',
+                                    'data-placement' => 'top'
+                                ]);
                             },
                             'delete' => function ($url, $model) {
                                 return Html::a('<i class="fas fa-trash"></i>', ['agenda-items/delete', 'id' => $model->id], [
                                     'class' => 'action-icon',
+                                    'title' => 'Delete',
+                                    'data-toggle' => 'tooltip',
+                                    'data-placement' => 'top',
                                     'data' => [
                                         'confirm' => 'Are you sure you want to delete this agenda item?',
                                         'method' => 'post'
@@ -186,8 +377,6 @@ $this->registerCss($css);
                                 ]);
                             }
                         ],
-                        'header' => '<i class="fas fa-cog"></i> Actions',
-                        'headerOptions' => ['style' => 'text-align:left;'],
                     ],
                 ],
             ]) ?>
@@ -195,3 +384,16 @@ $this->registerCss($css);
     <?php endif; ?>
 
 </div>
+
+<?php
+// Add tooltip initialization
+$this->registerJs(<<<JS
+$(document).ready(function() {
+    // Initialize tooltips
+    $('[data-toggle="tooltip"]').tooltip({
+        trigger: 'hover'
+    });
+});
+JS
+);
+?>

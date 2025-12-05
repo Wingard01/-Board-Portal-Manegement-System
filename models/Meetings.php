@@ -195,5 +195,13 @@ class Meetings extends \yii\db\ActiveRecord
 {
     return $this->hasMany(MeetingParticipants::class, ['meeting_id' => 'id']);
 }
+// In app/models/Meetings.php
+/**
+ * @return \yii\db\ActiveQuery
+ */
+public function getCompany()
+{
+    return $this->hasOne(Company::class, ['id' => 'company_id']);
+}
 
 }

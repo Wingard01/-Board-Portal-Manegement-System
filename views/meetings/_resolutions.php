@@ -52,6 +52,10 @@ $resolutions = $meeting->resolutions ?: [];
                                 <td><?= $resolution->approvedBy ? Html::encode($resolution->approvedBy->username) : '-' ?></td>
                                 <td>
                                     <div class="d-flex gap-2">
+                                        <?= Html::a('<i class="fas fa-eye"></i>', 
+    ['resolutions/view', 'id' => $resolution->id], 
+    ['class' => 'btn btn-sm btn-outline-info', 'title' => 'View details']
+) ?>
                                         <?= Html::a('Edit', ['resolutions/update', 'id' => $resolution->id], [
                                             'class' => 'btn btn-warning btn-sm',
                                             'data-toggle' => 'tooltip',
