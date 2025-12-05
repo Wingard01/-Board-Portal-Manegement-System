@@ -315,10 +315,10 @@ class Documents extends \yii\db\ActiveRecord
         return $this->hasOne(Users::class, ['id' => 'responsible_person']);
     }
 
-    public function getCompany()
+   public function getCompany()
     {
-        return $this->hasOne(Companies::class, ['id' => 'company_id']);
-    }
+    return $this->hasOne(Company::class, ['id' => 'company_id']);
+   }
 
     public function getParentDocument()
     {
