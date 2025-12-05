@@ -4,7 +4,7 @@ use yii\helpers\Url;
 use yii\widgets\ActiveForm;
 use yii\helpers\ArrayHelper;
 use app\models\Meetings;
-use app\models\AgendaItems;
+use app\models\Documents;
 
 /* @var $this yii\web\View */
 /* @var $model app\models\Documents */
@@ -17,17 +17,105 @@ $this->registerCss("
         font-weight: 500;
         margin-top: 2px;
     }
-    .form-section {
-        background: #f8f9fa;
-        padding: 15px;
-        border-radius: 5px;
-        margin-bottom: 15px;
+    .form-control:not(textarea),
+    .form-select { 
+        height: 42px !important; 
+        padding: 8px 12px !important; 
+        font-size: 0.95rem;
+        border: 1px solid #d1d5db;
+        border-radius: 6px;
     }
-    .form-section h5 {
-        margin-top: 0;
-        margin-bottom: 15px;
-        color: #495057;b
+    .form-control:focus,
+    .form-select:focus {
+        border-color: #1a73e8;
+        box-shadow: 0 0 0 3px rgba(26, 115, 232, 0.1);
+    }
+    label {
         font-weight: 600;
+        color: #374151;
+        margin-bottom: 6px;
+        font-size: 0.9rem;
+    }
+    .required-marker {
+        color: #dc2626;
+        margin-left: 2px;
+    }
+    .form-group {
+        margin-bottom: 20px;
+    }
+    .file-upload-area {
+        border: 2px dashed #d1d5db;
+        border-radius: 8px;
+        padding: 40px 20px;
+        text-align: center;
+        background-color: #f9fafb;
+        cursor: pointer;
+        transition: all 0.3s ease;
+    }
+    .file-upload-area:hover {
+        border-color: #1a73e8;
+        background-color: #f0f7ff;
+    }
+    .file-upload-area i {
+        font-size: 2.5rem;
+        color: #9ca3af;
+        margin-bottom: 12px;
+    }
+    .file-upload-text {
+        color: #374151;
+        font-weight: 500;
+        margin-bottom: 4px;
+    }
+    .file-upload-hint {
+        color: #6b7280;
+        font-size: 0.85rem;
+    }
+    .btn-primary {
+        background-color: #1a73e8;
+        border: none;
+        color: #fff;
+        font-weight: 600;
+        padding: 10px 24px;
+        border-radius: 6px;
+        min-width: 140px;
+    }
+    .btn-primary:hover {
+        background-color: #1557b0;
+    }
+    .btn-secondary {
+        background-color: #fff;
+        border: 1px solid #d1d5db;
+        color: #374151;
+        font-weight: 600;
+        padding: 10px 24px;
+        border-radius: 6px;
+        min-width: 140px;
+    }
+    .btn-secondary:hover {
+        background-color: #f3f4f6;
+    }
+    .form-buttons {
+        margin-top: 30px;
+        display: flex;
+        gap: 12px;
+    }
+    input[type='file'] {
+        display: none;
+    }
+    .selected-file-info {
+        margin-top: 12px;
+        padding: 12px;
+        background-color: #e0f2fe;
+        border-radius: 6px;
+        border: 1px solid #7dd3fc;
+        display: none;
+    }
+    .selected-file-info.show {
+        display: block;
+    }
+    .selected-file-name {
+        color: #0c4a6e;
+        font-weight: 500;
     }
 ");
 
@@ -35,21 +123,11 @@ $this->registerCss("
 $user = Yii::$app->user->identity;
 $companyId = $user->role === 'superadmin' ? ($model->company_id ?? null) : $user->company_id;
 
-// Load meetings and agenda items based on company
+// Load meetings based on company
 $meetingsList = [];
-$agendaItemsList = [];
-
-if (!$model->isNewRecord && $companyId) {
+if ($companyId) {
     $meetingsList = ArrayHelper::map(
         Meetings::find()->where(['company_id' => $companyId])->all(),
-        'id',
-        'title'
-    );
-}
-
-if (!$model->isNewRecord && $model->meeting_id) {
-    $agendaItemsList = ArrayHelper::map(
-        AgendaItems::find()->where(['meeting_id' => $model->meeting_id])->all(),
         'id',
         'title'
     );
@@ -58,14 +136,11 @@ if (!$model->isNewRecord && $model->meeting_id) {
 // JS URLs
 $this->registerJs("
 var getMeetingsUrl = '" . Url::to(['documents/get-meetings']) . "';
-var getAgendaItemsUrl = '" . Url::to(['documents/get-agenda-items']) . "';
 
 // When company changes (only for super admin)
 $('#documents-company_id').change(function() {
     var companyId = $(this).val();
-
-    $('#documents-meeting_id').html('<option value=\"\">Select Meeting</option>');
-    $('#documents-agenda_item_id').html('<option value=\"\">Select Agenda Item (optional)</option>');
+    $('#documents-meeting_id').html('<option value=\"\">None</option>');
 
     if (companyId) {
         $.ajax({
@@ -74,42 +149,75 @@ $('#documents-company_id').change(function() {
             data: {company_id: companyId},
             dataType: 'json',
             success: function(data) {
-                var options = '<option value=\"\">Select Meeting</option>';
+                var options = '<option value=\"\">None</option>';
                 $.each(data, function(index, meeting) {
                     options += '<option value=\"' + meeting.id + '\">' + meeting.title + '</option>';
                 });
                 $('#documents-meeting_id').html(options);
-            },
-            error: function() {
-                alert('Error loading meetings');
             }
         });
     }
 });
 
-// When meeting changes, load agenda items
-$('#documents-meeting_id').change(function() {
-    var meetingId = $(this).val();
+// File upload interaction - Click
+$('.file-upload-area').click(function(e) {
+    e.preventDefault();
+    $('#documents-file').click();
+});
 
-    $('#documents-agenda_item_id').html('<option value=\"\">Select Agenda Item (optional)</option>');
+// File input change handler
+$('#documents-file').change(function() {
+    var fileName = $(this).val().split('\\\\').pop();
+    if (fileName) {
+        $('.selected-file-name').text(fileName);
+        $('.selected-file-info').addClass('show');
+    } else {
+        $('.selected-file-info').removeClass('show');
+    }
+});
 
-    if (meetingId) {
-        $.ajax({
-            url: getAgendaItemsUrl,
-            type: 'GET',
-            data: {meeting_id: meetingId},
-            dataType: 'json',
-            success: function(data) {
-                var options = '<option value=\"\">Select Agenda Item (optional)</option>';
-                $.each(data, function(index, item) {
-                    options += '<option value=\"' + item.id + '\">' + item.title + '</option>';
-                });
-                $('#documents-agenda_item_id').html(options);
-            },
-            error: function() {
-                alert('Error loading agenda items');
-            }
+// Drag and Drop functionality
+var dropArea = $('.file-upload-area');
+
+// Prevent default drag behaviors
+['dragenter', 'dragover', 'dragleave', 'drop'].forEach(eventName => {
+    dropArea.on(eventName, function(e) {
+        e.preventDefault();
+        e.stopPropagation();
+    });
+});
+
+// Highlight drop area when dragging over it
+['dragenter', 'dragover'].forEach(eventName => {
+    dropArea.on(eventName, function() {
+        $(this).css({
+            'border-color': '#1a73e8',
+            'background-color': '#e3f2fd'
         });
+    });
+});
+
+['dragleave', 'drop'].forEach(eventName => {
+    dropArea.on(eventName, function() {
+        $(this).css({
+            'border-color': '#d1d5db',
+            'background-color': '#f9fafb'
+        });
+    });
+});
+
+// Handle dropped files
+dropArea.on('drop', function(e) {
+    var dt = e.originalEvent.dataTransfer;
+    var files = dt.files;
+    
+    if (files.length > 0) {
+        // Set the file to the input
+        var fileInput = document.getElementById('documents-file');
+        fileInput.files = files;
+        
+        // Trigger change event to show selected file
+        $('#documents-file').trigger('change');
     }
 });
 ");
@@ -118,83 +226,107 @@ $('#documents-meeting_id').change(function() {
 <div class="document-form">
     <?php $form = ActiveForm::begin(['options' => ['enctype' => 'multipart/form-data']]); ?>
 
-    <!-- Company Section (Super Admin Only) -->
-    <?php if ($user->role === 'super_admin'): ?>
-        <div class="form-section">
-            <h5><i class="fas fa-sitemap"></i> Company/Branch</h5>
+    <!-- Document Title -->
+    <div class="form-group">
+        <?= $form->field($model, 'title')->textInput([
+            'maxlength' => true, 
+            'placeholder' => 'Enter document title'
+        ])->label('Document Title <span class="required-marker">*</span>') ?>
+    </div>
+
+    <!-- Category -->
+    <div class="form-group">
+        <?= $form->field($model, 'category')->dropDownList(
+            [
+                '' => 'Select Category',
+                'Board Documents' => 'Board Documents',
+                'Board Papers' => 'Board Papers',
+                'Minutes' => 'Minutes',
+                'Financial' => 'Financial',
+                'Legal' => 'Legal',
+                'Policy' => 'Policy',
+                'Reports' => 'Reports',
+                'Correspondence' => 'Correspondence',
+                'Other' => 'Other',
+            ]
+        )->label('Category <span class="required-marker">*</span>') ?>
+    </div>
+
+    <!-- Sub-Category -->
+    <div class="form-group">
+        <?= $form->field($model, 'sub_category')->textInput([
+            'maxlength' => true,
+            'placeholder' => 'Enter sub-category (e.g., Board Reports, Annual Report)'
+        ])->label('Sub-Category') ?>
+    </div>
+
+    <!-- Status -->
+    <div class="form-group">
+        <?= $form->field($model, 'status')->dropDownList(
+            Documents::getStatuses(),
+            ['prompt' => 'Select Status']
+        )->label('Status <span class="required-marker">*</span>') ?>
+    </div>
+
+    <!-- Confidentiality Level -->
+    <div class="form-group">
+        <?= $form->field($model, 'confidentiality_level')->dropDownList(
+            Documents::getConfidentialityLevels(),
+            ['prompt' => 'Select Confidentiality']
+        )->label('Confidentiality <span class="required-marker">*</span>') ?>
+    </div>
+
+    <!-- Related Meeting (Optional) -->
+    <div class="form-group">
+        <?= $form->field($model, 'meeting_id')->dropDownList(
+            $meetingsList,
+            ['prompt' => 'None']
+        )->label('Related Meeting (Optional)') ?>
+    </div>
+
+    <!-- File Upload -->
+    <div class="form-group">
+        <label>Upload File <span class="required-marker">*</span></label>
+        <div class="file-upload-area">
+            <i class="fas fa-cloud-upload-alt"></i>
+            <div class="file-upload-text">Click to upload or drag and drop</div>
+            <div class="file-upload-hint">PDF, DOC, DOCX, XLS, XLSX (max 50MB)</div>
+        </div>
+        <?= $form->field($model, 'file')->fileInput([
+            'id' => 'documents-file',
+            'accept' => '.pdf,.doc,.docx,.xlsx,.xls,.jpg,.png,.jpeg'
+        ])->label(false) ?>
+        <div class="selected-file-info">
+            <i class="fas fa-file"></i> <span class="selected-file-name"></span>
+        </div>
+        <?php if (!$model->isNewRecord && $model->file_path): ?>
+            <div class="mt-2 alert alert-info">
+                <strong>Current file:</strong> 
+                <?= Html::a($model->file_name, ['view-file', 'id' => $model->id], ['target' => '_blank']) ?>
+                <small class="d-block mt-1">Size: <?= Yii::$app->formatter->asShortSize($model->file_size) ?></small>
+            </div>
+        <?php endif; ?>
+    </div>
+
+    <!-- Hidden field for company_id -->
+    <?php if ($user->role !== 'superadmin'): ?>
+        <?= $form->field($model, 'company_id')->hiddenInput(['value' => $user->company_id])->label(false) ?>
+    <?php else: ?>
+        <div class="form-group">
             <?= $form->field($model, 'company_id')->dropDownList(
                 $companyList,
-                ['prompt' => 'Select Company/Branch', 'id' => 'documents-company_id']
-            )->label('Company/Branch') ?>
+                ['prompt' => 'Select Company/Branch']
+            )->label('Company/Branch <span class="required-marker">*</span>') ?>
         </div>
-    <?php else: ?>
-        <?= $form->field($model, 'company_id')->hiddenInput(['value' => $user->company_id])->label(false) ?>
     <?php endif; ?>
 
-    <!-- Meeting Context Section -->
-    <div class="form-section">
-        <h5><i class="fas fa-calendar-alt"></i> Meeting Context</h5>
-        <div class="row mb-2">
-            <div class="col-md-6">
-                <?= $form->field($model, 'meeting_id')->dropDownList(
-                    $meetingsList,
-                    ['prompt' => 'Select Meeting', 'id' => 'documents-meeting_id']
-                ) ?>
-            </div>
-            <div class="col-md-6">
-                <?= $form->field($model, 'agenda_item_id')->dropDownList(
-                    $agendaItemsList,
-                    ['prompt' => 'Select Agenda Item (optional)', 'id' => 'documents-agenda_item_id']
-                ) ?>
-            </div>
-        </div>
-    </div>
-
-    <!-- Document Details Section -->
-    <div class="form-section">
-        <h5><i class="fas fa-file-alt"></i> Document Details</h5>
-        <div class="row mb-2">
-            <div class="col-md-6">
-                <?= $form->field($model, 'document_type')->dropDownList(
-                    [
-                        'Minutes' => 'Minutes',
-                        'Agenda' => 'Agenda',
-                        'Budget Report' => 'Budget Report',
-                        'Financial Statement' => 'Financial Statement',
-                        'Proposal' => 'Proposal',
-                        'Resolution' => 'Resolution',
-                        'Policy Document' => 'Policy Document',
-                        'Contract' => 'Contract',
-                        'Presentation' => 'Presentation',
-                        'Other' => 'Other',
-                    ],
-                    ['prompt' => 'Select Document Type', 'id' => 'documents-document_type']
-                ) ?>
-            </div>
-            <div class="col-md-6">
-                <?= $form->field($model, 'file')->fileInput([
-                    'accept' => '.pdf,.doc,.docx,.xlsx,.xls,.jpg,.png,.jpeg'
-                ])->label('Upload File') ?>
-                <small class="form-text text-muted">
-                    Allowed formats: PDF, DOC, DOCX, XLSX, XLS, JPG, PNG, JPEG (Max: 10MB)
-                </small>
-                <?php if (!$model->isNewRecord && $model->file_path): ?>
-                    <div class="mt-2">
-                        <strong>Current file:</strong> 
-                        <?= Html::a($model->file_name, ['view-file', 'id' => $model->id], ['target' => '_blank']) ?>
-                    </div>
-                <?php endif; ?>
-            </div>
-        </div>
-    </div>
-
-    <!-- Form buttons -->
-    <div class="form-group d-flex gap-2">
+    <!-- Form Buttons -->
+    <div class="form-buttons">
         <?= Html::submitButton(
-            $model->isNewRecord ? '<i class="fas fa-upload"></i> Upload Document' : '<i class="fas fa-save"></i> Update Document',
-            ['class' => 'btn btn-outline-primary']
+            $model->isNewRecord ? 'Upload Document' : 'Update Document',
+            ['class' => 'btn btn-primary']
         ) ?>
-        <?= Html::a('<i class="fas fa-times"></i> Cancel', ['index'], ['class' => 'btn btn-outline-secondary']) ?>
+        <?= Html::a('Cancel', ['index'], ['class' => 'btn btn-secondary']) ?>
     </div>
 
     <?php ActiveForm::end(); ?>
