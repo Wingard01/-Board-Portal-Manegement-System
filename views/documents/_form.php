@@ -159,11 +159,13 @@ $('#documents-company_id').change(function() {
     }
 });
 
-// File upload interaction
-$('.file-upload-area').click(function() {
+// File upload interaction - Click
+$('.file-upload-area').click(function(e) {
+    e.preventDefault();
     $('#documents-file').click();
 });
 
+// File input change handler
 $('#documents-file').change(function() {
     var fileName = $(this).val().split('\\\\').pop();
     if (fileName) {
@@ -171,6 +173,51 @@ $('#documents-file').change(function() {
         $('.selected-file-info').addClass('show');
     } else {
         $('.selected-file-info').removeClass('show');
+    }
+});
+
+// Drag and Drop functionality
+var dropArea = $('.file-upload-area');
+
+// Prevent default drag behaviors
+['dragenter', 'dragover', 'dragleave', 'drop'].forEach(eventName => {
+    dropArea.on(eventName, function(e) {
+        e.preventDefault();
+        e.stopPropagation();
+    });
+});
+
+// Highlight drop area when dragging over it
+['dragenter', 'dragover'].forEach(eventName => {
+    dropArea.on(eventName, function() {
+        $(this).css({
+            'border-color': '#1a73e8',
+            'background-color': '#e3f2fd'
+        });
+    });
+});
+
+['dragleave', 'drop'].forEach(eventName => {
+    dropArea.on(eventName, function() {
+        $(this).css({
+            'border-color': '#d1d5db',
+            'background-color': '#f9fafb'
+        });
+    });
+});
+
+// Handle dropped files
+dropArea.on('drop', function(e) {
+    var dt = e.originalEvent.dataTransfer;
+    var files = dt.files;
+    
+    if (files.length > 0) {
+        // Set the file to the input
+        var fileInput = document.getElementById('documents-file');
+        fileInput.files = files;
+        
+        // Trigger change event to show selected file
+        $('#documents-file').trigger('change');
     }
 });
 ");
