@@ -92,7 +92,7 @@ CSS
         <!-- page-body-wrapper ends -->
     </div>
     <!-- container-scroller -->
-     // In your main layout file, add this after the body tag opens
+     <!-- In your main layout file, add this after the body tag opens -->
 <?php
 // Show session flash messages
 echo $this->render('_flash');
