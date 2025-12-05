@@ -1,14 +1,10 @@
 <?php
 use yii\helpers\Html;
 
-/* @var $this yii\web\View */
-/* @var $model app\models\Company */
-
 $this->title = 'Update Company';
-$this->params['breadcrumbs'][] = ['label' => 'Companies', 'url' => ['index']];
+$this->params['breadcrumbs'][] = ['label'=>'Companies', 'url'=>['index']];
 $this->params['breadcrumbs'][] = $this->title;
 ?>
-
 <!-- Inline CSS for double line and form header (same as add.php) -->
 <style>
     .double-line {
@@ -107,30 +103,17 @@ $this->params['breadcrumbs'][] = $this->title;
 </style>
 
 <div class="company-update">
+    <div class="card shadow-sm border-0">
+        <div class="card-body p-4">
+            <h4 class="form-header">
+                <span class="icon-circle"><i class="fas fa-pen-to-square"></i></span>
+                <?= Html::encode($this->title) ?>
+            </h4>
+            <hr class="double-line">
 
-    <div class="letter">
-        <!-- Card container -->
-        <div class="card shadow-sm border-0">
-            <div class="card-body p-4">
-
-                <!-- Title with plus icon -->
-                <h4 class="form-header">
-                    <span class="icon-circle">
-                    <i class="fas fa-pen-to-square"></i>
-                    </span>
-                    <?= Html::encode($this->title) ?>
-                </h4>
-
-                <!-- Decorative double line under title -->
-                <hr class="double-line">
-
-                <!-- Render the form -->
-                <?= $this->render('_form', [
-                    'model' => $model,
-                ]) ?>
-
-            </div>
+            <?= $this->render('_form', [
+                'model'=>$model,
+            ]) ?>
         </div>
     </div>
-
 </div>

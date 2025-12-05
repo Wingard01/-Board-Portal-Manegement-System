@@ -145,7 +145,7 @@ $canManageCompanyData = $companyId; // Both super admin and regular users if the
             <div class="company-info"
                 <?php if (canAccess('company.view', $isSuperAdmin)): ?>
                 style="cursor:pointer;"
-                onclick="window.location='<?= Url::to(['/company/view', 'id' => $companyId]) ?>';"
+                onclick="window.location='<?= Url::to(['/company/index', 'id' => $companyId]) ?>';"
                 <?php endif; ?>>
                 <div class="company-name">
                     <i class="mdi mdi-office-building" style="margin-right: 8px;"></i>
@@ -463,27 +463,16 @@ $canManageCompanyData = $companyId; // Both super admin and regular users if the
 
             <?php if (canAccessAny(['company.creat'], $isSuperAdmin)): ?>
                 <li class="nav-item">
-                    <a class="nav-link <?= $companyOpen ? '' : 'collapsed' ?>"
-                        data-toggle="collapse"
-                        href="#company-mgmt-collapse"
-                        aria-expanded="<?= $companyOpen ? 'true' : 'false' ?>"
-                        aria-controls="company-mgmt-collapse">
-                        <span class="icon-bg"><i class="mdi mdi-office-building-multiple menu-icon"></i></span>
+                    <a class="nav-link <?= $currentRoute == 'company/index' ? 'active' : '' ?>"
+                        href="<?= Url::to(['/company/index']) ?>">
+                        <span class="icon-bg">
+                            <i class="fa fa-building menu-icon"></i>
+                        </span>
                         <span class="menu-title">Companies</span>
-                        <i class="menu-arrow"></i>
                     </a>
-                    <div class="collapse <?= $companyOpen ?>" id="company-mgmt-collapse">
-                        <ul class="nav flex-column sub-menu">
-                            <li class="nav-item">
-                                <a class="nav-link <?= $currentRoute == 'group/all-groups' ? 'active' : '' ?>" href="<?= Url::to(['/group/all-groups']) ?>">Group</a>
-                            </li>
-                            <li class="nav-item">
-                                <a class="nav-link <?= $currentRoute == 'company/index' ? 'active' : '' ?>" href="<?= Url::to(['/company/index']) ?>">Single Company</a>
-                            </li>
-                        </ul>
-                    </div>
                 </li>
             <?php endif; ?>
+
 
 
             <!-- Global Boards View (Super Admin - All Boards) -->

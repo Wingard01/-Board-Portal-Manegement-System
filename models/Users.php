@@ -46,7 +46,7 @@ class Users extends \yii\db\ActiveRecord
     public function rules()
     {
         return [
-            [['username', 'email', 'first_name', 'last_name', 'password'], 'required'],
+            [['username', 'email', 'first_name', 'last_name'], 'required'],
             [['created_at', 'updated_at'], 'safe'],
             [['username'], 'string', 'max' => 50],
             [['email'], 'string', 'max' => 100],
@@ -55,7 +55,7 @@ class Users extends \yii\db\ActiveRecord
             [['email'], 'unique'],
             [['username'], 'unique'],
             ['password', 'string', 'min' => 6],
-            ['password_confirmation', 'compare', 'compareAttribute' => 'password', 'message' => "Passwords don't match"],
+            ['password_confirmation', 'compare', 'compareAttribute' => 'password', 'on' => ['add-user', 'update'], 'message' => "Passwords don't match"],
             // New fields
             [['phone_number', 'residence', 'home_district', 'next_of_kin_name', 'next_of_kin_phone', 'nin'], 'string', 'max' => 255],
             [['phone_number', 'next_of_kin_phone'], 'match', 'pattern' => '/^[0-9+\-\s]+$/', 'message' => 'Invalid phone number.'],
@@ -67,6 +67,7 @@ class Users extends \yii\db\ActiveRecord
             [['role_name'], 'required'],
             [['profile_picture', 'first_name', 'last_name', 'phone'], 'string', 'max' => 255],
             [['bio'], 'string'],
+            ['password', 'required', 'on' => 'add-user'],
 
         ];
     }

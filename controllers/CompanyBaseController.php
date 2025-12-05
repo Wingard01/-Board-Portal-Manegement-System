@@ -64,6 +64,22 @@ class CompanyBaseController extends Controller
      * @param int $companyId The company ID to check
      * @return bool
      */
+    // protected function canAccessCompany($companyId)
+    // {
+    //     if (Yii::$app->user->isGuest) {
+    //         return false;
+    //     }
+        
+    //     // Super admin can access any company
+    //     if (Yii::$app->user->identity->isSuperAdmin()) {
+    //         return true;
+    //     }
+        
+    //     // Regular users can only access their own company
+    //     $userCompanyId = Yii::$app->session->get('company_id');
+    //     return $userCompanyId == $companyId;
+    // }
+
     protected function canAccessCompany($companyId)
     {
         if (Yii::$app->user->isGuest) {
@@ -75,11 +91,24 @@ class CompanyBaseController extends Controller
             return true;
         }
         
-        // Regular users can only access their own company
+        // Regular users can access their company + its subsidiaries
         $userCompanyId = Yii::$app->session->get('company_id');
-        return $userCompanyId == $companyId;
+        $userCompany = \app\models\Company::findOne($userCompanyId);
+    
+        if (!$userCompany) {
+            return false;
+        }
+    
+        // IDs the user can access
+        $accessibleIds = [$userCompany->id];
+        
+        foreach ($userCompany->subsidiaries as $child) {
+            $accessibleIds[] = $child->id;
+        }
+    
+        return in_array($companyId, $accessibleIds);
     }
-
+    
     /**
      * Ensure user has access to the requested company data
      * Throws ForbiddenHttpException if access is denied

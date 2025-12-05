@@ -1,10 +1,15 @@
 <?php
+
 use yii\helpers\Html;
 use yii\grid\GridView;
 use Yii;
 
 $this->title = 'Companies';
 $this->params['breadcrumbs'][] = $this->title;
+
+/** @var app\models\Users $currentUser */
+$currentUser = Yii::$app->user->identity;
+
 
 $css = <<<CSS
 .company-index h4 {
@@ -94,12 +99,27 @@ $this->registerCss($css);
         </div>
         <div class="col">
             <div class="float-right">
-                <?= Html::a('<i class="fa fa-plus"></i>&nbsp;&nbsp;Add Company', ['add'], ['class' => 'btn btn-primary']) ?>
+                <?php
+                $isSuperAdmin = ($currentUser && $currentUser->isSuperAdmin());
 
-                <!-- < ?= Html::a('<i class="fa fa-users"></i>&nbsp;&nbsp;Add Company Members', ['company-members/add'], [
-                    'class' => 'btn btn-primary ml-2'
-                ]) ?> -->
+                if ($isSuperAdmin) {
+                    // SuperAdmin → Add Company
+                    echo Html::a(
+                        '<i class="fa fa-plus"></i>&nbsp;&nbsp;Add Company',
+                        ['add'],
+                        ['class' => 'btn btn-primary']
+                    );
+                } else {
+                    // Company User → Add Subsidiary of their company
+                    echo Html::a(
+                        '<i class="fa fa-plus"></i>&nbsp;&nbsp;Add Subsidiary',
+                        ['add', 'parent_id' => $currentUser->company_id],
+                        ['class' => 'btn btn-primary']
+                    );
+                }
+                ?>
             </div>
+
         </div>
     </div>
 
@@ -113,67 +133,91 @@ $this->registerCss($css);
 
                 [
                     'attribute' => 'name',
+                    'format' => 'raw',
+                    'value' => function ($model) {
+                        $prefix = $model->parent_id ? "<span style='margin-left:20px; color:#6c757d;'>—</span> " : "";
+                        return $prefix . Html::encode($model->name);
+                    },
                     'header' => '<div class="th-flex"><i class="fas fa-briefcase"></i> Company Name</div>',
-                    'headerOptions' => ['style' => 'text-align:left;'],
                 ],
+
+                [
+                    'label' => 'Type',
+                    'format' => 'raw',
+                    'value' => function ($model) {
+
+                        $hasParent = !empty($model->parent_id);
+                        $hasChildren = !empty($model->subsidiaries); // from getSubsidiaries()
+
+                        // BOTH Parent & Subsidiary
+                        if ($hasParent && $hasChildren) {
+                            return '<span class="badge badge-primary">Parent</span>
+                        <span class="badge badge-secondary">Subsidiary</span>';
+                        }
+
+                        // ONLY Parent
+                        if ($hasChildren) {
+                            return '<span class="badge badge-primary">Parent</span>';
+                        }
+
+                        // ONLY Subsidiary
+                        if ($hasParent) {
+                            return '<span class="badge badge-secondary">Subsidiary</span>';
+                        }
+
+                        // Independent (no parent, no children)
+                        return '<span class="badge badge-dark">Independent</span>';
+                    }
+                ],
+
+
+                // [
+                //     'label' => 'Parent',
+                //     'value' => function ($model) {
+                //         return $model->parentCompany ? $model->parentCompany->name : '—';
+                //     },
+                // ],
+
                 [
                     'attribute' => 'industry',
                     'header' => '<div class="th-flex"><i class="fas fa-industry"></i> Industry</div>',
-                    'headerOptions' => ['style' => 'text-align:left;'],
                 ],
+
                 [
                     'attribute' => 'contact_email',
-                    'header' => '<div class="th-flex"><i class="fas fa-envelope"></i> Contact Email</div>',
                     'format' => 'raw',
                     'value' => function ($model) {
                         return $model->contact_email
                             ? Html::a("<i class='fas fa-envelope'></i> " . Html::encode($model->contact_email), "mailto:" . Html::encode($model->contact_email))
                             : '<span class="text-muted">N/A</span>';
                     },
-                    'headerOptions' => ['style' => 'text-align:left;'],
                 ],
-                [
-                    'attribute' => 'website',
-                    'header' => '<div class="th-flex"><i class="fas fa-globe"></i> Website</div>',
-                    'format' => 'raw',
-                    'value' => function ($model) {
-                        return $model->website
-                            ? Html::a("<i class='fas fa-link'></i> " . Html::encode($model->website), $model->website, ['target' => '_blank'])
-                            : '<span class="text-muted">N/A</span>';
-                    },
-                    'headerOptions' => ['style' => 'text-align:left;'],
-                ],
+
+                // [
+                //     'attribute' => 'website',
+                //     'format' => 'raw',
+                //     'value' => function ($model) {
+                //         return $model->website
+                //             ? Html::a("<i class='fas fa-link'></i> " . Html::encode($model->website), $model->website, ['target' => '_blank'])
+                //             : '<span class="text-muted">N/A</span>';
+                //     },
+                // ],
+
                 [
                     'class' => 'yii\grid\ActionColumn',
-                    'template' => '{view} {update} {delete}',
+                    'template' => '{dashboard} {view} {update} {delete}',
                     'buttons' => [
-                        'view' => function ($url, $model) {
-                            return Html::a('<i class="fas fa-eye"></i>', ['view', 'id' => $model->id], [
-                                'title' => 'View',
+                        'dashboard' => function ($url, $model) {
+                            return Html::a('<i class="fas fa-chart-line"></i>', ['dashboard', 'id' => $model->id], [
+                                'title' => 'Dashboard',
                                 'class' => 'action-icon',
-                            ]);
-                        },
-                        'update' => function ($url, $model) {
-                            return Html::a('<i class="fas fa-edit"></i>', ['update', 'id' => $model->id], [
-                                'title' => 'Update',
-                                'class' => 'action-icon',
-                            ]);
-                        },
-                        'delete' => function ($url, $model) {
-                            return Html::a('<i class="fas fa-trash"></i>', ['delete', 'id' => $model->id], [
-                                'title' => 'Delete',
-                                'class' => 'action-icon',
-                                'data' => [
-                                    'confirm' => 'Are you sure you want to delete this company?',
-                                    'method' => 'post',
-                                ],
                             ]);
                         },
                     ],
                     'header' => '<div class="th-flex"><i class="fas fa-cog"></i> Actions</div>',
-                    'headerOptions' => ['style' => 'text-align:left;'],
                 ],
             ],
+
             'emptyText' => '<div class="empty-message">No companies found.</div>',
         ]); ?>
     </div>

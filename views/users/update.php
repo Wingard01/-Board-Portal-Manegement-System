@@ -16,6 +16,8 @@ $this->params['breadcrumbs'][] = $this->title;
 
 $user = Yii::$app->user->identity;
 $companyList = ArrayHelper::map(Company::find()->all(), 'id', 'name');
+$isSuperAdmin = ($currentUser && $currentUser->role === 'superadmin');
+
 ?>
 
 <style>
@@ -125,6 +127,12 @@ $companyList = ArrayHelper::map(Company::find()->all(), 'id', 'name');
                 ]
             ]); ?>
 
+            <?php if ($model->hasErrors()): ?>
+                <div class="alert alert-danger">
+                    <?= $form->errorSummary($model); ?>
+                </div>
+            <?php endif; ?>
+
             <!-- First + Last Name -->
             <div class="row">
                 <div class="col-md-6 mb-3">
@@ -178,19 +186,19 @@ $companyList = ArrayHelper::map(Company::find()->all(), 'id', 'name');
             <!-- Company + Role -->
             <div class="row">
                 <div class="col-md-6 mb-3">
-                    <?php if (Yii::$app->user->can('superadmin')): ?>
+                    <?php if ($isSuperAdmin): ?>
+
+                        <!-- Hide company_id completely for superadmin -->
+                        <?= $form->field($model, 'company_id')->hiddenInput(['value' => null])->label(false) ?>
+
+                    <?php else: ?>
+
+                        <!-- Company users must select or be assigned a company -->
                         <?= $form->field($model, 'company_id')->dropDownList(
                             $companyList,
                             ['prompt' => 'Select Company']
                         )->label('Company') ?>
-                    <?php else: ?>
-                        <label>Company</label>
-                        <input type="text" class="form-control"
-                            value="<?= Html::encode($user->company->name ?? '') ?>" readonly>
 
-                        <?= $form->field($model, 'company_id')
-                            ->hiddenInput(['value' => $user->company_id])
-                            ->label(false) ?>
                     <?php endif; ?>
                 </div>
 
