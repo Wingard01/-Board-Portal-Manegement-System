@@ -1,5 +1,5 @@
 <?php
-use yii\bootstrap4\Alert;
+use yii\bootstrap5\Alert;
 
 /**
  * Flash messages widget
