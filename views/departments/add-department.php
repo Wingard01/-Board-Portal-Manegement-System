@@ -1,94 +1,221 @@
 <?php
 use yii\helpers\Html;
-use yii\widgets\ActiveForm;
-use yii\helpers\ArrayHelper;
-use app\models\Company;
-use app\models\Users;
+use yii\bootstrap5\ActiveForm as Bootstrap5ActiveForm;
 
 /* @var $this yii\web\View */
 /* @var $model app\models\Departments */
+/* @var $companies array */
+/* @var $users array */
 
 $this->title = 'Add Department';
-
-// Prepare dropdown data
-$company = ArrayHelper::map(Company::find()->all(), 'id', 'name');
-$users = ArrayHelper::map(Users::find()->all(), 'id', 'username');
+$this->params['breadcrumbs'][] = $this->title;
 ?>
 
-<div class="container-fluid py-5 align-items-center min-vh-100">
-    <div class="row justify-content-center">
-        <div class="col-12 col-lg-8">
-            <div class="card shadow-sm border-0">
-                <div class="card-body p-4">
-                    <div class="mb-4">
-                        <h3 class="fw-bold text-primary mb-2"><i class="fas fa-building"></i> <?= Html::encode($this->title) ?></h3>
-                        <p class="text-muted mb-0">Fill in the details below to create a new department under a company</p>
-                    </div>
+<style>
+    .double-line {
+        border: 0;
+        border-top: 2px solid #1a73e8;
+        height: 2px;
+        margin: 8px 0 20px;
+        position: relative;
+    }
 
-                    <?php $form = ActiveForm::begin([
-                        'fieldConfig' => [
-                            'labelOptions' => ['class' => 'form-label fw-bold text-dark mb-2'],
-                        ]
-                    ]); ?>
+    .double-line::after {
+        content: '';
+        display: block;
+        width: 100%;
+        border-top: 2px solid #1a73e8;
+        position: absolute;
+        top: 3px;
+        left: 0;
+    }
 
-                    <div class="mb-4">
+    .form-header {
+        font-size: 0.9rem;
+        font-weight: 600;
+        color: rgb(10, 12, 14);
+        margin: 0;
+        padding-top: 5px;
+        display: flex;
+        align-items: center;
+        gap: 6px;
+    }
+
+    .icon-circle {
+        background-color: #fff;
+        border: 2px solid #000;
+        border-radius: 50%;
+        display: inline-flex;
+        align-items: center;
+        justify-content: center;
+        width: 15px;
+        height: 15px;
+    }
+
+    .icon-circle i {
+        color: #000;
+        font-size: 10px;
+    }
+
+    .form-control:not(textarea),
+    .form-select {
+        height: 32px !important;
+        padding: 4px 8px !important;
+        font-size: 0.9rem;
+    }
+
+    textarea.form-control {
+        min-height: 100px;
+    }
+
+    label {
+        font-weight: 700;
+        color: #4b4a4aff;
+        margin-bottom: 4px;
+    }
+
+    ::placeholder {
+        color: #6c757d !important;
+    }
+
+    .btn-lg {
+        height: 36px !important;
+        padding: 4px 14px !important;
+        font-size: 0.85rem !important;
+        display: inline-flex;
+        align-items: center;
+        gap: 6px;
+    }
+
+    .form-group.d-flex {
+        justify-content: flex-start;
+        gap: 8px;
+    }
+
+    .form-group.d-flex .btn {
+        width: 140px;
+        text-align: center;
+    }
+</style>
+
+<div class="department-create">
+    <div class="card shadow-sm border-0">
+        <div class="card-body p-4">
+
+            <!-- Header -->
+            <h4 class="form-header">
+                <span class="icon-circle">
+                    <i class="fa fa-building"></i>
+                </span>
+                <?= Html::encode($this->title) ?>
+            </h4>
+
+            <hr class="double-line">
+
+            <?php $form = Bootstrap5ActiveForm::begin([
+                'id' => 'add-department-form',
+                'options' => ['autocomplete' => 'off'],
+                'fieldConfig' => ['labelOptions' => ['class' => 'fw-bold']],
+            ]); ?>
+
+            <!-- Company -->
+            <div class="row">
+                <div class="col-md-6 mb-3">
+                    <?php if (Yii::$app->user->identity->isSuperAdmin()): ?>
                         <?= $form->field($model, 'company_id')->dropDownList(
-                            $company,
-                            ['prompt' => 'Select a Company', 'class' => 'form-select form-select-lg']
+                            $companies,
+                            ['prompt' => 'Select a Company', 'id' => 'company-select']
                         )->label('Company') ?>
-                        <div class="form-text text-muted">Choose the company this department will belong to</div>
-                    </div>
+                    <?php else: ?>
+                        <?= $form->field($model, 'company_id')->dropDownList(
+                            $companies,
+                            ['disabled' => true, 'id' => 'company-select']
+                        )->label('Company') ?>
+                    <?php endif; ?>
+                </div>
 
-                    <div class="mb-4">
-                        <?= $form->field($model, 'name')->textInput([
-                            'maxlength' => true,
-                            'placeholder' => 'e.g., Human Resources, Finance, IT',
-                            'class' => 'form-control form-control-lg',
-                        ])->label('Department Name') ?>
-                        <div class="form-text text-muted">Provide a clear and descriptive name for the department</div>
-                    </div>
-
-                    <div class="mb-4">
-                        <?= $form->field($model, 'description')->textarea([
-                            'rows' => 4,
-                            'placeholder' => 'Describe the department’s responsibilities, scope, and objectives...',
-                            'class' => 'form-control form-control-lg',
-                        ])->label('Department Description') ?>
-                        <div class="form-text text-muted">Outline the purpose and main functions of this department</div>
-                    </div>
-
-                    <div class="mb-4">
-                        <?= $form->field($model, 'department_head')->dropDownList(
-                            $users,
-                            ['prompt' => 'Select Department Head', 'class' => 'form-select form-select-lg']
-                        )->label('Department Head') ?>
-                        <div class="form-text text-muted">Assign a department head (can be changed later if needed)</div>
-                    </div>
-
-                    <div class="d-flex justify-content-end mt-4 pt-3 border-top">
-                        <?= Html::a('Cancel', Yii::$app->request->referrer ?: ['all-departments'], [
-                            'class' => 'btn btn-secondary btn-lg me-2'
-                        ]) ?>
-                        <?= Html::submitButton('Add Department', [
-                            'class' => 'btn btn-primary btn-lg px-4'
-                        ]) ?>
-                    </div>
-
-                    <?php ActiveForm::end(); ?>
+                <!-- Department Head -->
+                <div class="col-md-6 mb-3">
+                    <?= $form->field($model, 'department_head')->dropDownList(
+                        $users,
+                        ['prompt' => 'Select Department Head', 'id' => 'department-head-select']
+                    )->label('Department Head') ?>
                 </div>
             </div>
+
+            <!-- Department Name -->
+            <div class="row">
+                <div class="col-md-12 mb-3">
+                    <?= $form->field($model, 'name')->textInput([
+                        'maxlength' => true,
+                        'placeholder' => 'e.g., Human Resources, Finance, IT',
+                    ])->label('Department Name') ?>
+                </div>
+            </div>
+
+            <!-- Department Description -->
+            <div class="row">
+                <div class="col-md-12 mb-3">
+                    <?= $form->field($model, 'description')->textarea([
+                        'rows' => 4,
+                        'placeholder' => 'Describe the department responsibilities, scope, and objectives...',
+                    ])->label('Department Description') ?>
+                </div>
+            </div>
+
+            <!-- Buttons -->
+            <div class="form-group d-flex mt-3">
+                <?= Html::submitButton('Add Department', ['class' => 'btn btn-outline-primary']) ?>
+
+                <?= Html::a(
+                    'Cancel',
+                    Yii::$app->request->referrer ?: ['all-departments'],
+                    ['class' => 'btn btn-outline-secondary']
+                ) ?>
+            </div>
+
+            <?php Bootstrap5ActiveForm::end(); ?>
         </div>
     </div>
 </div>
 
-<style>
-    .card { background-color: #fff; border-radius: 8px; box-shadow: 0 4px 6px rgba(0,0,0,0.1); }
-    .form-control, .form-select { border-radius: 6px; border: 1px solid #d1d5db; padding: 0.6rem 0.75rem; transition: 0.2s; }
-    .form-control:focus, .form-select:focus { border-color: #3b82f6; box-shadow: 0 0 0 2px rgba(59,130,246,0.2); outline: none; }
-    .btn { display: inline-flex; align-items: center; gap: 0.5rem; font-weight: 500; border-radius: 6px; padding: 0.5rem 1.2rem; transition: 0.2s; }
-    .btn-primary { background-color: #2563eb; color: #fff; border: none; }
-    .btn-primary:hover { background-color: #1d4ed8; transform: translateY(-1px); }
-    .btn-secondary { background-color: #6b7280; color: #fff; border: none; }
-    .btn-secondary:hover { background-color: #4b5563; transform: translateY(-1px); }
-    .form-text { font-size: 0.875rem; color: #6b7280; }
-</style>
+<script>
+$(document).ready(function() {
+    // Function to load users based on selected company
+    function loadUsersByCompany(companyId) {
+        if (!companyId) {
+            $('#department-head-select').html('<option value="">Select Department Head</option>');
+            return;
+        }
+
+        $.ajax({
+            url: '<?= yii\helpers\Url::to(['departments/get-company-users']) ?>',
+            type: 'GET',
+            data: { company_id: companyId },
+            dataType: 'json',
+            success: function(data) {
+                var options = '<option value="">Select Department Head</option>';
+                $.each(data, function(id, name) {
+                    options += '<option value="' + id + '">' + name + '</option>';
+                });
+                $('#department-head-select').html(options);
+            },
+            error: function() {
+                alert('Error loading users. Please try again.');
+            }
+        });
+    }
+
+    // On company change
+    $('#company-select').on('change', function() {
+        var companyId = $(this).val();
+        loadUsersByCompany(companyId);
+    });
+
+    // Load users on page load if company is already selected
+    var initialCompanyId = $('#company-select').val();
+    if (initialCompanyId) {
+        loadUsersByCompany(initialCompanyId);
+    }
+});
+</script>

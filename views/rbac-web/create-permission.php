@@ -1,40 +1,118 @@
 <?php
 use yii\helpers\Html;
-use yii\widgets\ActiveForm;
+use yii\bootstrap5\ActiveForm as Bootstrap5ActiveForm;
 
 $this->title = 'Create Permission';
 $this->params['breadcrumbs'][] = ['label' => 'Roles & Permissions', 'url' => ['index']];
 $this->params['breadcrumbs'][] = $this->title;
 ?>
 
-<div class="container-fluid py-5 min-vh-100">
-    <div class="row justify-content-center">
-        <div class="col-lg-6">
-            <div class="card shadow-sm border-0">
-                <div class="card-body p-4">
-                    <h3 class="fw-bold text-primary mb-3"><?= Html::encode($this->title) ?></h3>
-                    <p class="text-muted mb-4">Define a new permission that can be assigned to roles.</p>
+<style>
+    .permission-create .form-header {
+        font-size: 0.9rem;
+        font-weight: 600;
+        color: rgb(10, 12, 14);
+        margin: 0;
+        padding-top: 5px;
+        display: flex;
+        align-items: center;
+        gap: 6px;
+    }
 
-                    <?php $form = ActiveForm::begin(); ?>
+    .permission-create .icon-circle {
+        background-color: #fff;
+        border: 2px solid #000;
+        border-radius: 50%;
+        display: inline-flex;
+        align-items: center;
+        justify-content: center;
+        width: 15px;
+        height: 15px;
+    }
 
-                    <div class="mb-3">
-                        <label class="form-label fw-bold">Permission Name</label>
-                        <input type="text" name="name" class="form-control" placeholder="e.g., manage.posts" required>
-                    </div>
+    .permission-create .icon-circle i {
+        color: #000;
+        font-size: 10px;
+    }
 
-                    <div class="mb-3">
-                        <label class="form-label fw-bold">Description</label>
-                        <input type="text" name="description" class="form-control" placeholder="e.g., Manage all blog posts" required>
-                    </div>
+    .permission-create .card {
+        border: 0;
+        box-shadow: 0 2px 10px rgba(0, 0, 0, 0.05);
+    }
 
-                    <div class="d-flex justify-content-end border-top pt-3 mt-4">
-                        <?= Html::a('Cancel', ['index'], ['class' => 'btn btn-secondary me-2']) ?>
-                        <?= Html::submitButton('Create Permission', ['class' => 'btn btn-success']) ?>
-                    </div>
+    .permission-create .double-line {
+        border: 0;
+        border-top: 2px solid #1a73e8;
+        height: 2px;
+        margin: 8px 0 20px;
+        position: relative;
+    }
 
-                    <?php ActiveForm::end(); ?>
-                </div>
-            </div>
+    .permission-create .double-line::after {
+        content: '';
+        display: block;
+        width: 100%;
+        border-top: 2px solid #1a73e8;
+        position: absolute;
+        top: 3px;
+        left: 0;
+    }
+
+    /* Inputs */
+    .permission-create .form-control,
+    .permission-create textarea.form-control {
+        height: 32px !important;
+        padding: 4px 8px !important;
+        font-size: 0.9rem;
+    }
+
+    .permission-create textarea.form-control {
+        min-height: 100px;
+    }
+
+    .permission-create label {
+        font-weight: 700;
+        color: #4b4a4aff;
+        margin-bottom: 4px;
+    }
+
+    .permission-create .form-group.d-flex {
+        justify-content: flex-start;
+        gap: 8px;
+    }
+
+    .permission-create .form-group.d-flex .btn {
+        width: 140px;
+        text-align: center;
+    }
+
+    .permission-create .btn-primary {
+        background-color: #1a73e8 !important;
+        border-color: #1a73e8 !important;
+    }
+
+    .permission-create .btn-primary:hover {
+        background-color: #155ab6 !important;
+        border-color: #155ab6 !important;
+    }
+</style>
+
+<div class="permission-create">
+    <div class="card shadow-sm">
+        <div class="card-body p-4">
+
+            <!-- Header -->
+            <h4 class="form-header">
+                <span class="icon-circle"><i class="fa fa-plus"></i></span>
+                <?= Html::encode($this->title) ?>
+            </h4>
+            <hr class="double-line">
+
+            <?= $this->render('_form', [
+                'model' => $model,
+                'buttonLabel' => 'Create Permission',
+            ]) ?>
+
         </div>
     </div>
 </div>

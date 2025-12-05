@@ -10,22 +10,36 @@ use yii\db\ActiveRecord;
  *
  * @property int $id
  * @property int $meeting_id
- * @property int $user_id
- * @property string|null $role_name  <-- changed to string (RBAC)
- * @property string|null $rsvp_status
- * @property string|null $attendance_status
- * @property int|null $created_by
- * @property int|null $updated_by
+ * @property int|null $user_id
+ * @property string|null $email
+ * @property string|null $name
+ * @property string $role
+ * @property string|null $status
+ * @property string|null $invitation_sent_at
  * @property string|null $created_at
- * @property string|null $updated_at
  *
- * @property Users $createdBy
  * @property Meetings $meeting
- * @property Users $updatedBy
  * @property Users $user
  */
 class MeetingParticipants extends ActiveRecord
 {
+    /** ================== ROLE CONSTANTS ================== **/
+    const ROLE_ATTENDEE = 'attendee';
+    const ROLE_CHAIRPERSON = 'chairperson';
+    const ROLE_SECRETARY = 'secretary';
+    const ROLE_MEMBER = 'member';
+    const ROLE_OBSERVER = 'observer';
+    const ROLE_GUEST = 'guest';
+
+    /** ================== STATUS CONSTANTS ================== **/
+    const STATUS_PENDING = 'pending';
+    const STATUS_INVITED = 'invited';
+    const STATUS_ACCEPTED = 'accepted';
+    const STATUS_DECLINED = 'declined';
+    const STATUS_TENTATIVE = 'tentative';
+
+    /** ================== TABLE NAME ================== **/
+ 
     public static function tableName()
     {
         return 'meeting_participants';
@@ -34,54 +48,58 @@ class MeetingParticipants extends ActiveRecord
     public function rules()
     {
         return [
-            [['created_by', 'updated_by'], 'default', 'value' => null],
-            [['rsvp_status'], 'default', 'value' => 'tentative'],
-            [['attendance_status'], 'default', 'value' => 'absent'],
             [['meeting_id', 'user_id'], 'required'],
-            [['meeting_id', 'user_id', 'created_by', 'updated_by'], 'integer'],
-            [['created_at', 'updated_at'], 'safe'],
-
-            // role_name now stores RBAC role (string)
-            [['role_name'], 'string', 'max' => 64],
-            [['rsvp_status', 'attendance_status'], 'string', 'max' => 20],
-
-            [['meeting_id', 'user_id'], 'unique', 'targetAttribute' => ['meeting_id', 'user_id']],
-            [['meeting_id'], 'exist', 'skipOnError' => true, 'targetClass' => Meetings::class, 'targetAttribute' => ['meeting_id' => 'id']],
-            [['user_id'], 'exist', 'skipOnError' => true, 'targetClass' => Users::class, 'targetAttribute' => ['user_id' => 'id']],
-            [['created_by'], 'exist', 'skipOnError' => true, 'targetClass' => Users::class, 'targetAttribute' => ['created_by' => 'id']],
-            [['updated_by'], 'exist', 'skipOnError' => true, 'targetClass' => Users::class, 'targetAttribute' => ['updated_by' => 'id']],
+            [['meeting_id', 'user_id'], 'integer'],
+            [['role_name', 'rsvp_status', 'attendance_status'], 'string', 'max' => 255],
         ];
     }
 
     public function attributeLabels()
     {
         return [
-            'id' => 'ID',
-            'meeting_id' => 'Meeting ID',
-            'user_id' => 'User ID',
-            'role_name' => 'Role (RBAC)',
+            'meeting_id' => 'Meeting',
+            'user_id' => 'User',
+            'role_name' => 'Role',
             'rsvp_status' => 'RSVP Status',
             'attendance_status' => 'Attendance Status',
-            'created_by' => 'Created By',
-            'updated_by' => 'Updated By',
-            'created_at' => 'Created At',
-            'updated_at' => 'Updated At',
         ];
     }
 
-    public function getCreatedBy()
+
+
+    /** ================== CUSTOM VALIDATION ================== **/
+    public function validateParticipant($attribute, $params)
     {
-        return $this->hasOne(Users::class, ['id' => 'created_by']);
+        if (empty($this->user_id) && empty($this->email)) {
+            $this->addError('user_id', 'Either select a user or enter an email address.');
+            $this->addError('email', 'Either select a user or enter an email address.');
+        }
+
+        if (!empty($this->user_id) && !empty($this->email)) {
+            $this->addError('email', 'Please choose either a user or an external email, not both.');
+        }
     }
 
+    /** ================== ATTRIBUTE LABELS ================== **/
+    /* public function attributeLabels()
+    {
+        return [
+            'id' => 'ID',
+            'meeting_id' => 'Meeting ID',
+            'user_id' => 'User',
+            'email' => 'Email Address',
+            'name' => 'Full Name',
+            'role' => 'Role',
+            'status' => 'Status',
+            'invitation_sent_at' => 'Invitation Sent At',
+            'created_at' => 'Created At',
+        ];
+    } */
+
+    /** ================== RELATIONS ================== **/
     public function getMeeting()
     {
         return $this->hasOne(Meetings::class, ['id' => 'meeting_id']);
-    }
-
-    public function getUpdatedBy()
-    {
-        return $this->hasOne(Users::class, ['id' => 'updated_by']);
     }
 
     public function getUser()
@@ -89,11 +107,119 @@ class MeetingParticipants extends ActiveRecord
         return $this->hasOne(Users::class, ['id' => 'user_id']);
     }
 
-    /**
-     * Get the actual RBAC role object for this participant
-     */
-    public function getRbacRole()
+    /** ================== PARTICIPANT INFO ================== **/
+    public function getParticipantEmail()
     {
-        return $this->role_name ? Yii::$app->authManager->getRole($this->role_name) : null;
+        if ($this->user_id && $this->user && $this->user->email) {
+            return $this->user->email;
+        }
+        return $this->email ?: 'No email';
+    }
+
+    public function getParticipantName()
+    {
+        if ($this->user_id && $this->user) {
+            return $this->user->getFullName();
+        }
+        return $this->name ?: 'Unknown';
+    }
+
+    public function getDisplayName()
+    {
+        return $this->getParticipantName();
+    }
+
+    public function getDisplayEmail()
+    {
+        return $this->getParticipantEmail();
+    }
+
+    public function isExternal()
+    {
+        return empty($this->user_id);
+    }
+
+    /** ================== ROLE / STATUS NAMES ================== **/
+    public function getRoleName()
+    {
+        $roles = [
+            self::ROLE_ATTENDEE => 'Attendee',
+            self::ROLE_CHAIRPERSON => 'Chairperson',
+            self::ROLE_SECRETARY => 'Secretary',
+            self::ROLE_MEMBER => 'Member',
+            self::ROLE_OBSERVER => 'Observer',
+            self::ROLE_GUEST => 'Guest',
+        ];
+
+        return $roles[$this->role] ?? 'Unknown Role';
+    }
+
+    public function getStatusName()
+    {
+        $statuses = [
+            self::STATUS_PENDING => 'Pending',
+            self::STATUS_INVITED => 'Invited',
+            self::STATUS_ACCEPTED => 'Accepted',
+            self::STATUS_DECLINED => 'Declined',
+            self::STATUS_TENTATIVE => 'Tentative',
+        ];
+
+        return $statuses[$this->status] ?? 'Unknown Status';
+    }
+
+    public function isChairperson()
+    {
+        return $this->role === self::ROLE_CHAIRPERSON;
+    }
+
+    public function isSecretary()
+    {
+        return $this->role === self::ROLE_SECRETARY;
+    }
+
+    /** ================== EMAIL METHODS ================== **/
+    public function sendInvitationEmail()
+    {
+        $email = $this->getParticipantEmail();
+
+        if (empty($email)) {
+            Yii::error("No email address for participant: " . $this->getParticipantName());
+            return false;
+        }
+
+        try {
+            return Yii::$app->mailer->compose('meetingInvitation', [
+                    'participant' => $this, 
+                    'meeting' => $this->meeting
+                ])
+                ->setFrom([Yii::$app->params['adminEmail'] => Yii::$app->name])
+                ->setTo($email)
+                ->setSubject('Meeting Invitation: ' . $this->meeting->title)
+                ->send();
+        } catch (\Exception $e) {
+            Yii::error("Failed to send email to {$email}: " . $e->getMessage());
+            return false;
+        }
+    }
+
+    public function sendReminderEmail()
+    {
+        $email = $this->getParticipantEmail();
+
+        if (empty($email)) return false;
+
+        try {
+            return Yii::$app->mailer->compose('meetingReminder', [
+                    'participant' => $this, 
+                    'meeting' => $this->meeting
+                ])
+                ->setFrom([Yii::$app->params['adminEmail'] => Yii::$app->name])
+                ->setTo($email)
+                ->setSubject('Meeting Reminder: ' . $this->meeting->title)
+                ->send();
+        } catch (\Exception $e) {
+            Yii::error("Failed to send reminder to {$email}: " . $e->getMessage());
+            return false;
+        }
     }
 }

@@ -1,5 +1,4 @@
 <?php
-
 namespace app\models;
 
 use Yii;
@@ -10,6 +9,7 @@ use Yii;
  * @property int $id
  * @property int|null $meeting_id
  * @property int|null $agenda_item_id
+ * @property int|null $company_id
  * @property string|null $document_type
  * @property string $file_name
  * @property string $file_path
@@ -23,18 +23,27 @@ use Yii;
  * @property Meetings $meeting
  * @property AgendaItems $agendaItem
  * @property Users $uploader
+ * @property Companies $company
  */
 class Documents extends \yii\db\ActiveRecord
 {
+    public $file; // For file uploads
+
+    /**
+     * {@inheritdoc}
+     */
     public static function tableName()
     {
         return 'documents';
     }
 
+    /**
+     * {@inheritdoc}
+     */
     public function rules()
     {
         return [
-            [['meeting_id', 'agenda_item_id', 'file_size', 'uploaded_by'], 'integer'],
+            [['meeting_id', 'agenda_item_id', 'company_id', 'file_size', 'uploaded_by'], 'integer'],
             [['file_name', 'file_path'], 'required'],
             [['created_at', 'updated_at'], 'safe'],
             [['document_type'], 'string', 'max' => 100],
@@ -42,15 +51,20 @@ class Documents extends \yii\db\ActiveRecord
             [['file_path'], 'string', 'max' => 500],
             [['file_type'], 'string', 'max' => 50],
             [['status'], 'string', 'max' => 50],
+            [['file'], 'file', 'skipOnEmpty' => true, 'extensions' => 'pdf, doc, docx, xlsx, xls, jpg, png, jpeg'],
         ];
     }
 
+    /**
+     * {@inheritdoc}
+     */
     public function attributeLabels()
     {
         return [
             'id' => 'ID',
             'meeting_id' => 'Meeting',
             'agenda_item_id' => 'Agenda Item',
+            'company_id' => 'Company/Branch',
             'document_type' => 'Document Type',
             'file_name' => 'File Name',
             'file_path' => 'File Path',
@@ -60,9 +74,13 @@ class Documents extends \yii\db\ActiveRecord
             'status' => 'Status',
             'created_at' => 'Created At',
             'updated_at' => 'Updated At',
+            'file' => 'Upload File',
         ];
     }
 
+    /**
+     * Relations
+     */
     public function getMeeting()
     {
         return $this->hasOne(Meetings::class, ['id' => 'meeting_id']);
@@ -77,10 +95,28 @@ class Documents extends \yii\db\ActiveRecord
     {
         return $this->hasOne(Users::class, ['id' => 'uploaded_by']);
     }
-    
-     
+
+    public function getCompany()
+    {
+        return $this->hasOne(Companies::class, ['id' => 'company_id']);
+    }
+
     /**
-     * Returns the full path to the uploaded file for download.
-     * @return string
+     * Returns the full path on the server
      */
+    public function getFullFilePath()
+    {
+        return Yii::getAlias('@webroot/uploads/documents/') . $this->file_path;
+    }
+
+    /**
+     * Get the company name with hierarchy display
+     */
+    public function getCompanyDisplay()
+    {
+        if ($this->company) {
+            return $this->company->getHierarchyDisplay();
+        }
+        return 'N/A';
+    }
 }

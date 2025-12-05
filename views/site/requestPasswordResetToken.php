@@ -375,6 +375,19 @@ $this->title = 'Reset Password - Service COPS Board Portal';
                 padding: 20px;
             }
         }
+        .illustration-container {
+    display: flex;
+    justify-content: center;
+    align-items: center;    
+    flex: 1;                 
+    margin-top: 20px;       
+}
+
+.login_image {
+    max-width: 100%;
+    height: auto;
+}
+
     </style>
 </head>
 
@@ -426,12 +439,13 @@ $this->title = 'Reset Password - Service COPS Board Portal';
                         </div>
                     </div>
                 </div>
-                <div>
-                                                <?= \yii\helpers\Html::img('@web/images/password_reset.png', [
-    'alt' => 'Illustration',
-    'class' => 'login_image',
-]) ?>
-                </div>
+                                <div class="illustration-container">
+    <?= Html::img('images/password_reset.png', [
+        'alt' => 'Illustration',
+        'class' => 'login_image',
+    ]) ?>
+</div>
+
             </div>
 
             <!-- Right Panel -->

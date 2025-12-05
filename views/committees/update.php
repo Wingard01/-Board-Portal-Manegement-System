@@ -1,0 +1,92 @@
+<?php
+use yii\helpers\Html;
+
+/* @var $this yii\web\View */
+/* @var $model app\models\Committee */
+/* @var $companyName string */
+/* @var $departments array */
+
+$this->title = 'Update Committee: ' . $model->name;
+$this->params['breadcrumbs'][] = ['label' => 'Committees', 'url' => ['index']];
+$this->params['breadcrumbs'][] = 'Update';
+?>
+<style>
+.double-line {
+    border: 0;
+    border-top: 2px solid #1a73e8;
+    height: 2px;
+    margin: 8px 0 20px;
+    position: relative;
+}
+.double-line::after {
+    content: '';
+    display: block;
+    width: 100%;
+    border-top: 2px solid #1a73e8;
+    position: absolute;
+    top: 3px;
+    left: 0;
+}
+.form-header {
+    font-size: 0.9rem;
+    font-weight: 600;
+    color: rgb(10, 12, 14);
+    margin: 0;
+    padding-top: 5px;
+    display: flex;
+    align-items: center;
+    gap: 6px;
+}
+
+/* Make all form labels bold */
+label {
+    font-weight: 700;
+    color: #4b4a4aff;
+}
+
+.form-header i { font-size: 1.1rem; color: rgb(10, 12, 14); }
+.icon-circle {
+    background-color: #fff;
+    border: 2px solid #000;
+    border-radius: 50%;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    width: 15px;
+    height: 15px;
+}
+.icon-circle i { font-size: 10px; color: #000; }
+.form-control:not(textarea),
+.form-select { height: 32px !important; padding: 4px 8px !important; font-size: 0.9rem; }
+textarea.form-control { height: auto !important; min-height: 100px; }
+.form-group.d-flex { justify-content: flex-start; gap: 8px; }
+.form-group.d-flex .btn { width: 140px; text-align: center; }
+::placeholder { color: #6c757d !important; opacity: 1 !important; }
+::-webkit-input-placeholder { color:#6c757d !important; }
+:-ms-input-placeholder { color: #6c757d !important; }
+::-ms-input-placeholder { color: #6c757d !important; }
+</style>
+<!-- Same CSS styles as create.php -->
+
+<div class="committee-update">
+    <div class="card shadow-sm border-0">
+        <div class="card-body p-4">
+
+            <h4 class="form-header">
+                <span class="icon-circle"><i class="fa fa-edit"></i></span>
+                <?= Html::encode($this->title) ?>
+            </h4>
+
+            <hr class="double-line">
+
+            <?= $this->render('_form', [
+                'model' => $model,
+                'company_id' => $model->company_id,
+                'departments' => $departments,
+                'companyName' => $companyName,
+                'isSuperAdmin' => Yii::$app->user->identity->role_id == 1,
+            ]) ?>
+
+        </div>
+    </div>
+</div>

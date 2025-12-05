@@ -1,5 +1,6 @@
 <?php
 use yii\helpers\Html;
+use yii\helpers\Url;
 use yii\widgets\ActiveForm;
 use yii\helpers\ArrayHelper;
 use app\models\Meetings;
@@ -7,95 +8,194 @@ use app\models\AgendaItems;
 
 /* @var $this yii\web\View */
 /* @var $model app\models\Documents */
-$this->title = $model->isNewRecord  ? 'Upload Document': 'Update Document: ' . $model->file_name;
+/* @var $form yii\widgets\ActiveForm */
+/* @var $companyList array */
+
+$this->registerCss("
+    .help-block {
+        color: red;
+        font-weight: 500;
+        margin-top: 2px;
+    }
+    .form-section {
+        background: #f8f9fa;
+        padding: 15px;
+        border-radius: 5px;
+        margin-bottom: 15px;
+    }
+    .form-section h5 {
+        margin-top: 0;
+        margin-bottom: 15px;
+        color: #495057;b
+        font-weight: 600;
+    }
+");
+
+// Determine company context
+$user = Yii::$app->user->identity;
+$companyId = $user->role === 'superadmin' ? ($model->company_id ?? null) : $user->company_id;
+
+// Load meetings and agenda items based on company
+$meetingsList = [];
+$agendaItemsList = [];
+
+if (!$model->isNewRecord && $companyId) {
+    $meetingsList = ArrayHelper::map(
+        Meetings::find()->where(['company_id' => $companyId])->all(),
+        'id',
+        'title'
+    );
+}
+
+if (!$model->isNewRecord && $model->meeting_id) {
+    $agendaItemsList = ArrayHelper::map(
+        AgendaItems::find()->where(['meeting_id' => $model->meeting_id])->all(),
+        'id',
+        'title'
+    );
+}
+
+// JS URLs
+$this->registerJs("
+var getMeetingsUrl = '" . Url::to(['documents/get-meetings']) . "';
+var getAgendaItemsUrl = '" . Url::to(['documents/get-agenda-items']) . "';
+
+// When company changes (only for super admin)
+$('#documents-company_id').change(function() {
+    var companyId = $(this).val();
+
+    $('#documents-meeting_id').html('<option value=\"\">Select Meeting</option>');
+    $('#documents-agenda_item_id').html('<option value=\"\">Select Agenda Item (optional)</option>');
+
+    if (companyId) {
+        $.ajax({
+            url: getMeetingsUrl,
+            type: 'GET',
+            data: {company_id: companyId},
+            dataType: 'json',
+            success: function(data) {
+                var options = '<option value=\"\">Select Meeting</option>';
+                $.each(data, function(index, meeting) {
+                    options += '<option value=\"' + meeting.id + '\">' + meeting.title + '</option>';
+                });
+                $('#documents-meeting_id').html(options);
+            },
+            error: function() {
+                alert('Error loading meetings');
+            }
+        });
+    }
+});
+
+// When meeting changes, load agenda items
+$('#documents-meeting_id').change(function() {
+    var meetingId = $(this).val();
+
+    $('#documents-agenda_item_id').html('<option value=\"\">Select Agenda Item (optional)</option>');
+
+    if (meetingId) {
+        $.ajax({
+            url: getAgendaItemsUrl,
+            type: 'GET',
+            data: {meeting_id: meetingId},
+            dataType: 'json',
+            success: function(data) {
+                var options = '<option value=\"\">Select Agenda Item (optional)</option>';
+                $.each(data, function(index, item) {
+                    options += '<option value=\"' + item.id + '\">' + item.title + '</option>';
+                });
+                $('#documents-agenda_item_id').html(options);
+            },
+            error: function() {
+                alert('Error loading agenda items');
+            }
+        });
+    }
+});
+");
 ?>
 
-<div class="container-fluid py-1 align-items-center min-vh-100">
-    <div class="row justify-content-center">
-        <div class="col-12 col-lg-8">
-            <div class="card shadow-sm border-0">
-                <div class="card-body p-4">
-                    <div class="mb-4">
-                        <h3 class="fw-bold text-primary mb-2">
-                            <i class="fas fa-file-upload"></i> <?= Html::encode($this->title) ?>
-                        </h3>
-                        <p class="text-muted mb-0">Attach and manage meeting-related documents below</p>
-                    </div>
+<div class="document-form">
+    <?php $form = ActiveForm::begin(['options' => ['enctype' => 'multipart/form-data']]); ?>
 
-                    <?php $form = ActiveForm::begin([
-                        'options' => ['enctype' => 'multipart/form-data'],
-                        'fieldConfig' => [
-                            'labelOptions' => ['class' => 'form-label fw-bold text-dark mb-2'],
-                        ]
-                    ]); ?>
+    <!-- Company Section (Super Admin Only) -->
+    <?php if ($user->role === 'super_admin'): ?>
+        <div class="form-section">
+            <h5><i class="fas fa-sitemap"></i> Company/Branch</h5>
+            <?= $form->field($model, 'company_id')->dropDownList(
+                $companyList,
+                ['prompt' => 'Select Company/Branch', 'id' => 'documents-company_id']
+            )->label('Company/Branch') ?>
+        </div>
+    <?php else: ?>
+        <?= $form->field($model, 'company_id')->hiddenInput(['value' => $user->company_id])->label(false) ?>
+    <?php endif; ?>
 
-                    <div class="mb-4">
-                        <?= $form->field($model, 'meeting_id')->dropDownList(
-                            ArrayHelper::map(Meetings::find()->all(), 'id', 'title'),
-                            ['prompt' => 'Select Meeting', 'class' => 'form-select form-select-lg']
-                        )->label('Meeting') ?>
-                        <div class="form-text text-muted">Select the meeting this document belongs to</div>
-                    </div>
-
-                    <div class="mb-4">
-                        <?= $form->field($model, 'agenda_item_id')->dropDownList(
-                            ArrayHelper::map(AgendaItems::find()->all(), 'id', 'title'),
-                            ['prompt' => 'Select Agenda Item (optional)', 'class' => 'form-select form-select-lg']
-                        )->label('Agenda Item') ?>
-                        <div class="form-text text-muted">Optionally link this document to a specific agenda item</div>
-                    </div>
-
-                    <div class="mb-4">
-                        <?= $form->field($model, 'document_type')->textInput([
-                            'maxlength' => true,
-                            'placeholder' => 'e.g., Minutes, Budget Report, Proposal',
-                            'class' => 'form-control form-control-lg',
-                        ])->label('Document Type') ?>
-                        <div class="form-text text-muted">Provide a short descriptive name for this document</div>
-                    </div>
-
-                    <div class="mb-4">
-                        <?= $form->field($model, 'status')->dropDownList([
-                            'active' => 'Active',
-                            'archived' => 'Archived',
-                        ], ['class' => 'form-select form-select-lg'])->label('Status') ?>
-                        <div class="form-text text-muted">Set the current state of this document</div>
-                    </div>
-
-                    <div class="mb-4">
-                        <?= $form->field($model, 'file_path')->fileInput([
-                            'class' => 'form-control form-control-lg'
-                        ])->label('Upload File') ?>
-                        <div class="form-text text-muted">Select and upload the document file (PDF, Word, etc.)</div>
-                    </div>
-
-                    <div class="d-flex justify-content-end mt-4 pt-3 border-top">
-                        <?= Html::a('Cancel', Yii::$app->request->referrer ?: ['index'], [
-                            'class' => 'btn btn-secondary btn-lg me-2'
-                        ]) ?>
-                        <?= Html::submitButton(
-                            $model->isNewRecord
-                                ? 'Upload Document'
-                                : 'Update Document',
-                            ['class' => 'btn btn-primary btn-lg px-4']
-                        ) ?>
-                    </div>
-
-                    <?php ActiveForm::end(); ?>
-                </div>
+    <!-- Meeting Context Section -->
+    <div class="form-section">
+        <h5><i class="fas fa-calendar-alt"></i> Meeting Context</h5>
+        <div class="row mb-2">
+            <div class="col-md-6">
+                <?= $form->field($model, 'meeting_id')->dropDownList(
+                    $meetingsList,
+                    ['prompt' => 'Select Meeting', 'id' => 'documents-meeting_id']
+                ) ?>
+            </div>
+            <div class="col-md-6">
+                <?= $form->field($model, 'agenda_item_id')->dropDownList(
+                    $agendaItemsList,
+                    ['prompt' => 'Select Agenda Item (optional)', 'id' => 'documents-agenda_item_id']
+                ) ?>
             </div>
         </div>
     </div>
-</div>
 
-<style>
-    .card { background-color: #fff; border-radius: 8px; box-shadow: 0 4px 6px rgba(0,0,0,0.1); }
-    .form-control, .form-select { border-radius: 6px; border: 1px solid #d1d5db; padding: 0.6rem 0.75rem; transition: 0.2s; }
-    .form-control:focus, .form-select:focus { border-color: #3b82f6; box-shadow: 0 0 0 2px rgba(59,130,246,0.2); outline: none; }
-    .btn { display: inline-flex; align-items: center; gap: 0.5rem; font-weight: 500; border-radius: 6px; padding: 0.5rem 1.2rem; transition: 0.2s; }
-    .btn-primary { background-color: #2563eb; color: #fff; border: none; }
-    .btn-primary:hover { background-color: #1d4ed8; transform: translateY(-1px); }
-    .btn-secondary { background-color: #6b7280; color: #fff; border: none; }
-    .btn-secondary:hover { background-color: #4b5563; transform: translateY(-1px); }
-    .form-text { font-size: 0.875rem; color: #6b7280; }
-</style>
+    <!-- Document Details Section -->
+    <div class="form-section">
+        <h5><i class="fas fa-file-alt"></i> Document Details</h5>
+        <div class="row mb-2">
+            <div class="col-md-6">
+                <?= $form->field($model, 'document_type')->dropDownList(
+                    [
+                        'Minutes' => 'Minutes',
+                        'Agenda' => 'Agenda',
+                        'Budget Report' => 'Budget Report',
+                        'Financial Statement' => 'Financial Statement',
+                        'Proposal' => 'Proposal',
+                        'Resolution' => 'Resolution',
+                        'Policy Document' => 'Policy Document',
+                        'Contract' => 'Contract',
+                        'Presentation' => 'Presentation',
+                        'Other' => 'Other',
+                    ],
+                    ['prompt' => 'Select Document Type', 'id' => 'documents-document_type']
+                ) ?>
+            </div>
+            <div class="col-md-6">
+                <?= $form->field($model, 'file')->fileInput([
+                    'accept' => '.pdf,.doc,.docx,.xlsx,.xls,.jpg,.png,.jpeg'
+                ])->label('Upload File') ?>
+                <small class="form-text text-muted">
+                    Allowed formats: PDF, DOC, DOCX, XLSX, XLS, JPG, PNG, JPEG (Max: 10MB)
+                </small>
+                <?php if (!$model->isNewRecord && $model->file_path): ?>
+                    <div class="mt-2">
+                        <strong>Current file:</strong> 
+                        <?= Html::a($model->file_name, ['view-file', 'id' => $model->id], ['target' => '_blank']) ?>
+                    </div>
+                <?php endif; ?>
+            </div>
+        </div>
+    </div>
+
+    <!-- Form buttons -->
+    <div class="form-group d-flex gap-2">
+        <?= Html::submitButton(
+            $model->isNewRecord ? '<i class="fas fa-upload"></i> Upload Document' : '<i class="fas fa-save"></i> Update Document',
+            ['class' => 'btn btn-outline-primary']
+        ) ?>
+        <?= Html::a('<i class="fas fa-times"></i> Cancel', ['index'], ['class' => 'btn btn-outline-secondary']) ?>
+    </div>
+
+    <?php ActiveForm::end(); ?>
+</div>

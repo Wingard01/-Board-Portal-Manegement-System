@@ -43,6 +43,7 @@ class ActionItems extends \yii\db\ActiveRecord
     public function rules()
     {
         return [
+             [['company_id', 'meeting_id'], 'required'],
             [['agenda_item_id', 'assigned_to', 'due_date', 'created_by', 'updated_by'], 'default', 'value' => null],
             [['status'], 'default', 'value' => 'pending'],
             [['meeting_id', 'description'], 'required'],
@@ -57,9 +58,14 @@ class ActionItems extends \yii\db\ActiveRecord
             [['created_by'], 'exist', 'skipOnError' => true, 'targetClass' => Users::class, 'targetAttribute' => ['created_by' => 'id']],
             [['updated_by'], 'exist', 'skipOnError' => true, 'targetClass' => Users::class, 'targetAttribute' => ['updated_by' => 'id']],
             [['company_id'], 'integer'],
+                [['completed_at'], 'safe'],
+                [['attachmentFile'], 'file', 'skipOnEmpty' => true, 'extensions' => 'pdf, doc, docx, xls, xlsx, ppt, pptx, jpg, jpeg, png, zip', 'maxSize' => 1024 * 1024 * 10],
+                    [['attachment_path'], 'string', 'max' => 255],
+            [['attachmentFile'], 'file', 'skipOnEmpty' => true],
         ];
     }
-
+    // In app\models\ActionItems.php
+public $attachmentFile;
     /**
      * {@inheritdoc}
      */
@@ -77,6 +83,8 @@ class ActionItems extends \yii\db\ActiveRecord
             'updated_by' => 'Updated By',
             'created_at' => 'Created At',
             'updated_at' => 'Updated At',
+            'completed_at' => 'Completed At',
+            'attachment_path' => 'Attachment',
         ];
     }
 
@@ -134,5 +142,9 @@ class ActionItems extends \yii\db\ActiveRecord
 {
     return $this->hasOne(Company::class, ['id' => 'company_id']);
 }
+  public function getAssignedUser()
+    {
+        return $this->hasOne(User::class, ['id' => 'assigned_to']);
+    }
 
 }

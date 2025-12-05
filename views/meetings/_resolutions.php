@@ -1,5 +1,10 @@
 <?php
 use yii\helpers\Html;
+
+/** @var $meeting \app\models\Meetings */
+
+// Load resolutions from the meeting relationship
+$resolutions = $meeting->resolutions ?: [];
 ?>
 
 <!-- Card-based container for meeting resolutions -->
@@ -32,10 +37,9 @@ use yii\helpers\Html;
                         </tr>
                     </thead>
                     <tbody>
-                        <?php $counter = 1; ?>
-                        <?php foreach ($resolutions as $resolution): ?>
+                        <?php foreach ($resolutions as $index => $resolution): ?>
                             <tr>
-                                <td><?= $counter++ ?></td>
+                                <td><?= $index + 1 ?></td>
                                 <td class="text-truncate" style="max-width: 300px;" title="<?= Html::encode($resolution->resolution_text) ?>">
                                     <?= Html::encode($resolution->resolution_text ?: '-') ?>
                                 </td>
@@ -48,6 +52,10 @@ use yii\helpers\Html;
                                 <td><?= $resolution->approvedBy ? Html::encode($resolution->approvedBy->username) : '-' ?></td>
                                 <td>
                                     <div class="d-flex gap-2">
+                                        <?= Html::a('<i class="fas fa-eye"></i>', 
+    ['resolutions/view', 'id' => $resolution->id], 
+    ['class' => 'btn btn-sm btn-outline-info', 'title' => 'View details']
+) ?>
                                         <?= Html::a('Edit', ['resolutions/update', 'id' => $resolution->id], [
                                             'class' => 'btn btn-warning btn-sm',
                                             'data-toggle' => 'tooltip',

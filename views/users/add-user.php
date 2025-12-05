@@ -1,165 +1,240 @@
 <?php
+
 use yii\helpers\Html;
 use yii\helpers\ArrayHelper;
-use yii\widgets\ActiveForm;
+use yii\bootstrap5\ActiveForm as Bootstrap5ActiveForm;
+use app\models\Company;
+
+/* @var $this yii\web\View */
+/* @var $model app\models\User */
+/* @var $roles array */
 
 $this->title = 'Add User';
+$companyList = ArrayHelper::map(Company::find()->all(), 'id', 'name');
+$isSuperAdmin = ($currentUser && $currentUser->role === 'superadmin');
 ?>
 
-<div class="container-fluid py-5 align-items-center min-vh-100">
-    <div class="row justify-content-center">
-        <div class="col-12">
-            <div class="card shadow-sm border-0">
-                <div class="card-body p-4">
-                    <div class="mb-4">
-                        <h3 class="fw-bold text-primary mb-2"><?= Html::encode($this->title) ?></h3>
-                        <p class="text-muted mb-0">Fill in the details below to create a new user</p>
-                    </div>
+<style>
+    .double-line {
+        border: 0;
+        border-top: 2px solid #1a73e8;
+        height: 2px;
+        margin: 8px 0 20px;
+        position: relative;
+    }
 
-                    <?php $form = ActiveForm::begin([
-                        'fieldConfig' => [
-                            'labelOptions' => ['class' => 'form-label fw-bold text-dark mb-2'],
-                        ]
-                    ]); ?>
+    .double-line::after {
+        content: '';
+        display: block;
+        width: 100%;
+        border-top: 2px solid #1a73e8;
+        position: absolute;
+        top: 3px;
+        left: 0;
+    }
 
-                    <div class="mb-4">
-                        <?= $form->field($model, 'username')->textInput([
-                            'placeholder' => 'Enter username',
-                            'class' => 'form-control form-control-lg',
-                        ]) ?>
-                    </div>
+    .form-header {
+        font-size: 0.9rem;
+        font-weight: 600;
+        color: rgb(10, 12, 14);
+        margin: 0;
+        padding-top: 5px;
+        display: flex;
+        align-items: center;
+        gap: 6px;
+    }
 
-                    <div class="mb-4">
-                        <?= $form->field($model, 'email')->textInput([
-                            'placeholder' => 'Enter email address',
-                            'class' => 'form-control form-control-lg',
-                        ]) ?>
-                    </div>
+    .icon-circle {
+        background-color: #fff;
+        border: 2px solid #000;
+        border-radius: 50%;
+        display: inline-flex;
+        align-items: center;
+        justify-content: center;
+        width: 15px;
+        height: 15px;
+    }
 
-                    <div class="mb-4">
-                        <?= $form->field($model, 'phone_number')->textInput([
-                            'placeholder' => 'Enter phone number',
-                            'class' => 'form-control form-control-lg',
-                        ]) ?>
-                    </div>
+    .icon-circle i {
+        color: #000;
+        font-size: 10px;
+    }
 
-                    <div class="mb-4">
-                        <?= $form->field($model, 'residence')->textInput([
-                            'placeholder' => 'Enter place of residence',
-                            'class' => 'form-control form-control-lg',
-                        ]) ?>
-                    </div>
+    .form-control:not(textarea),
+    .form-select {
+        height: 32px !important;
+        padding: 4px 8px !important;
+        font-size: 0.9rem;
+    }
 
-                    <div class="mb-4">
-                        <?= $form->field($model, 'home_district')->textInput([
-                            'placeholder' => 'Enter home district',
-                            'class' => 'form-control form-control-lg',
-                        ]) ?>
-                    </div>
+    textarea.form-control {
+        min-height: 100px;
+    }
 
-                    <div class="mb-4">
-                        <?= $form->field($model, 'nin')->textInput([
-                            'placeholder' => 'Enter NIN (National ID Number)',
-                            'class' => 'form-control form-control-lg',
-                        ]) ?>
-                    </div>
+    label {
+        font-weight: 700;
+        color: #4b4a4aff;
+        margin-bottom: 4px;
+    }
 
-                    <h5 class="mt-4 mb-2 text-primary fw-bold">Next of Kin Details</h5></br>
+    ::placeholder {
+        color: #6c757d !important;
+    }
 
-                    <div class="mb-4">
-                        <?= $form->field($model, 'next_of_kin_name')->textInput([
-                            'placeholder' => 'Enter next of kin name',
-                            'class' => 'form-control form-control-lg',
-                        ]) ?>
-                    </div>
+    .btn-lg {
+        height: 36px !important;
+        padding: 4px 14px !important;
+        font-size: 0.85rem !important;
+        display: inline-flex;
+        align-items: center;
+        gap: 6px;
+    }
 
-                    <div class="mb-4">
-                        <?= $form->field($model, 'next_of_kin_phone')->textInput([
-                            'placeholder' => 'Enter next of kin phone number',
-                            'class' => 'form-control form-control-lg',
-                        ]) ?>
-                    </div>
+    .form-group.d-flex {
+        justify-content: flex-start;
+        gap: 8px;
+    }
 
-
-                    <!-- ✅ Role and Company Fields -->
-                    <?php if (Yii::$app->user->can('superadmin')): ?>
-                        <div class = "mb-4">
-                        <?= $form->field($model, 'role_name')->dropDownList(
-                            ArrayHelper::map($roles, 'name', 'name'),
-                            [
-                                'prompt' => 'Select Role',
-                                'class' => 'form-select form-select-lg',
-                                'id' => 'roleSelect'
-                            ]
-                        )->label('Role') ?>
-
-                        <!-- Company dropdown (hidden for GroupCEO) -->
-                        <div id="companyField">
-                            <?= $form->field($model, 'company_id')->dropDownList(
-                                ArrayHelper::map(\app\models\Company::find()->all(), 'id', 'name'),
-                                ['prompt' => 'Select Company', 'class' => 'form-select form-select-lg']
-                            )->label('Company') ?>
-                        </div>
-
-                        <?php
-                        $this->registerJs("
-        $('#roleSelect').on('change', function() {
-            if ($(this).val() === 'GroupCEO') {
-                $('#companyField').hide();
-            } else {
-                $('#companyField').show();
-            }
-        }).trigger('change');
-    ");
-                        ?>
-                        </div>
-                    <?php else: ?>
-
-                        <div class="mb-4">
-                            <label class="form-label fw-bold text-dark mb-2">Company</label>
-                            <input type="text" class="form-control form-control-lg"
-                                value="<?= Html::encode(Yii::$app->user->identity->companyName) ?>" readonly>
-                        </div>
-                    <?php endif; ?>
+    .form-group.d-flex .btn {
+        width: 140px;
+        text-align: center;
+    }
+</style>
 
 
+<div class="user-create">
+    <div class="card shadow-sm border-0">
+        <div class="card-body p-4">
 
+            <!-- Header -->
+            <h4 class="form-header">
+                <span class="icon-circle">
+                    <i class="fa fa-plus"></i>
+                </span>
+                <?= Html::encode($this->title) ?>
+            </h4>
 
+            <hr class="double-line">
 
+            <?php $form = Bootstrap5ActiveForm::begin([
+                'options' => ['autocomplete' => 'off'],
+                'enableAjaxValidation' => false,
+                'enableClientValidation' => true,
+                'fieldConfig' => ['labelOptions' => ['class' => 'fw-bold']],
+            ]); ?>
 
-                    <div class="mb-4">
-                        <?= $form->field($model, 'password_hash')->passwordInput([
-                            'placeholder' => 'Enter password',
-                            'class' => 'form-control form-control-lg',
-                        ]) ?>
-                    </div>
-
-                    <!-- <div class="mb-4">
-                        <label class="form-label fw-bold text-dark mb-2">Assign Role</label>
-                        < ?= Html::dropDownList(
-                            'role',
-                            null,
-                            ArrayHelper::map($roles, 'name', 'name'),
-                            [
-                                'prompt' => 'Select a Role',
-                                'class' => 'form-select form-select-lg',
-                                'required' => true,
-                            ]
-                        ) ?>
-                    </div> -->
-
-                    <div class="d-flex justify-content-end mt-4 pt-3 border-top">
-                        <?= Html::a(
-                            'Cancel',
-                            ['users/view'],
-                            ['class' => 'btn btn-secondary btn-lg me-2']
-                        ) ?>
-                        <?= Html::submitButton('Create User', ['class' => 'btn btn-primary btn-lg px-4']) ?>
-                    </div>
-
-                    <?php ActiveForm::end(); ?>
+            <?php if ($model->hasErrors()): ?>
+                <div class="alert alert-danger">
+                    <?= $form->errorSummary($model); ?>
+                </div>
+            <?php endif; ?>
+            
+            <!-- First + Last Name -->
+            <div class="row">
+                <div class="col-md-6 mb-3">
+                    <?= $form->field($model, 'first_name')->textInput(['placeholder' => 'Enter first name']) ?>
+                </div>
+                <div class="col-md-6 mb-3">
+                    <?= $form->field($model, 'last_name')->textInput(['placeholder' => 'Enter last name']) ?>
                 </div>
             </div>
+
+            <!-- Username + Email -->
+            <div class="row">
+                <div class="col-md-6 mb-3">
+                    <?= $form->field($model, 'username')->textInput(['placeholder' => 'Enter username']) ?>
+                </div>
+                <div class="col-md-6 mb-3">
+                    <?= $form->field($model, 'email')->textInput(['placeholder' => 'Enter email']) ?>
+                </div>
+            </div>
+
+            <!-- Phone + NIN -->
+            <div class="row">
+                <div class="col-md-6 mb-3">
+                    <?= $form->field($model, 'phone_number')->textInput(['placeholder' => 'Enter phone number']) ?>
+                </div>
+                <div class="col-md-6 mb-3">
+                    <?= $form->field($model, 'nin')->textInput(['placeholder' => 'Enter NIN']) ?>
+                </div>
+            </div>
+
+            <!-- Residence + District -->
+            <div class="row">
+                <div class="col-md-6 mb-3">
+                    <?= $form->field($model, 'residence')->textInput(['placeholder' => 'Enter residence']) ?>
+                </div>
+                <div class="col-md-6 mb-3">
+                    <?= $form->field($model, 'home_district')->textInput(['placeholder' => 'Enter home district']) ?>
+                </div>
+            </div>
+
+            <!-- Next of Kin -->
+            <div class="row">
+                <div class="col-md-6 mb-3">
+                    <?= $form->field($model, 'next_of_kin_name')->textInput(['placeholder' => 'Enter next of kin name']) ?>
+                </div>
+                <div class="col-md-6 mb-3">
+                    <?= $form->field($model, 'next_of_kin_phone')->textInput(['placeholder' => 'Enter next of kin phone']) ?>
+                </div>
+            </div>
+
+            <!-- Company + Role -->
+            <div class="row">
+                <div class="col-md-6 mb-3">
+                    <?php if ($isSuperAdmin): ?>
+
+                        <!-- Hide company_id completely for superadmin -->
+                        <?= $form->field($model, 'company_id')->hiddenInput(['value' => null])->label(false) ?>
+
+                    <?php else: ?>
+
+                        <!-- Company users must select or be assigned a company -->
+                        <?= $form->field($model, 'company_id')->dropDownList(
+                            $companyList,
+                            ['prompt' => 'Select Company']
+                        )->label('Company') ?>
+
+                    <?php endif; ?>
+
+                </div>
+
+                <div class="col-md-6 mb-3">
+                    <?= $form->field($model, 'role_name')->dropDownList(
+                        ArrayHelper::map($roles, 'name', 'name'),
+                        ['prompt' => 'Select Role']
+                    )->label('Assign Role') ?>
+                </div>
+            </div>
+
+            <!-- Password + Confirm Password -->
+            <div class="row">
+                <div class="col-md-6 mb-3">
+                    <?= $form->field($model, 'password')->passwordInput([
+                        'placeholder' => 'Enter password',
+                        'autocomplete' => 'new-password'
+                    ]) ?>
+                </div>
+
+                <div class="col-md-6 mb-3">
+                    <?= $form->field($model, 'password_confirmation')->passwordInput([
+                        'placeholder' => 'Confirm password'
+                    ]) ?>
+                </div>
+            </div>
+
+            <!-- Buttons -->
+            <div class="form-group d-flex mt-3">
+                <?= Html::submitButton('Create User', ['class' => 'btn btn-outline-primary']) ?>
+
+                <?= Html::a(
+                    'Cancel',
+                    Yii::$app->request->referrer ?: ['all-users'],
+                    ['class' => 'btn btn-outline-secondary']
+                ) ?>
+            </div>
+
+            <?php Bootstrap5ActiveForm::end(); ?>
         </div>
     </div>
 </div>

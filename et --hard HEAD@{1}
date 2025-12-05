@@ -1,0 +1,58 @@
+[33m6eae65e[m[33m ([m[1;36mHEAD[m[33m -> [m[1;32msense-now[m[33m, [m[1;32mnotifications[m[33m)[m HEAD@{0}: checkout: moving from notification-final to sense-now
+[33m0364e21[m[33m ([m[1;32mrecover-notifications[m[33m, [m[1;32mnotification-final[m[33m)[m HEAD@{1}: checkout: moving from notifications to notification-final
+[33m6eae65e[m[33m ([m[1;36mHEAD[m[33m -> [m[1;32msense-now[m[33m, [m[1;32mnotifications[m[33m)[m HEAD@{2}: reset: moving to notifications
+[33m6eae65e[m[33m ([m[1;36mHEAD[m[33m -> [m[1;32msense-now[m[33m, [m[1;32mnotifications[m[33m)[m HEAD@{3}: checkout: moving from sense-now to notifications
+[33m6eae65e[m[33m ([m[1;36mHEAD[m[33m -> [m[1;32msense-now[m[33m, [m[1;32mnotifications[m[33m)[m HEAD@{4}: checkout: moving from notifications to sense-now
+[33m6eae65e[m[33m ([m[1;36mHEAD[m[33m -> [m[1;32msense-now[m[33m, [m[1;32mnotifications[m[33m)[m HEAD@{5}: checkout: moving from sense-now to notifications
+[33m6eae65e[m[33m ([m[1;36mHEAD[m[33m -> [m[1;32msense-now[m[33m, [m[1;32mnotifications[m[33m)[m HEAD@{6}: checkout: moving from recover-notifications to sense-now
+[33m0364e21[m[33m ([m[1;32mrecover-notifications[m[33m, [m[1;32mnotification-final[m[33m)[m HEAD@{7}: checkout: moving from notifications to recover-notifications
+[33m6eae65e[m[33m ([m[1;36mHEAD[m[33m -> [m[1;32msense-now[m[33m, [m[1;32mnotifications[m[33m)[m HEAD@{8}: checkout: moving from sense-now to notifications
+[33m6eae65e[m[33m ([m[1;36mHEAD[m[33m -> [m[1;32msense-now[m[33m, [m[1;32mnotifications[m[33m)[m HEAD@{9}: reset: moving to 6eae65e
+[33me7c28c8[m HEAD@{10}: checkout: moving from notification-final to sense-now
+[33m0364e21[m[33m ([m[1;32mrecover-notifications[m[33m, [m[1;32mnotification-final[m[33m)[m HEAD@{11}: checkout: moving from notifications to notification-final
+[33m6eae65e[m[33m ([m[1;36mHEAD[m[33m -> [m[1;32msense-now[m[33m, [m[1;32mnotifications[m[33m)[m HEAD@{12}: Branch: renamed refs/heads/temp to refs/heads/notifications
+[33m6eae65e[m[33m ([m[1;36mHEAD[m[33m -> [m[1;32msense-now[m[33m, [m[1;32mnotifications[m[33m)[m HEAD@{14}: commit (initial): Initial clean commit
+[33me8b2afd[m[33m ([m[1;32msenseload[m[33m)[m HEAD@{15}: checkout: moving from sense-now to notifications
+[33me7c28c8[m HEAD@{16}: checkout: moving from notification-final to sense-now
+[33m0364e21[m[33m ([m[1;32mrecover-notifications[m[33m, [m[1;32mnotification-final[m[33m)[m HEAD@{17}: commit: resolved conflicts
+[33me8b2afd[m[33m ([m[1;32msenseload[m[33m)[m HEAD@{18}: checkout: moving from notifications to notification-final
+[33me8b2afd[m[33m ([m[1;32msenseload[m[33m)[m HEAD@{19}: checkout: moving from notification-final to notifications
+[33me8b2afd[m[33m ([m[1;32msenseload[m[33m)[m HEAD@{20}: checkout: moving from sense-now to notification-final
+[33me7c28c8[m HEAD@{21}: checkout: moving from notification-final to sense-now
+[33me8b2afd[m[33m ([m[1;32msenseload[m[33m)[m HEAD@{22}: checkout: moving from notifications to notification-final
+[33me8b2afd[m[33m ([m[1;32msenseload[m[33m)[m HEAD@{23}: checkout: moving from sense-now to notifications
+[33me7c28c8[m HEAD@{24}: commit: your changes are resolved
+[33mc9ede53[m[33m ([m[1;31morigin/sense-now[m[33m)[m HEAD@{25}: reset: moving to origin/sense-now
+[33mc9ede53[m[33m ([m[1;31morigin/sense-now[m[33m)[m HEAD@{26}: reset: moving to origin/sense-now
+[33m2936a47[m HEAD@{27}: commit (merge): resolved error
+[33m8980f84[m HEAD@{28}: commit: changes resolved
+[33me8b2afd[m[33m ([m[1;32msenseload[m[33m)[m HEAD@{29}: checkout: moving from notifications to sense-now
+[33me8b2afd[m[33m ([m[1;32msenseload[m[33m)[m HEAD@{30}: checkout: moving from senseload to notifications
+[33me8b2afd[m[33m ([m[1;32msenseload[m[33m)[m HEAD@{31}: checkout: moving from notifications to senseload
+[33me8b2afd[m[33m ([m[1;32msenseload[m[33m)[m HEAD@{32}: checkout: moving from senseload to notifications
+[33me8b2afd[m[33m ([m[1;32msenseload[m[33m)[m HEAD@{33}: checkout: moving from jacent_copy to senseload
+[33m9b220e9[m[33m ([m[1;32mjacent_copy[m[33m)[m HEAD@{34}: commit: conflicts resoveld
+[33me9fd54c[m HEAD@{35}: commit (merge): changes resolved
+[33m545f47f[m[33m ([m[1;32msense-new[m[33m)[m HEAD@{36}: checkout: moving from sense-new to jacent_copy
+[33m545f47f[m[33m ([m[1;32msense-new[m[33m)[m HEAD@{37}: checkout: moving from sense_jacent to sense-new
+[33mb0279bc[m[33m ([m[1;32msense_jacent[m[33m)[m HEAD@{38}: checkout: moving from sense-new to sense_jacent
+[33m545f47f[m[33m ([m[1;32msense-new[m[33m)[m HEAD@{39}: commit: conflicts resolved
+[33m9877403[m HEAD@{40}: checkout: moving from sense to sense-new
+[33m4737d33[m[33m ([m[1;32msense[m[33m)[m HEAD@{41}: commit: db fixed
+[33m8a4becf[m HEAD@{42}: reset: moving to origin/sense
+[33m54c4ce6[m HEAD@{43}: checkout: moving from sense-new to sense
+[33m9877403[m HEAD@{44}: commit: conflicts resolved
+[33m8a4becf[m HEAD@{45}: pull origin sense: Fast-forward
+[33mf10e0b1[m[33m ([m[1;31morigin/sense-new[m[33m)[m HEAD@{46}: checkout: moving from sense to sense-new
+[33m54c4ce6[m HEAD@{47}: commit (merge): conflicts resolved
+[33mfaebfc1[m HEAD@{48}: checkout: moving from sense-new to sense
+[33mf10e0b1[m[33m ([m[1;31morigin/sense-new[m[33m)[m HEAD@{49}: commit: conflifts resolved
+[33m32c5c2b[m HEAD@{50}: commit (merge): conflicts resolved
+[33m0c8f403[m HEAD@{51}: checkout: moving from sense to sense-new
+[33mfaebfc1[m HEAD@{52}: checkout: moving from sense-new to sense
+[33m0c8f403[m HEAD@{53}: checkout: moving from sense to sense-new
+[33mfaebfc1[m HEAD@{54}: commit (merge): cnflicts resolved
+[33m0c8f403[m HEAD@{55}: checkout: moving from sense-new to sense
+[33m0c8f403[m HEAD@{56}: checkout: moving from sense to sense-new
+[33m0c8f403[m HEAD@{57}: commit: conflicts resolved
+[33m4b375ed[m HEAD@{58}: commit (merge): conflicts resolved

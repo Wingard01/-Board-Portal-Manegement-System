@@ -199,4 +199,76 @@ class AssignRolesController extends Controller
 
         echo "RBAC setup completed successfully.\n";
     }
+    public function actionAssignGroupRoles()
+{
+    $auth = Yii::$app->authManager;
+
+    // Create or get GroupAdmin role
+    $groupAdmin = $auth->getRole('GroupAdmin');
+    if (!$groupAdmin) {
+        $groupAdmin = $auth->createRole('GroupAdmin');
+        $auth->add($groupAdmin);
+    }
+
+    // Create or get GroupMember role
+    $groupMember = $auth->getRole('GroupMember');
+    if (!$groupMember) {
+        $groupMember = $auth->createRole('GroupMember');
+        $auth->add($groupMember);
+    }
+
+    // Permissions to assign to GroupAdmin
+    $groupAdminPermPrefixes = [
+        'group.',            // group management
+        'group-member.',     // group members
+        'board.',            // boards
+        'board-member.',     // board members
+        'committee.',        // committees
+        'meeting.',          // meetings
+        'documents.',        // documents
+        'action.',           // actions/resolutions
+        'reports.',          // reports
+        'user.',             // user management
+        'role.',             // role management
+        'notifications.',    // notifications
+        'calendar.'          // calendar
+    ];
+
+    foreach ($auth->getPermissions() as $permission) {
+        foreach ($groupAdminPermPrefixes as $prefix) {
+            if (str_starts_with($permission->name, $prefix)) {
+                if (!$auth->hasChild($groupAdmin, $permission)) {
+                    $auth->addChild($groupAdmin, $permission);
+                }
+                break; // no need to check other prefixes
+            }
+        }
+    }
+
+    // Assign limited view-only permissions to GroupMember
+    $viewOnly = [
+        'group.view',
+        'group-member.view',
+        'board.view',
+        'board-member.view',
+        'committee.view',
+        'meeting.view',
+        'documents.view',
+        'action.view',
+        'reports.view',
+        'user.view',
+        'calendar.view',
+        'notifications.view'
+    ];
+
+    foreach ($viewOnly as $permName) {
+        $perm = $auth->getPermission($permName);
+        if ($perm && !$auth->hasChild($groupMember, $perm)) {
+            $auth->addChild($groupMember, $perm);
+        }
+    }
+
+    echo "✅ GroupAdmin and GroupMember roles created with permissions assigned.\n";
+}
+
 }

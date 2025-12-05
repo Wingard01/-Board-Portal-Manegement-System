@@ -64,7 +64,7 @@ class RolesController extends Controller
         throw new NotFoundHttpException("Role not found.");
     }
 
-    $model = new \app\models\AuthItem();
+    $model = new AuthItem();
     $model->name = $role->name;
     $model->description = $role->description;
     $model->type = 1;
@@ -113,7 +113,6 @@ class RolesController extends Controller
     
     
     
-
 
 
     public function actionDelete($id)

@@ -1,201 +1,178 @@
 <?php
 use yii\helpers\Html;
-use yii\helpers\Url;
+use yii\grid\GridView;
+use Yii;
 
-$this->title = 'All Meetings';
+$this->title = 'Meetings';
+$this->params['breadcrumbs'][] = $this->title;
+
+$css = <<<CSS
+.meeting-index h4 {
+    font-size: 0.95rem;
+    font-weight: 600;
+    color: rgb(10, 12, 14);
+    margin: 0;
+    padding-top: 5px;
+    display: flex;
+    align-items: center;
+    gap: 6px;
+}
+.meeting-index .fa-calendar-alt {
+    color: rgb(10, 12, 14);
+    font-size: 0.9rem;
+}
+
+/* Buttons */
+.meeting-index .btn.btn-primary {
+    background-color: #1a73e8 !important;
+    border-color: #1a73e8 !important;
+    font-size: 0.9rem !important;
+    font-weight: 600 !important;
+    padding: 6px 14px !important;
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+}
+.meeting-index .btn.btn-primary:hover {
+    background-color: #155ab6 !important;
+    border-color: #155ab6 !important;
+}
+
+/* Ensure button icons are white */
+.meeting-index .btn.btn-primary i {
+    color: #fff !important;
+}
+
+/* Action icons */
+.meeting-index .action-icon {
+    color: #1a73e8 !important;
+    font-size: 13px !important;
+    margin: 0 3px !important;
+    padding: 0 !important;
+    line-height: 1 !important;
+    display: inline-block;
+    transition: color 0.2s ease;
+}
+.meeting-index .action-icon:hover {
+    color: #155ab6 !important;
+}
+
+/* Table headers */
+.th-flex {
+    display: flex;
+    align-items: center;
+    gap: 4px;
+}
+th .th-flex i {
+    margin: 0;
+    padding: 0;
+}
+
+td {
+    padding-left: 1.35rem !important;
+}
+
+/* Card wrapper */
+.shadow-card {
+    background: #fff;
+    border-radius: 0.5rem;
+    box-shadow: 0 2px 10px rgba(0,0,0,0.05);
+    padding: 1rem 1.25rem;
+}
+CSS;
+$this->registerCss($css);
 ?>
 
-<!-- Card-based container for the page -->
-<div class="card shadow-sm border-0">
-    <div class="card-header bg-primary text-white d-flex justify-content-between align-items-center">
-        <h2 class="mb-0"><?= Html::encode($this->title) ?></h2>
-        <?= Html::a('Create Meeting', ['create'], ['class' => 'btn btn-light', 'data-pjax' => '1']) ?>
+<div class="meeting-index shadow-card">
+
+    <div class="row mb-2">
+        <div class="col">
+            <h4><i class="fa fa-calendar-alt"></i>&nbsp;<?= Html::encode($this->title) ?></h4>
+        </div>
+        <div class="col">
+            <div class="float-right">
+                <!-- Create Meeting button -->
+                <?= Html::a('<i class="fa fa-plus"></i>&nbsp;&nbsp;Create Meeting', ['create'], [
+                    'class' => 'btn btn-primary'
+                ]) ?>
+
+                <!-- Add Participants button -->
+                <?= Html::a('<i class="fa fa-users"></i>&nbsp;&nbsp;Add Meeting Participants', ['participants/add'], [
+                    'class' => 'btn btn-primary ml-2'
+                ]) ?>
+            </div>
+        </div>
     </div>
-    <div class="card-body p-4">
-        <?php if (empty($meetings)): ?>
-            <div class="alert alert-info" role="alert">
-                No meetings found. Click "Create Meeting" to schedule a new meeting.
-            </div>
-        <?php else: ?>
-            <div class="table-responsive">
-                <table class="table table-hover table-bordered">
-                    <thead class="table-light">
-                        <tr>
-                            <th scope="col">#</th>
-                            <th scope="col">Title</th>
-                            <th scope="col">Start Time</th>
-                            <th scope="col">End Time</th>
-                            <th scope="col">Location</th>
-                            <th scope="col">Status</th>
-                            <th scope="col">Actions</th>
-                        </tr>
-                    </thead>
-                    <tbody>
-                        <?php foreach ($meetings as $i => $meeting): ?>
-                            <tr>
-                                <td><?= $i + 1 ?></td>
-                                <td><?= Html::encode($meeting->title) ?></td>
-                                <td><?= Yii::$app->formatter->asDatetime($meeting->start_time, 'php:Y-m-d H:i') ?></td>
-                                <td><?= Yii::$app->formatter->asDatetime($meeting->end_time, 'php:Y-m-d H:i') ?></td>
-                                <td><?= Html::encode($meeting->location) ?></td>
-                                <td>
-                                    <span class="badge <?= $meeting->status === 'scheduled' ? 'bg-primary' : ($meeting->status === 'completed' ? 'bg-success' : 'bg-danger') ?>">
-                                        <?= Html::encode(ucfirst($meeting->status)) ?>
-                                    </span>
-                                </td>
-                                <td>
-                                    <div class="d-flex gap-2">
-                                        <?= Html::a('View', ['view', 'id' => $meeting->id], [
-                                            'class' => 'btn btn-primary btn-sm',
-                                            'data-pjax' => '1',
-                                            'data-toggle' => 'tooltip',
-                                            'title' => 'View meeting details'
-                                        ]) ?>
-                                        <?= Html::a('Update', ['update', 'id' => $meeting->id], [
-                                            'class' => 'btn btn-warning btn-sm',
-                                            'data-pjax' => '1',
-                                            'data-toggle' => 'tooltip',
-                                            'title' => 'Edit this meeting'
-                                        ]) ?>
-                                        <?= Html::a('Delete', ['delete', 'id' => $meeting->id], [
-                                            'class' => 'btn btn-danger btn-sm',
-                                            'data' => [
-                                                'confirm' => 'Are you sure you want to delete this meeting?',
-                                                'method' => 'post',
-                                            ],
-                                            'data-toggle' => 'tooltip',
-                                            'title' => 'Delete this meeting'
-                                        ]) ?>
-                                    </div>
-                                </td>
-                            </tr>
-                        <?php endforeach; ?>
-                    </tbody>
-                </table>
-            </div>
-        <?php endif; ?>
+
+    <div class="table table-responsive mt-2">
+        <?= GridView::widget([
+            'dataProvider' => $dataProvider,
+            'layout' => "{items}\n{pager}",
+            'tableOptions' => ['class' => 'table table-striped align-middle'],
+            'columns' => [
+                ['class' => 'yii\grid\SerialColumn'],
+                [
+                    'attribute' => 'title',
+                    'header' => '<div class="th-flex"><i class="fas fa-heading"></i> Title</div>',
+                    'headerOptions' => ['style' => 'text-align:left;'],
+                ],
+                [
+                    'attribute' => 'start_time',
+                    'header' => '<div class="th-flex"><i class="fas fa-clock"></i> Start Time</div>',
+                    'value' => fn($model) => Yii::$app->formatter->asDatetime($model->start_time, 'php:Y-m-d H:i'),
+                    'headerOptions' => ['style' => 'text-align:left;'],
+                ],
+                [
+                    'attribute' => 'end_time',
+                    'header' => '<div class="th-flex"><i class="fas fa-clock"></i> End Time</div>',
+                    'value' => fn($model) => Yii::$app->formatter->asDatetime($model->end_time, 'php:Y-m-d H:i'),
+                    'headerOptions' => ['style' => 'text-align:left;'],
+                ],
+                [
+                    'attribute' => 'location',
+                    'header' => '<div class="th-flex"><i class="fas fa-map-marker-alt"></i> Location</div>',
+                    'headerOptions' => ['style' => 'text-align:left;'],
+                ],
+                [
+                    'attribute' => 'status',
+                    'header' => '<div class="th-flex"><i class="fas fa-info-circle"></i> Status</div>',
+                    'format' => 'raw',
+                    'value' => function ($model) {
+                        $status = strtolower($model->status);
+                        $badgeClass = match ($status) {
+                            'scheduled' => 'badge bg-primary',
+                            'completed' => 'badge bg-success',
+                            default => 'badge bg-danger',
+                        };
+                        return "<span class='{$badgeClass}'>" . Html::encode($model->status) . "</span>";
+                    },
+                    'headerOptions' => ['style' => 'text-align:left;'],
+                ],
+                [
+                    'class' => 'yii\grid\ActionColumn',
+                    'template' => '{view} {update} {delete}',
+                    'buttons' => [
+                        'view' => fn($url, $model) => Html::a('<i class="fas fa-eye"></i>', ['view', 'id' => $model->id], [
+                            'title' => 'View',
+                            'class' => 'action-icon',
+                        ]),
+                        'update' => fn($url, $model) => Html::a('<i class="fas fa-edit"></i>', ['update', 'id' => $model->id], [
+                            'title' => 'Update',
+                            'class' => 'action-icon',
+                        ]),
+                        'delete' => fn($url, $model) => Html::a('<i class="fas fa-trash"></i>', ['delete', 'id' => $model->id], [
+                            'title' => 'Delete',
+                            'class' => 'action-icon',
+                            'data' => [
+                                'confirm' => 'Are you sure you want to delete this meeting?',
+                                'method' => 'post',
+                            ],
+                        ]),
+                    ],
+                    'header' => '<div class="th-flex"><i class="fas fa-cog"></i> Actions</div>',
+                    'headerOptions' => ['style' => 'text-align:left;'],
+                ],
+            ],
+        ]); ?>
     </div>
 </div>
-
-<?php
-// Register custom CSS for the blue color scheme and professional styling
-$this->registerCss(<<<CSS
-/* Card styling */
-.card {
-    border-radius: 8px;
-    overflow: hidden;
-}
-
-/* Blue color scheme for card header */
-.card-header.bg-primary {
-    background-color: #007bff !important;
-    border-bottom: none;
-}
-
-/* Table styling */
-.table {
-    border-radius: 6px;
-    overflow: hidden;
-}
-.table thead th {
-    background-color: #f8f9fa;
-    font-weight: 600;
-    color: #333;
-}
-.table tbody tr:hover {
-    background-color: #e9f1ff;
-    transition: background-color 0.3s ease;
-}
-.table tbody td {
-    vertical-align: middle;
-}
-
-/* Status badges */
-.badge.bg-primary {
-    background-color: #007bff !important;
-}
-.badge.bg-success {
-    background-color: #28a745 !important;
-}
-.badge.bg-danger {
-    background-color: #dc3545 !important;
-}
-
-/* Button styling */
-.btn-primary {
-    background-color: #007bff;
-    border-color: #007bff;
-    transition: background-color 0.3s ease;
-}
-.btn-primary:hover {
-    background-color: #0056b3;
-    border-color: #0056b3;
-}
-.btn-warning {
-    background-color: #ffc107;
-    border-color: #ffc107;
-}
-.btn-warning:hover {
-    background-color: #e0a800;
-    border-color: #e0a800;
-}
-.btn-danger {
-    background-color: #dc3545;
-    border-color: #dc3545;
-}
-.btn-danger:hover {
-    background-color: #c82333;
-    border-color: #c82333;
-}
-.btn-light {
-    background-color: #fff;
-    border-color: #fff;
-    color: #007bff;
-}
-.btn-light:hover {
-    background-color: #f8f9fa;
-    border-color: #f8f9fa;
-    color: #0056b3;
-}
-
-/* Button group spacing */
-.d-flex.gap-2 {
-    gap: 0.5rem;
-}
-
-/* Responsive adjustments */
-@media (max-width: 768px) {
-    .card-body {
-        padding: 1.5rem;
-    }
-    .table-responsive {
-        font-size: 0.875rem;
-    }
-    .btn-sm {
-        padding: 0.25rem 0.5rem;
-        font-size: 0.75rem;
-    }
-    .d-flex.gap-2 {
-        flex-wrap: wrap;
-    }
-}
-CSS
-);
-
-// Register JavaScript for PJAX and tooltips
-$this->registerJs(<<<JS
-$(document).on('ready pjax:success', function() {
-    // Initialize Bootstrap tooltips
-    $('[data-toggle="tooltip"]').tooltip();
-
-    // Log PJAX success for debugging
-    console.log('PJAX content loaded successfully');
-});
-$(document).on('pjax:error', function(event) {
-    console.error('PJAX error:', event);
-    // Fallback to full page reload if PJAX fails
-    window.location.href = event.target.href;
-});
-JS
-);
-?>

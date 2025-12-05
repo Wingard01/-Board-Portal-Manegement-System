@@ -60,6 +60,9 @@ class Meetings extends \yii\db\ActiveRecord
             [['recurring', 'status'], 'string', 'max' => 20],
             [['created_by'], 'exist', 'skipOnError' => true, 'targetClass' => Users::class, 'targetAttribute' => ['created_by' => 'id']],
             [['updated_by'], 'exist', 'skipOnError' => true, 'targetClass' => Users::class, 'targetAttribute' => ['updated_by' => 'id']],
+            [['company_id'], 'integer'],
+            
+            
         ];
     }
 
@@ -81,6 +84,7 @@ class Meetings extends \yii\db\ActiveRecord
             'status' => 'Status',
             'created_at' => 'Created At',
             'updated_at' => 'Updated At',
+            'company_id' => 'Company',
         ];
     }
 
@@ -113,6 +117,19 @@ class Meetings extends \yii\db\ActiveRecord
     {
         return $this->hasOne(Users::class, ['id' => 'created_by']);
     }
+    public function actionCalendar()
+{
+    // Fetch all upcoming meetings, ordered by date
+    $meetings = \app\models\Meetings::find()
+        ->where(['>=', 'meeting_date', date('Y-m-d')])
+        ->orderBy(['meeting_date' => SORT_ASC])
+        ->all();
+
+    return $this->render('calendar', [
+        'meetings' => $meetings,
+    ]);
+}
+
 
     /**
      * Gets query for [[MeetingParticipants]].
@@ -177,6 +194,14 @@ class Meetings extends \yii\db\ActiveRecord
     public function getMeetingParticipants()
 {
     return $this->hasMany(MeetingParticipants::class, ['meeting_id' => 'id']);
+}
+// In app/models/Meetings.php
+/**
+ * @return \yii\db\ActiveQuery
+ */
+public function getCompany()
+{
+    return $this->hasOne(Company::class, ['id' => 'company_id']);
 }
 
 }

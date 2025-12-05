@@ -1,4 +1,5 @@
 <?php
+
 namespace app\models;
 
 use Yii;
@@ -23,6 +24,7 @@ class Users extends \yii\db\ActiveRecord
     public $password; // virtual field for new password
     public $password_confirmation; // virtual field
     public $role;
+    public $new_password;
 
     const ROLE_SUPERADMIN = 'superadmin';    // Group admin
     const ROLE_GROUP_CEO = 'GroupCEO';     // CEO at group level
@@ -44,30 +46,31 @@ class Users extends \yii\db\ActiveRecord
     public function rules()
     {
         return [
-            [['username', 'email'], 'required'],
+            [['username', 'email', 'first_name', 'last_name'], 'required'],
             [['created_at', 'updated_at'], 'safe'],
             [['username'], 'string', 'max' => 50],
             [['email'], 'string', 'max' => 100],
             [['password_hash', 'auth_key', 'password_reset_token'], 'string', 'max' => 255],
-            [['role_id', 'status'], 'integer'],
+            [['role_id'], 'integer'],
             [['email'], 'unique'],
             [['username'], 'unique'],
             ['password', 'string', 'min' => 6],
-            ['password_confirmation', 'compare', 'compareAttribute' => 'password', 'message' => "Passwords don't match"],
+            ['password_confirmation', 'compare', 'compareAttribute' => 'password', 'on' => ['add-user', 'update'], 'message' => "Passwords don't match"],
             // New fields
             [['phone_number', 'residence', 'home_district', 'next_of_kin_name', 'next_of_kin_phone', 'nin'], 'string', 'max' => 255],
             [['phone_number', 'next_of_kin_phone'], 'match', 'pattern' => '/^[0-9+\-\s]+$/', 'message' => 'Invalid phone number.'],
 
-            [['username', 'email', 'phone_number', 'password_hash', 'company_id'], 'safe'],
+            [['username', 'email', 'phone_number', 'company_id'], 'safe'],
             [['company_id'], 'integer'],
 
             [['role_name', 'role_level'], 'string', 'max' => 50],
             [['role_name'], 'required'],
+            [['profile_picture', 'first_name', 'last_name', 'phone'], 'string', 'max' => 255],
+            [['bio'], 'string'],
+            ['password', 'required', 'on' => 'add-user'],
 
         ];
-
     }
-
     public function attributeLabels()
     {
         return [
@@ -90,6 +93,12 @@ class Users extends \yii\db\ActiveRecord
             'next_of_kin_phone' => 'Next of Kin Phone',
             'nin' => 'National ID (NIN)',
             'company_id' => 'Company',
+            // Add to attributeLabels()
+            'first_name' => 'First Name',
+            'last_name' => 'Last Name',
+
+            'profile_picture' => 'Profile Picture',
+            'bio' => 'Bio',
         ];
     }
 
@@ -217,6 +226,8 @@ class Users extends \yii\db\ActiveRecord
         return $this->role_name === self::ROLE_SUPERADMIN;
     }
 
+
+
     public function isGroupCeo()
     {
         return $this->role_name === self::ROLE_GROUP_CEO;
@@ -302,5 +313,66 @@ class Users extends \yii\db\ActiveRecord
         }
     }
 
+    public function setPassword($password)
+    {
+        $this->password_hash = Yii::$app->security->generatePasswordHash($password);
+    }
+    public function generateAuthKey()
+    {
+        $this->auth_key = Yii::$app->security->generateRandomString();
+    }
+    // Add this method for profile picture upload
+    public function uploadProfilePicture($file)
+    {
+        if ($file) {
+            $fileName = Yii::$app->security->generateRandomString() . '.' . $file->extension;
+            $filePath = Yii::getAlias('@webroot/uploads/profile-pictures/') . $fileName;
 
+            if ($file->saveAs($filePath)) {
+                // Delete old profile picture if exists
+                if ($this->profile_picture && file_exists(Yii::getAlias('@webroot/uploads/profile-pictures/') . $this->profile_picture)) {
+                    unlink(Yii::getAlias('@webroot/uploads/profile-pictures/') . $this->profile_picture);
+                }
+
+                $this->profile_picture = $fileName;
+                return true;
+            }
+        }
+        return false;
+    }
+
+    // Add method to get full profile picture URL
+    public function getProfilePictureUrl()
+    {
+        if ($this->profile_picture) {
+            return Yii::getAlias('@web/uploads/profile-pictures/') . $this->profile_picture;
+        }
+        return Yii::getAlias('@web/assets/images/faces/face28.png'); // default image
+    }
+
+    // Add method to get full name
+    public function getFullName()
+    {
+        return trim($this->first_name . ' ' . $this->last_name) ?: $this->username;
+    }
+
+    public function getGroup()
+    {
+        return $this->hasOne(\app\models\Group::class, ['id' => 'group_id']);
+    }
+
+    public function isBranch(): bool
+    {
+        if (!$this->company_id) {
+            return false;
+        }
+
+        $company = \app\models\Company::findOne($this->company_id);
+        return $company && $company->parent_id !== null;
+    }
 }
+
+
+
+
+// Add to your Users model rules()

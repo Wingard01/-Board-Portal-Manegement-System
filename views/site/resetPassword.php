@@ -388,6 +388,18 @@ $this->title = 'Reset Password - Service COPS Board Portal';
             }
            
         }
+         .illustration-container {
+    display: flex;
+    justify-content: center;
+    align-items: center;     
+    flex: 1;                 
+    margin-top: 20px;      
+}
+
+.login_image {
+    max-width: 100%;
+    height: auto;
+}
     </style>
 </head>
 
@@ -437,10 +449,12 @@ $this->title = 'Reset Password - Service COPS Board Portal';
                     <div>
                         <!-- SVG Illustration -->
                         <!-- <svg class="login-svg" viewBox="0 0 400 250" xmlns="http://www.w3.org/2000/svg"> -->
-                            <?= \yii\helpers\Html::img('@web/images/password_reset.png', [
-                           'alt' => 'Illustration',
-                           'class' => 'login_image',
-                             ]) ?>
+                                         <div class="illustration-container">
+    <?= Html::img('@web/images/password_reset.png', [
+        'alt' => 'Illustration',
+        'class' => 'login_image',
+    ]) ?>
+</div>
 
                             <!-- Background -->
                             <rect width="400" height="250" fill="#e3f2fd" rx="10"/>

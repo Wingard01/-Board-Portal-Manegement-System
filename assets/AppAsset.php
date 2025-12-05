@@ -20,7 +20,7 @@ class AppAsset extends AssetBundle
     public $basePath = '@webroot';
     public $baseUrl = '@web';
     public $css = [
-         'vendors/mdi/css/materialdesignicons.min.css',
+        'vendors/mdi/css/materialdesignicons.min.css',
         'vendors/flag-icon-css/css/flag-icon.min.css',
         'vendors/css/vendor.bundle.base.css',
         'vendors/font-awesome/css/font-awesome.min.css',
@@ -35,8 +35,7 @@ class AppAsset extends AssetBundle
         'js/off-canvas.js',
          'js/chart.js',
           'js/codemirror.js',
-           
-            'js/file-upload.js',
+         'js/file-upload.js',
         'js/hoverable-collapse.js',
         'js/misc.js',
         'js/dashboard.js',

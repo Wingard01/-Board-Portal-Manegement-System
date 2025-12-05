@@ -12973,7 +12973,7 @@ dl {
 .auth.multi-step-login {
   height: 100%;
   min-height: 100vh;
-  background: #f0f1f6; }
+ /*  background: #f0f1f6;  */}
   .auth.multi-step-login .step-form {
     position: relative;
     width: 530px;
@@ -14132,7 +14132,7 @@ dl {
       width: 100%; } }
 
 .content-wrapper {
-  background: #f0f1f6;
+  /* background: #f0f1f6; */
   padding: 2.875rem 2.875rem 0 2.875rem;
   width: 100%;
   -webkit-box-flex: 1;

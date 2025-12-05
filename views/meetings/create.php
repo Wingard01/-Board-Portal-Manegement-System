@@ -1,156 +1,92 @@
 <?php
 use yii\helpers\Html;
-use yii\widgets\ActiveForm;
+
+/* @var $this yii\web\View */
+/* @var $model app\models\Meetings */
 
 $this->title = 'Create Meeting';
+$this->params['breadcrumbs'][] = ['label' => 'Meetings', 'url' => ['index']];
+$this->params['breadcrumbs'][] = $this->title;
 ?>
 
-<!-- Card-based container for the form -->
-<div class="card shadow-sm border-0">
-    <div class="card-header bg-primary text-white">
-        <h2 class="mb-0"><?= Html::encode($this->title) ?></h2>
-    </div>
-    <div class="card-body p-4">
-        <div class="meeting-form">
-            <?php $form = ActiveForm::begin([
-                'id' => 'meeting-form',
-                'options' => ['data-pjax' => true], // Enable PJAX for the form
-                'fieldConfig' => [
-                    'template' => "{label}\n{input}\n{hint}\n{error}",
-                    'options' => ['class' => 'mb-3'],
-                    'labelOptions' => ['class' => 'form-label'],
-                    'errorOptions' => ['class' => 'text-danger small'],
-                ],
-            ]); ?>
+<!-- Inline CSS for double line and compact inputs -->
+<style>
+    .double-line {
+        border: 0;
+        border-top: 2px solid #1a73e8;
+        height: 2px;
+        margin: 8px 0 20px;
+        position: relative;
+    }
+    .double-line::after {
+        content: '';
+        display: block;
+        width: 100%;
+        border-top: 2px solid #1a73e8;
+        position: absolute;
+        top: 3px;
+        left: 0;
+    }
 
-            <!-- Title Field -->
-            <?= $form->field($model, 'title')->textInput([
-                'maxlength' => true,
-                'class' => 'form-control',
-                'placeholder' => 'Enter meeting title'
-            ])->label('Meeting Title') ?>
+    /* Make all form labels bold */
+    label {
+        font-weight: 700;
+        /* or 600 if you want slightly lighter bold */
+        color: #4b4a4aff;
+        /* ensure good contrast */
+    }
+    
+    .form-header {
+        font-size: 0.9rem;
+        font-weight: 600;
+        color: rgb(10,12,14);
+        margin: 0;
+        padding-top: 5px;
+        display: flex;
+        align-items: center;
+        gap: 6px;
+    }
+    .form-header i { font-size: 1.1rem; color: rgb(10,12,14); }
+    .icon-circle {
+        background-color: #fff;
+        border: 2px solid #000;
+        border-radius: 50%;
+        display: inline-flex;
+        align-items: center;
+        justify-content: center;
+        width: 15px;
+        height: 15px;
+    }
+    .icon-circle i { font-size: 10px; color: #000; }
+    .form-control:not(textarea),
+    .form-select { height: 32px !important; padding: 4px 8px !important; font-size: 0.9rem; }
+    textarea.form-control { min-height: 100px !important; }
+    .form-group.d-flex { gap: 8px; justify-content: flex-start; }
+    .form-group.d-flex .btn { width: 140px; text-align: center; }
+    ::placeholder { color: #6c757d !important; opacity: 1 !important; }
+    ::-webkit-input-placeholder { color: #6c757d !important; }
+    :-ms-input-placeholder { color: #6c757d !important; }
+    ::-ms-input-placeholder { color: #6c757d !important; }
+</style>
 
-            <!-- Description Field -->
-            <?= $form->field($model, 'description')->textarea([
-                'rows' => 4,
-                'class' => 'form-control',
-                'placeholder' => 'Describe the meeting purpose'
-            ])->label('Description') ?>
+<div class="meeting-create">
+    <div class="letter">
+        <div class="card shadow-sm border-0">
+            <div class="card-body p-4">
+                <!-- Title with plus icon -->
+                <h4 class="form-header">
+                    <span class="icon-circle">
+                        <i class="fa fa-plus"></i>
+                    </span>
+                    <?= Html::encode($this->title) ?>
+                </h4>
 
-            <!-- Start Time Field -->
-            <?= $form->field($model, 'start_time')->input('datetime-local', [
-                'class' => 'form-control'
-            ])->label('Start Time') ?>
+                <!-- Decorative double line -->
+                <hr class="double-line">
 
-            <!-- End Time Field -->
-            <?= $form->field($model, 'end_time')->input('datetime-local', [
-                'class' => 'form-control'
-            ])->label('End Time') ?>
-
-            <!-- Location Field -->
-            <?= $form->field($model, 'location')->textInput([
-                'maxlength' => true,
-                'class' => 'form-control',
-                'placeholder' => 'Enter meeting location (e.g., Conference Room A)'
-            ])->label('Location') ?>
-
-            <!-- Status Field -->
-            <?= $form->field($model, 'status')->dropDownList([
-                'scheduled' => 'Scheduled',
-                'cancelled' => 'Cancelled',
-                'completed' => 'Completed'
-            ], [
-                'class' => 'form-select',
-                'prompt' => 'Select status'
-            ])->label('Status') ?>
-
-            <!-- Form Buttons -->
-            <div class="form-group mt-4 d-flex gap-2">
-                <?= Html::submitButton('Create Meeting', ['class' => 'btn btn-primary px-4']) ?>
-                <?= Html::a('Cancel', ['index'], ['class' => 'btn btn-outline-secondary px-4']) ?>
+                <!-- Render the form -->
+                <?= $this->render('_form', ['model' => $model]) ?>
             </div>
-
-            <?php ActiveForm::end(); ?>
         </div>
     </div>
 </div>
-
-<?php
-// Register custom CSS for the blue color scheme and additional styling
-$this->registerCss(<<<CSS
-/* Card styling */
-.card {
-    border-radius: 8px;
-    overflow: hidden;
-}
-
-/* Blue color scheme for card header */
-.card-header.bg-primary {
-    background-color: #007bff !important;
-    border-bottom: none;
-}
-
-/* Form inputs */
-.form-control, .form-select {
-    border-radius: 6px;
-    transition: border-color 0.3s ease, box-shadow 0.3s ease;
-}
-.form-control:focus, .form-select:focus {
-    border-color: #0056b3;
-    box-shadow: 0 0 0 0.2rem rgba(0, 123, 255, 0.25);
-}
-
-/* Error messages */
-.text-danger {
-    font-size: 0.875rem;
-}
-
-/* Button styling */
-.btn-primary {
-    background-color: #007bff;
-    border-color: #007bff;
-    transition: background-color 0.3s ease;
-}
-.btn-primary:hover {
-    background-color: #0056b3;
-    border-color: #0056b3;
-}
-.btn-outline-secondary {
-    border-color: #6c757d;
-    color: #6c757d;
-}
-.btn-outline-secondary:hover {
-    background-color: #6c757d;
-    color: #fff;
-}
-
-/* Responsive adjustments */
-@media (max-width: 576px) {
-    .card-body {
-        padding: 1.5rem;
-    }
-    .btn {
-        width: 100%;
-        margin-bottom: 0.5rem;
-    }
-    .d-flex.gap-2 {
-        flex-direction: column;
-    }
-}
-CSS
-);
-
-// Register JavaScript for PJAX and form enhancements
-$this->registerJs(<<<JS
-$(document).on('pjax:success', function() {
-    // Re-initialize any form-specific JavaScript if needed
-    console.log('PJAX content loaded successfully');
-});
-$(document).on('pjax:error', function(event) {
-    console.error('PJAX error:', event);
-    // Fallback to full page reload if PJAX fails
-    window.location.href = event.target.href;
-});
-JS
-);
-?>
