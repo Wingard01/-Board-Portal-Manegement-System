@@ -91,5 +91,19 @@ class DepartmentsController extends CompanyBaseController
             throw new NotFoundHttpException('Department not found.');
         }
         return $model;
-    }
+    } 
+
+       public function actionGetCompanyUsers($company_id)
+       {
+    \Yii::$app->response->format = \yii\web\Response::FORMAT_JSON;
+    
+    $users = \app\models\User::find()
+        ->where(['company_id' => $company_id])
+        ->select(['id', 'CONCAT(first_name, " ", last_name) AS name'])
+        ->indexBy('id')
+        ->column();
+    
+    return $users;
+       }
+
 }
