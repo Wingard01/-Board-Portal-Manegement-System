@@ -190,6 +190,8 @@ class UsersController extends CompanyBaseController
      */
     public function actionAddUser()
     {
+        $currentUser = Yii::$app->user->identity;
+
         if (!Yii::$app->user->can('superadmin')) {
             throw new \yii\web\ForbiddenHttpException('Only superadmins can access this page.');
         }
@@ -217,6 +219,7 @@ class UsersController extends CompanyBaseController
         return $this->render('add-user', [
             'model' => $model,
             'roles' => $roles,
+            'currentUser' => $currentUser,
         ]);
     }
 

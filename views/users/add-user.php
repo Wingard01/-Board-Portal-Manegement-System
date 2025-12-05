@@ -12,7 +12,6 @@ use app\models\Company;
 $this->title = 'Add User';
 $companyList = ArrayHelper::map(Company::find()->all(), 'id', 'name');
 $isSuperAdmin = ($currentUser && $currentUser->role === 'superadmin');
-
 ?>
 
 <style>
