@@ -91,23 +91,14 @@ CSS
 
         <!-- page-body-wrapper ends -->
     </div>
-    <!-- container-scroller -->
-     // In your main layout file, add this after the body tag opens
-<?php
-// Show session flash messages
-echo $this->render('_flash');
-
-// Show global error if any
-if (isset($this->params['error'])) {
-    echo '<div class="global-error-alert">' . $this->params['error'] . '</div>';
-}
-?>
 
 <!-- Add notification container -->
 <div id="notification-container"></div>
 
 <!-- Add sound for notifications -->
 <audio id="notification-sound" preload="auto"></audio>
+ <!-- Font Awesome CDN -->
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
 
     <?php $this->endBody() ?>
 </body>

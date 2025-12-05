@@ -8,29 +8,24 @@ use yii\db\Expression;
 
 class Notification extends ActiveRecord
 {
-    const TYPE_MEETING_SCHEDULED = 'meeting_scheduled';
-    const TYPE_MEETING_UPDATED = 'meeting_updated';
-    const TYPE_MEETING_CANCELLED = 'meeting_cancelled';
-    const TYPE_MEETING_REMINDER_7D = 'meeting_reminder_7d';
-    const TYPE_MEETING_REMINDER_24H = 'meeting_reminder_24h';
-    const TYPE_MEETING_REMINDER_1H = 'meeting_reminder_1h';
-    const TYPE_PAPERS_UPLOADED = 'papers_uploaded';
-    const TYPE_PAPERS_UPDATED = 'papers_updated';
-    const TYPE_MINUTES_PUBLISHED = 'minutes_published';
-    const TYPE_ACTION_ASSIGNED = 'action_assigned';
-    const TYPE_ACTION_DUE_SOON = 'action_due_soon';
-    const TYPE_ACTION_DUE_TODAY = 'action_due_today';
-    const TYPE_ACTION_OVERDUE = 'action_overdue';
-    const TYPE_ACTION_COMPLETED = 'action_completed';
-    const TYPE_RESOLUTION_PASSED = 'resolution_passed';
-    const TYPE_ADDED_TO_BOARD = 'added_to_board';
-    const TYPE_ROLE_CHANGED = 'role_changed';
+    // Notification types
+    const TYPE_MEETING = 'meeting';
+    const TYPE_DOCUMENT = 'document';
+    const TYPE_RESOLUTION = 'resolution';
+    const TYPE_AGENDA = 'agenda';
+    const TYPE_SYSTEM = 'system';
 
+    /**
+     * @inheritdoc
+     */
     public static function tableName()
     {
         return 'notifications';
     }
 
+    /**
+     * @inheritdoc
+     */
     public function behaviors()
     {
         return [
@@ -43,143 +38,195 @@ class Notification extends ActiveRecord
         ];
     }
 
+    /**
+     * @inheritdoc
+     */
     public function rules()
     {
         return [
             [['user_id', 'title'], 'required'],
-            [['user_id', 'company_id', 'board_id', 'committee_id'], 'integer'],
+            [['user_id', 'related_id', 'company_id', 'created_by'], 'integer'],
             [['message'], 'string'],
-            [['is_read', 'email_sent'], 'boolean'],
-            [['created_at', 'read_at', 'email_sent_at'], 'safe'],
-            [['notification_type'], 'string', 'max' => 50],
-            [['title'], 'string', 'max' => 255],
-            [['action_url'], 'string', 'max' => 500],
+            [['is_read'], 'boolean'],
+            [['created_at', 'read_at'], 'safe'],
+            [['type'], 'string', 'max' => 50],
+            [['title', 'link'], 'string', 'max' => 255],
+            ['is_read', 'default', 'value' => false],
+            // Foreign key validations
+            [['user_id'], 'exist', 'skipOnError' => true, 'targetClass' => Users::class, 'targetAttribute' => ['user_id' => 'id']],
+            [['created_by'], 'exist', 'skipOnError' => true, 'targetClass' => Users::class, 'targetAttribute' => ['created_by' => 'id']],
+            [['company_id'], 'exist', 'skipOnError' => true, 'targetClass' => Company::class, 'targetAttribute' => ['company_id' => 'id']],
         ];
     }
 
+    /**
+     * @inheritdoc
+     */
     public function attributeLabels()
     {
         return [
             'id' => 'ID',
             'user_id' => 'User',
-            'company_id' => 'Company',
-            'board_id' => 'Board',
-            'committee_id' => 'Committee',
-            'notification_type' => 'Type',
+            'type' => 'Type',
             'title' => 'Title',
             'message' => 'Message',
-            'action_url' => 'Action URL',
+            'link' => 'Link',
+            'related_id' => 'Related ID',
             'is_read' => 'Read',
-            'read_at' => 'Read At',
-            'email_sent' => 'Email Sent',
-            'email_sent_at' => 'Email Sent At',
             'created_at' => 'Created At',
+            'read_at' => 'Read At',
+            'company_id' => 'Company',
+            'created_by' => 'Created By',
         ];
     }
 
+    /**
+     * Get user relation (recipient)
+     */
     public function getUser()
     {
         return $this->hasOne(Users::class, ['id' => 'user_id']);
     }
 
+    /**
+     * Get creator relation (who triggered the notification)
+     */
+    public function getCreator()
+    {
+        return $this->hasOne(Users::class, ['id' => 'created_by']);
+    }
+
+    /**
+     * Get company relation
+     */
     public function getCompany()
     {
         return $this->hasOne(Company::class, ['id' => 'company_id']);
     }
 
-    public function getBoard()
-    {
-        return $this->hasOne(Board::class, ['id' => 'board_id']);
-    }
-
-    public function getCommittee()
-    {
-        return $this->hasOne(Committee::class, ['id' => 'committee_id']);
-    }
-
+    /**
+     * Mark notification as read
+     * 
+     * @return bool
+     */
     public function markAsRead()
     {
         if (!$this->is_read) {
             $this->is_read = true;
             $this->read_at = new Expression('NOW()');
-            return $this->save(false);
+            return $this->save(false, ['is_read', 'read_at']);
         }
         return true;
     }
 
-    public function markEmailSent()
+    /**
+     * Mark notification as unread
+     * 
+     * @return bool
+     */
+    public function markAsUnread()
     {
-        if (!$this->email_sent) {
-            $this->email_sent = true;
-            $this->email_sent_at = new Expression('NOW()');
-            return $this->save(false);
+        if ($this->is_read) {
+            $this->is_read = false;
+            $this->read_at = null;
+            return $this->save(false, ['is_read', 'read_at']);
         }
         return true;
     }
 
+    /**
+     * Get icon class based on notification type
+     * 
+     * @return string
+     */
     public function getIconClass()
     {
         $icons = [
-            self::TYPE_MEETING_SCHEDULED => 'mdi mdi-calendar',
-            self::TYPE_MEETING_UPDATED => 'mdi mdi-calendar-edit',
-            self::TYPE_MEETING_CANCELLED => 'mdi mdi-calendar-remove',
-            self::TYPE_MEETING_REMINDER_7D => 'mdi mdi-calendar-clock',
-            self::TYPE_MEETING_REMINDER_24H => 'mdi mdi-calendar-alert',
-            self::TYPE_MEETING_REMINDER_1H => 'mdi mdi-calendar-alert',
-            self::TYPE_PAPERS_UPLOADED => 'mdi mdi-file-document',
-            self::TYPE_PAPERS_UPDATED => 'mdi mdi-file-document-edit',
-            self::TYPE_MINUTES_PUBLISHED => 'mdi mdi-file-document-outline',
-            self::TYPE_ACTION_ASSIGNED => 'mdi mdi-clipboard-check',
-            self::TYPE_ACTION_DUE_SOON => 'mdi mdi-clock-alert',
-            self::TYPE_ACTION_DUE_TODAY => 'mdi mdi-alert-circle',
-            self::TYPE_ACTION_OVERDUE => 'mdi mdi-alert',
-            self::TYPE_ACTION_COMPLETED => 'mdi mdi-check-circle',
-            self::TYPE_RESOLUTION_PASSED => 'mdi mdi-gavel',
-            self::TYPE_ADDED_TO_BOARD => 'mdi mdi-account-plus',
-            self::TYPE_ROLE_CHANGED => 'mdi mdi-account-edit',
+            self::TYPE_MEETING => 'mdi mdi-calendar',
+            self::TYPE_DOCUMENT => 'mdi mdi-file-document',
+            self::TYPE_RESOLUTION => 'mdi mdi-gavel',
+            self::TYPE_AGENDA => 'mdi mdi-format-list-bulleted',
+            self::TYPE_SYSTEM => 'mdi mdi-information',
         ];
-        return $icons[$this->notification_type] ?? 'mdi mdi-bell';
+        return $icons[$this->type] ?? 'mdi mdi-bell';
     }
 
+    /**
+     * Get background color class based on notification type
+     * 
+     * @return string
+     */
     public function getBgClass()
     {
+        // Check if it's a confirmation message (starts with checkmark)
+        if (strpos($this->title, '✓') === 0) {
+            return 'bg-success'; // Green for confirmations
+        }
+        
+        // Check if it's an action required message
+        if (strpos($this->title, 'Action Required') !== false) {
+            return 'bg-warning'; // Yellow for actions needed
+        }
+        
+        // Default colors by type
         $colors = [
-            self::TYPE_MEETING_SCHEDULED => 'bg-info',
-            self::TYPE_MEETING_UPDATED => 'bg-warning',
-            self::TYPE_MEETING_CANCELLED => 'bg-danger',
-            self::TYPE_MEETING_REMINDER_7D => 'bg-info',
-            self::TYPE_MEETING_REMINDER_24H => 'bg-warning',
-            self::TYPE_MEETING_REMINDER_1H => 'bg-danger',
-            self::TYPE_PAPERS_UPLOADED => 'bg-primary',
-            self::TYPE_PAPERS_UPDATED => 'bg-warning',
-            self::TYPE_MINUTES_PUBLISHED => 'bg-success',
-            self::TYPE_ACTION_ASSIGNED => 'bg-primary',
-            self::TYPE_ACTION_DUE_SOON => 'bg-warning',
-            self::TYPE_ACTION_DUE_TODAY => 'bg-warning',
-            self::TYPE_ACTION_OVERDUE => 'bg-danger',
-            self::TYPE_ACTION_COMPLETED => 'bg-success',
-            self::TYPE_RESOLUTION_PASSED => 'bg-info',
-            self::TYPE_ADDED_TO_BOARD => 'bg-success',
-            self::TYPE_ROLE_CHANGED => 'bg-info',
+            self::TYPE_MEETING => 'bg-info',
+            self::TYPE_DOCUMENT => 'bg-primary',
+            self::TYPE_RESOLUTION => 'bg-warning',
+            self::TYPE_AGENDA => 'bg-secondary',
+            self::TYPE_SYSTEM => 'bg-dark',
         ];
-        return $colors[$this->notification_type] ?? 'bg-secondary';
+        return $colors[$this->type] ?? 'bg-secondary';
     }
 
+    /**
+     * Get time ago format
+     * 
+     * @return string
+     */
     public function getTimeAgo()
     {
         return Yii::$app->formatter->asRelativeTime($this->created_at);
     }
 
+    /**
+     * Check if notification is unread
+     * 
+     * @return bool
+     */
     public function isUnread()
     {
         return !$this->is_read;
     }
 
+    /**
+     * Get emoji icon based on type
+     * 
+     * @return string
+     */
+    public function getIcon()
+    {
+        return match($this->type) {
+            self::TYPE_MEETING => '📅',
+            self::TYPE_DOCUMENT => '📄',
+            self::TYPE_RESOLUTION => '⚖️',
+            self::TYPE_AGENDA => '📋',
+            self::TYPE_SYSTEM => '🔔',
+            default => '📬',
+        };
+    }
+
+    /**
+     * Scope: Get unread notifications
+     */
     public static function unread()
     {
         return static::find()->where(['is_read' => false]);
     }
 
+    /**
+     * Scope: Get recent notifications
+     */
     public static function recent($limit = 10)
     {
         return static::find()
@@ -187,25 +234,114 @@ class Notification extends ActiveRecord
             ->limit($limit);
     }
 
-    public static function forUser($userId)
-    {
-        return static::find()->where(['user_id' => $userId]);
-    }
-
-    public static function forCompany($companyId)
-    {
-        return static::find()->where(['company_id' => $companyId]);
-    }
-
-    public static function forBoard($boardId)
-    {
-        return static::find()->where(['board_id' => $boardId]);
-    }
-
-    public static function unreadCount($userId)
+    /**
+     * Get unread count for a user
+     * 
+     * @param int $userId
+     * @return int
+     */
+    public static function getUnreadCount($userId)
     {
         return static::find()
             ->where(['user_id' => $userId, 'is_read' => false])
             ->count();
+    }
+
+    /**
+     * Get recent notifications for a user
+     * 
+     * @param int $userId
+     * @param int $limit
+     * @return array
+     */
+    public static function getRecentForUser($userId, $limit = 10)
+    {
+        return static::find()
+            ->where(['user_id' => $userId])
+            ->orderBy(['created_at' => SORT_DESC])
+            ->limit($limit)
+            ->all();
+    }
+
+    /**
+     * Mark all notifications as read for a user
+     * 
+     * @param int $userId
+     * @return int number of rows updated
+     */
+    public static function markAllAsReadForUser($userId)
+    {
+        return static::updateAll(
+            [
+                'is_read' => true,
+                'read_at' => new Expression('NOW()')
+            ],
+            [
+                'user_id' => $userId,
+                'is_read' => false
+            ]
+        );
+    }
+
+    /**
+     * Delete old read notifications
+     * 
+     * @param int $days
+     * @return int number of rows deleted
+     */
+    public static function deleteOldNotifications($days = 30)
+    {
+        return static::deleteAll([
+            'and',
+            ['is_read' => true],
+            ['<', 'created_at', new Expression("NOW() - INTERVAL '{$days} days'")]
+        ]);
+    }
+
+    /**
+     * Get notifications for a company
+     * 
+     * @param int $companyId
+     * @param int $limit
+     * @return array
+     */
+    public static function getForCompany($companyId, $limit = 50)
+    {
+        return static::find()
+            ->where(['company_id' => $companyId])
+            ->orderBy(['created_at' => SORT_DESC])
+            ->limit($limit)
+            ->all();
+    }
+
+    /**
+     * Get notifications by type for a user
+     * 
+     * @param int $userId
+     * @param string $type
+     * @param int $limit
+     * @return array
+     */
+    public static function getByTypeForUser($userId, $type, $limit = 20)
+    {
+        return static::find()
+            ->where(['user_id' => $userId, 'type' => $type])
+            ->orderBy(['created_at' => SORT_DESC])
+            ->limit($limit)
+            ->all();
+    }
+
+    /**
+     * Before save - ensure created_at is set
+     */
+    public function beforeSave($insert)
+    {
+        if (parent::beforeSave($insert)) {
+            if ($insert && empty($this->created_at)) {
+                $this->created_at = date('Y-m-d H:i:s');
+            }
+            return true;
+        }
+        return false;
     }
 }

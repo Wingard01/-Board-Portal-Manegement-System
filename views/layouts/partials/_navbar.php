@@ -120,8 +120,8 @@ if (!Yii::$app->user->isGuest && $userIdentity !== null) {
                         <!-- Notification Items -->
                         <?php foreach ($notifications as $notification): ?>
                             <a class="dropdown-item preview-item <?= $notification->isUnread() ? 'unread-notification' : '' ?>"
-                                href="<?= $notification->link ?: '#' ?>"
-                                data-notification-id="<?= $notification->id ?>">
+    href="<?= \yii\helpers\Url::to(['/notification/view', 'id' => $notification->id, 'redirect' => 1]) ?>"
+    data-notification-id="<?= $notification->id ?>">
 
                                 <div class="preview-thumbnail">
                                     <div class="preview-icon <?= $notification->getBgClass() ?>">
