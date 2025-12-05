@@ -11,7 +11,7 @@ use app\models\ResolutionsReport;
 use app\models\PerformanceReport;
 use app\models\CompanyReport;
 use app\models\Company;
-
+use app\models\CompanyReportSearch;
 /**
  * ReportsController handles all report-related actions
  */
@@ -124,19 +124,19 @@ class ReportsController extends Controller
     /**
      * View all report submissions
      */
-    public function actionSubmissions($company_id = null)
-    {
-        $companyId = $company_id ?: Yii::$app->user->identity->company_id;
-        
-        $searchModel = new CompanyReport();
-        $dataProvider = $searchModel->search(Yii::$app->request->queryParams, $companyId);
-        
-        return $this->render('submissions', [
-            'searchModel' => $searchModel,
-            'dataProvider' => $dataProvider,
-            'companyId' => $companyId,
-        ]);
-    }
+   public function actionSubmissions($company_id = null)
+{
+    $companyId = $company_id ?: Yii::$app->user->identity->company_id;
+
+    $searchModel = new CompanyReportSearch();
+    $dataProvider = $searchModel->search(Yii::$app->request->queryParams, $companyId);
+
+    return $this->render('submissions', [
+        'searchModel' => $searchModel,
+        'dataProvider' => $dataProvider,
+        'companyId' => $companyId,
+    ]);
+}
 
     /**
      * View a specific report
