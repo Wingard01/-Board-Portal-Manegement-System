@@ -127,7 +127,8 @@ class CompanyController extends CompanyBaseController  // ← Extend CompanyBase
         ]);
     }
 
-    
+
+
 
     // adding a subsidiary company
     public function actionAddSubsidiaryCompany($group_id)

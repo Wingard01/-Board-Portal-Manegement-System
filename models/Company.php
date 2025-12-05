@@ -9,7 +9,7 @@ use yii\behaviors\BlameableBehavior;
 
 class Company extends ActiveRecord
 {
-
+    
     public $memberIds = [];
 
     /**

@@ -387,33 +387,31 @@ $canManageCompanyData = $companyId; // Both super admin and regular users if the
                 </li>
             <?php endif; ?>
 
-            <!-- Reports (Company Specific) -->
-            <?php if (canAccess('reports.view', $isSuperAdmin)): ?>
+           <!-- Reports (Company Specific) -->
+<?php if (canAccess('reports.view', $isSuperAdmin)): ?>
+    <li class="nav-item">
+        <a class="nav-link <?= $reportsOpen ? '' : 'collapsed' ?>"
+            data-toggle="collapse"
+            href="#reports-collapse"
+            aria-expanded="<?= $reportsOpen ? 'true' : 'false' ?>"
+            aria-controls="reports-collapse">
+            <span class="icon-bg"><i class="mdi mdi-chart-bar menu-icon"></i></span>
+            <span class="menu-title">Reports</span>
+            <i class="menu-arrow"></i>
+        </a>
+        <div class="collapse <?= $reportsOpen ?>" id="reports-collapse">
+            <ul class="nav flex-column sub-menu">
                 <li class="nav-item">
-                    <a class="nav-link <?= $reportsOpen ? '' : 'collapsed' ?>"
-                        data-toggle="collapse"
-                        href="#reports-collapse"
-                        aria-expanded="<?= $reportsOpen ? 'true' : 'false' ?>"
-                        aria-controls="reports-collapse">
-                        <span class="icon-bg"><i class="mdi mdi-chart-bar menu-icon"></i></span>
-                        <span class="menu-title">Reports</span>
-                        <i class="menu-arrow"></i>
+                    <a class="nav-link <?= $currentRoute == 'reports/index' ? 'active' : '' ?>" 
+                       href="<?= Url::to(['/reports/index', 'company_id' => $companyId]) ?>">
+                       Dashboard
                     </a>
-                    <div class="collapse <?= $reportsOpen ?>" id="reports-collapse">
-                        <ul class="nav flex-column sub-menu">
-                            <li class="nav-item">
-                                <a class="nav-link <?= $currentRoute == 'reports/attendance' ? 'active' : '' ?>" href="<?= Url::to(['/reports/attendance', 'company_id' => $companyId]) ?>">Attendance</a>
-                            </li>
-                            <li class="nav-item">
-                                <a class="nav-link <?= $currentRoute == 'reports/resolutions' ? 'active' : '' ?>" href="<?= Url::to(['/reports/resolutions', 'company_id' => $companyId]) ?>">Resolutions</a>
-                            </li>
-                            <li class="nav-item">
-                                <a class="nav-link <?= $currentRoute == 'reports/performance' ? 'active' : '' ?>" href="<?= Url::to(['/reports/performance', 'company_id' => $companyId]) ?>">Performance</a>
-                            </li>
-                        </ul>
-                    </div>
                 </li>
-            <?php endif; ?>
+              
+            </ul>
+        </div>
+    </li>
+<?php endif; ?>
 
             <!-- Calendar (Company Specific) -->
             <?php if (canAccess('calendar.view', $isSuperAdmin)): ?>
@@ -477,10 +475,10 @@ $canManageCompanyData = $companyId; // Both super admin and regular users if the
                     <div class="collapse <?= $companyOpen ?>" id="company-mgmt-collapse">
                         <ul class="nav flex-column sub-menu">
                             <li class="nav-item">
-                                <a class="nav-link <?= $currentRoute == 'company/add-choice' ? 'active' : '' ?>" href="<?= Url::to(['/company/add-choice']) ?>">Add Company</a>
+                                <a class="nav-link <?= $currentRoute == 'group/all-groups' ? 'active' : '' ?>" href="<?= Url::to(['/group/all-groups']) ?>">Group</a>
                             </li>
                             <li class="nav-item">
-                                <a class="nav-link <?= $currentRoute == 'company/all-companies-menu' ? 'active' : '' ?>" href="<?= Url::to(['/company/all-companies-menu']) ?>">All Companies</a>
+                                <a class="nav-link <?= $currentRoute == 'company/index' ? 'active' : '' ?>" href="<?= Url::to(['/company/index']) ?>">Single Company</a>
                             </li>
                         </ul>
                     </div>
@@ -672,7 +670,7 @@ $canManageCompanyData = $companyId; // Both super admin and regular users if the
                     <div class="collapse <?= $reportsOpen ?>" id="reports-collapse">
                         <ul class="nav flex-column sub-menu">
                             <li class="nav-item">
-                                <a class="nav-link <?= $currentRoute == 'reports/index' ? 'active' : '' ?>" href="<?= Url::to(['/reports/index']) ?>">All Reports</a>
+                                <a class="nav-link <?= $currentRoute == 'reports/attendance' ? 'active' : '' ?>" href="<?= Url::to(['/reports/attendance']) ?>">Attendance</a>
                             </li>
                             <li class="nav-item">
                                 <a class="nav-link <?= $currentRoute == 'reports/resolutions' ? 'active' : '' ?>" href="<?= Url::to(['/reports/resolutions']) ?>">Resolutions</a>

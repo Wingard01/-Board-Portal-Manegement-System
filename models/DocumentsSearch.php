@@ -6,6 +6,7 @@ use yii\base\Model;
 use yii\data\ActiveDataProvider;
 use yii\db\Expression;
 use app\models\Documents;
+use Yii;
 
 class DocumentsSearch extends Documents
 {
@@ -35,6 +36,12 @@ class DocumentsSearch extends Documents
 
         // Load search params from GET or POST
         $this->load($params);
+
+        // Filter documents by company for non-super-admin users
+        $user = Yii::$app->user->identity;
+        if ($user->role!== 'superadmin') {
+            $query->andWhere(['documents.company_id' => $user->company_id]);
+        }
 
         if (!$this->validate()) {
             return $dataProvider;
