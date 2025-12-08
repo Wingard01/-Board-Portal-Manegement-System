@@ -1,4 +1,5 @@
 <?php
+
 use yii\helpers\Html;
 use yii\grid\GridView;
 
@@ -165,9 +166,9 @@ $this->registerCss($css);
                     'attribute' => 'role_name',
                     'format' => 'raw',
                     'value' => fn($m) =>
-                        $m->role_name
-                            ? Html::tag('span', $m->role_name, ['class' => 'badge bg-primary'])
-                            : '-',
+                    $m->role_name
+                        ? Html::tag('span', $m->role_name, ['class' => 'badge bg-primary'])
+                        : '-',
                     'header' => '<div class="th-flex"><i class="fa fa-shield-alt"></i> Role</div>',
                     'headerOptions' => ['style' => 'text-align:left;'],
                 ],
@@ -189,8 +190,8 @@ $this->registerCss($css);
                     'headerOptions' => ['style' => 'text-align:left;'],
                     'buttons' => [
 
-                        'view' => function ($url, $model) use ($currentUser) {
-                            if (!$currentUser->isSuperAdmin() && $model->company_id != $currentUser->company_id) {
+                        'view' => function ($url, $model) use ($currentUser, $allowedCompanies) {
+                            if (!$currentUser->isSuperAdmin() && !in_array($model->company_id, $allowedCompanies)) {
                                 return '';
                             }
                             return Html::a('<i class="fa fa-eye action-icon"></i>', $url, [
@@ -199,9 +200,9 @@ $this->registerCss($css);
                             ]);
                         },
 
-                        'edit' => function ($url, $model) use ($currentUser) {
+                        'edit' => function ($url, $model) use ($currentUser, $allowedCompanies) {
                             if (!Yii::$app->user->can('user.update')) return '';
-                            if (!$currentUser->isSuperAdmin() && $model->company_id != $currentUser->company_id) return '';
+                            if (!$currentUser->isSuperAdmin() && !in_array($model->company_id, $allowedCompanies)) return '';
 
                             return Html::a('<i class="fas fa-edit action-icon"></i>', $url, [
                                 'title' => 'Update User',
@@ -209,9 +210,10 @@ $this->registerCss($css);
                             ]);
                         },
 
-                        'delete' => function ($url, $model) use ($currentUser) {
+
+                        'delete' => function ($url, $model) use ($currentUser, $allowedCompanies) {
                             if (!Yii::$app->user->can('user.delete')) return '';
-                            if (!$currentUser->isSuperAdmin() && $model->company_id != $currentUser->company_id) return '';
+                            if (!$currentUser->isSuperAdmin() && !in_array($model->company_id, $allowedCompanies)) return '';
 
                             return Html::a('<i class="fas fa-trash action-icon"></i>', $url, [
                                 'title' => 'Delete User',
@@ -222,6 +224,7 @@ $this->registerCss($css);
                                 ],
                             ]);
                         },
+
 
                     ],
                 ],

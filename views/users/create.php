@@ -9,6 +9,7 @@ use yii\bootstrap5\ActiveForm as Bootstrap5ActiveForm;
 /* @var $currentUser app\models\Users */
 /* @var $companyName string */
 
+$companyName = $currentUser->company->name ?? 'Your Company';
 $this->title = 'Add User to ' . $companyName;
 ?>
 
@@ -172,9 +173,12 @@ $this->title = 'Add User to ' . $companyName;
             <!-- Company + Role -->
             <div class="row">
                 <div class="col-md-6 mb-3">
-                    <label>Company</label>
-                    <input type="text" class="form-control" value="<?= Html::encode($companyName) ?>" readonly>
-                    <?= $form->field($model, 'company_id')->hiddenInput(['value' => $currentUser->company_id])->label(false) ?>
+
+                    <?= $form->field($model, 'company_id')->dropDownList(
+                        $allowedCompanies,
+                        ['prompt' => 'Select Company']
+                    ) ?>
+
                 </div>
 
                 <div class="col-md-6 mb-3">
@@ -185,12 +189,21 @@ $this->title = 'Add User to ' . $companyName;
                 </div>
             </div>
 
+            <!-- Gender -->
+            <div class="row">
+                <?= $form->field($model, 'gender')->dropDownList([
+                    'Male' => 'Male',
+                    'Female' => 'Female',
+                    'Other' => 'Other',
+                ], ['prompt' => 'Select Gender']) ?>
+            </div>
+
             <!-- Password + Password Confirmation -->
             <div class="row">
                 <div class="col-md-6 mb-3">
                     <?= $form->field($model, 'password')->passwordInput([
                         'placeholder' => 'Enter password',
-                        'autocomplete' => 'new-password' 
+                        'autocomplete' => 'new-password'
                     ]) ?>
                 </div>
 

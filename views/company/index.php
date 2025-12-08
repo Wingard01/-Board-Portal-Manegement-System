@@ -4,11 +4,15 @@ use yii\helpers\Html;
 use yii\grid\GridView;
 use Yii;
 
-$this->title = 'Companies';
-$this->params['breadcrumbs'][] = $this->title;
-
 /** @var app\models\Users $currentUser */
 $currentUser = Yii::$app->user->identity;
+
+if ($currentUser && $currentUser->isSuperAdmin()) {
+    $this->title = 'Companies';
+} else {
+    $this->title = 'Your Company';
+}
+$this->params['breadcrumbs'][] = $this->title;
 
 
 $css = <<<CSS

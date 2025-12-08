@@ -191,12 +191,14 @@ $companyList = ArrayHelper::map(Company::find()->all(), 'id', 'name');
             <!-- Company + Role -->
             <div class="row">
                 <div class="col-md-6 mb-3">
-                    <?php if (Yii::$app->user->can('superadmin')): ?>
+                    <?php if (count($allowedCompanies) > 1): ?>
+                        <!-- Show dropdown if user has more than 1 allowed company -->
                         <?= $form->field($model, 'company_id')->dropDownList(
-                            $companyList,
+                            $allowedCompanies,
                             ['prompt' => 'Select Company']
                         )->label('Company') ?>
                     <?php else: ?>
+                        <!-- Otherwise show readonly field -->
                         <label>Company</label>
                         <input type="text" class="form-control"
                             value="<?= Html::encode($user->company->name ?? '') ?>" readonly>
@@ -207,12 +209,22 @@ $companyList = ArrayHelper::map(Company::find()->all(), 'id', 'name');
                     <?php endif; ?>
                 </div>
 
+
                 <div class="col-md-6 mb-3">
                     <?= $form->field($model, 'role_name')->dropDownList(
                         ArrayHelper::map($roles, 'name', 'name'),
                         ['prompt' => 'Select Role']
                     )->label('Assign Role') ?>
                 </div>
+            </div>
+
+            <!-- Gender -->
+            <div class="row">
+                <?= $form->field($model, 'gender')->dropDownList([
+                    'Male' => 'Male',
+                    'Female' => 'Female',
+                    'Other' => 'Other',
+                ], ['prompt' => 'Select Gender']) ?>
             </div>
 
             <!-- Buttons -->
