@@ -91,6 +91,17 @@ CSS
 
         <!-- page-body-wrapper ends -->
     </div>
+    <!-- container-scroller -->
+     <!-- In your main layout file, add this after the body tag opens -->
+<?php
+// Show session flash messages
+echo $this->render('_flash');
+
+// Show global error if any
+if (isset($this->params['error'])) {
+    echo '<div class="global-error-alert">' . $this->params['error'] . '</div>';
+}
+?>
 
 <!-- Add notification container -->
 <div id="notification-container"></div>

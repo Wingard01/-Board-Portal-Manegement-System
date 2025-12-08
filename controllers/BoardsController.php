@@ -5,9 +5,9 @@ namespace app\controllers;
 use app\models\Boards;
 use Yii;
 use yii\web\NotFoundHttpException;
-use app\controllers\ScopedBaseController;
+use app\controllers\CompanyBaseController;
 
-class BoardsController extends ScopedBaseController
+class BoardsController extends CompanyBaseController
 {
     public function actionCreate()
     {
