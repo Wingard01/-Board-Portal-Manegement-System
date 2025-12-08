@@ -91,8 +91,6 @@ CSS
 
         <!-- page-body-wrapper ends -->
     </div>
-<<<<<<< HEAD
-=======
     <!-- container-scroller -->
      <!-- In your main layout file, add this after the body tag opens -->
 <?php
@@ -104,7 +102,6 @@ if (isset($this->params['error'])) {
     echo '<div class="global-error-alert">' . $this->params['error'] . '</div>';
 }
 ?>
->>>>>>> 44d5e8a70118619279eada4d2bf46c8a1b9b8a52
 
 <!-- Add notification container -->
 <div id="notification-container"></div>
