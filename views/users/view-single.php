@@ -167,6 +167,11 @@ $this->registerCss($css);
         </tr>
 
         <tr>
+            <td class="label">Gender:</td>
+            <td class="value"><?= Html::encode($model->gender ?: '-') ?></td>
+        </tr>
+        
+        <tr>
             <td class="label">Username:</td>
             <td class="value"><?= Html::encode($model->username) ?></td>
         </tr>

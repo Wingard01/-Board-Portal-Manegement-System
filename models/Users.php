@@ -3,6 +3,7 @@
 namespace app\models;
 
 use Yii;
+use yii\behaviors\BlameableBehavior;
 use yii\web\IdentityInterface;
 
 /**
@@ -63,6 +64,8 @@ class Users extends \yii\db\ActiveRecord
             [['username', 'email', 'phone_number', 'company_id'], 'safe'],
             [['company_id'], 'integer'],
 
+            ['gender', 'string', 'max' => 10],
+
             [['role_name', 'role_level'], 'string', 'max' => 50],
             [['role_name'], 'required'],
             [['profile_picture', 'first_name', 'last_name', 'phone'], 'string', 'max' => 255],
@@ -85,6 +88,7 @@ class Users extends \yii\db\ActiveRecord
             'password_reset_token' => 'Password Reset Token',
             'auth_key' => 'Auth Key',
             'created_at' => 'Created At',
+            'gender' => 'Gender',
             'updated_at' => 'Updated At',
             'phone_number' => 'Phone Number',
             'residence' => 'Place of Residence',
@@ -369,6 +373,17 @@ class Users extends \yii\db\ActiveRecord
 
         $company = \app\models\Company::findOne($this->company_id);
         return $company && $company->parent_id !== null;
+    }
+
+    public function behaviors()
+    {
+        return [
+            [
+                'class' => BlameableBehavior::class,
+                'createdByAttribute' => 'created_by',
+                'updatedByAttribute' => 'updated_by',
+            ],
+        ];
     }
 }
 
