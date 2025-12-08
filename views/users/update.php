@@ -213,6 +213,15 @@ $isSuperAdmin = ($currentUser && $currentUser->role === 'superadmin');
             <!-- No Password Here -->
             <?= $form->field($model, 'password_hash')->hiddenInput()->label(false) ?>
 
+            <!-- Gender -->
+            <div class="row">
+                <?= $form->field($model, 'gender')->dropDownList([
+                    'Male' => 'Male',
+                    'Female' => 'Female',
+                    'Other' => 'Other',
+                ], ['prompt' => 'Select Gender']) ?>
+            </div>
+            
             <!-- Buttons -->
 
             <div class="form-group d-flex">

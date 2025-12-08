@@ -207,6 +207,15 @@ $isSuperAdmin = ($currentUser && $currentUser->role === 'superadmin');
                 </div>
             </div>
 
+             <!-- Gender -->
+             <div class="row">
+                <?= $form->field($model, 'gender')->dropDownList([
+                    'Male' => 'Male',
+                    'Female' => 'Female',
+                    'Other' => 'Other',
+                ], ['prompt' => 'Select Gender']) ?>
+            </div>
+
             <!-- Password + Confirm Password -->
             <div class="row">
                 <div class="col-md-6 mb-3">
