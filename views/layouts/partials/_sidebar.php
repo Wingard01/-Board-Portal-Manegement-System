@@ -586,8 +586,8 @@ $canManageCompanyData = $companyId; // Both super admin and regular users if the
             <?php endif; ?>
             <?php if (canAccess('executive.view', $isSuperAdmin)): ?>
                 <li class="nav-item">
-                    <a class="nav-link <?= $currentRoute == 'executive-management/all-executives' ? 'active' : '' ?>" 
-                       href="<?= Url::to(['/executive-management/all-executives']) ?>">
+                    <a class="nav-link <?= $currentRoute == 'executive-management/index' ? 'active' : '' ?>" 
+                       href="<?= Url::to(['/executive-management/index']) ?>">
                         View Executives
                     </a>
                 </li>
