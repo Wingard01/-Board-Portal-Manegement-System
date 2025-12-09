@@ -8,8 +8,7 @@ use Yii;
 $this->title = 'The Board';
 $this->params['breadcrumbs'][] = $this->title;
 
-$board = $dataProvider->getModels()[0] ?? null; // get first board or null
-
+$board = $dataProvider->getModels()[0] ?? null; // first board or null
 
 $css = <<<CSS
 .board-index h4 {
@@ -26,8 +25,6 @@ $css = <<<CSS
     color: rgb(10, 12, 14);
     font-size: 0.9rem;
 }
-
-/* Buttons */
 .board-index .btn.btn-primary {
     background-color: #1a73e8 !important;
     border-color: #1a73e8 !important;
@@ -42,8 +39,6 @@ $css = <<<CSS
     background-color: #155ab6 !important;
     border-color: #155ab6 !important;
 }
-
-/* Action icons */
 .board-index .action-icon {
     color: #1a73e8 !important;
     font-size: 13px !important;
@@ -56,8 +51,6 @@ $css = <<<CSS
 .board-index .action-icon:hover {
     color: #155ab6 !important;
 }
-
-/* Table headers */
 .th-flex {
     display: flex;
     align-items: center;
@@ -67,12 +60,9 @@ th .th-flex i {
     margin: 0;
     padding: 0;
 }
-
 td {
     padding-left: 1.35rem !important;
 }
-
-/* Card wrapper */
 .shadow-card {
     background: #fff;
     border-radius: 0.5rem;
@@ -80,7 +70,11 @@ td {
     padding: 1rem 1.25rem;
 }
 CSS;
+
 $this->registerCss($css);
+
+// Detect if this is part of wizard flow (after board creation)
+$wizardNext = Yii::$app->session->getFlash('wizardNext');
 ?>
 
 <div class="board-index shadow-card">
@@ -91,6 +85,7 @@ $this->registerCss($css);
         </div>
         <div class="col">
             <div class="float-right">
+
                 <?php
                 $companyId = Yii::$app->user->identity->company_id;
                 $boardExists = \app\models\Boards::find()->where(['company_id' => $companyId])->exists();
@@ -102,30 +97,13 @@ $this->registerCss($css);
                     <?php if (!$boardExists): ?>
                         <?= Html::a(
                             '<i class="fa fa-plus"></i>&nbsp;&nbsp;Add Board',
-                            ['add', 'company_id' => Yii::$app->user->identity->company_id],
+                            ['add', 'company_id' => $companyId],
                             ['class' => 'btn btn-primary']
                         ) ?>
-                        <!-- <div class="alert alert-warning mb-0 py-1 px-2 d-inline-block" style="font-size: 0.85rem;">
-                A board already exists.
-            </div> -->
                     <?php endif; ?>
                 <?php endif; ?>
 
-                <!-- Add Members button only if a board exists -->
-                <?php if ($boardExists && $board): ?>
-                    <?= Html::a(
-                        '<i class="fa fa-users"></i>&nbsp;&nbsp;Add Board Members',
-                        [
-                            'board-members/add',
-                            'board_id' => $board->id,
-                            'company_id' => $board->company_id
-                        ],
-                        ['class' => 'btn btn-primary ml-2']
-                    ) ?>
-                <?php endif; ?>
-
             </div>
-
         </div>
     </div>
 
@@ -155,24 +133,15 @@ $this->registerCss($css);
                         return Yii::$app->formatter->asDatetime($model->created_at);
                     }
                 ],
-                // [
-                //     'attribute' => 'createdBy.username',
-                //     'header' => '<div class="th-flex"><i class="fas fa-user"></i> Created By</div>',
-                //     'headerOptions' => ['style' => 'text-align:left;'],
-                //     'value' => function ($model) {
-                //         return $model->createdBy ? Html::encode($model->createdBy->username) : 'N/A';
-                //     }
-                // ],
                 [
                     'class' => 'yii\grid\ActionColumn',
                     'template' => '{members} {update} {delete}',
                     'buttons' => [
-                
                         'members' => function ($url, $model) {
                             $membersExist = \app\models\BoardMembers::find()
                                 ->where(['board_id' => $model->id])
                                 ->exists();
-                
+
                             if ($membersExist) {
                                 return Html::a(
                                     '<i class="fa fa-users"></i>',
@@ -185,14 +154,12 @@ $this->registerCss($css);
                             }
                             return '';
                         },
-                
                         'update' => function ($url, $model) {
                             return Html::a('<i class="fas fa-edit"></i>', ['edit', 'id' => $model->id], [
                                 'title' => 'Edit',
                                 'class' => 'action-icon',
                             ]);
                         },
-                
                         'delete' => function ($url, $model) {
                             return Html::a('<i class="fas fa-trash"></i>', ['delete', 'id' => $model->id], [
                                 'title' => 'Delete',
@@ -207,8 +174,19 @@ $this->registerCss($css);
                     'header' => '<div class="th-flex"><i class="fas fa-cog"></i> Actions</div>',
                     'headerOptions' => ['style' => 'text-align:left;'],
                 ],
-                
             ],
         ]); ?>
     </div>
 </div>
+
+<?php if ($wizardNext && $board): ?>
+    <?php
+    // Show a simple prompt modal asking if the user wants to add board members now
+    $script = <<<JS
+    if(confirm("Board created successfully! Do you want to add board members now?")) {
+        window.location.href = '/board-members/add?board_id={$board->id}';
+    }
+JS;
+    $this->registerJs($script);
+    ?>
+<?php endif; ?>

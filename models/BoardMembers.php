@@ -5,7 +5,7 @@ namespace app\models;
 use Yii;
 
 /**
- * This is the model class for table "board_members".
+ * BoardMembers model.
  *
  * @property int $id
  * @property int $board_id
@@ -22,7 +22,7 @@ use Yii;
  */
 class BoardMembers extends \yii\db\ActiveRecord
 {
-    // Virtual attribute for RBAC role
+    // Virtual attribute for global RBAC role
     public $role;
 
     public static function tableName()
@@ -33,7 +33,6 @@ class BoardMembers extends \yii\db\ActiveRecord
     public function rules()
     {
         return [
-            //  [['company_id', 'meeting_id'], 'required'],
             [['board_id', 'user_id'], 'required'],
             [['board_id', 'user_id', 'created_by', 'updated_by'], 'integer'],
             [['joined_at', 'updated_at'], 'safe'],
@@ -59,7 +58,7 @@ class BoardMembers extends \yii\db\ActiveRecord
         ];
     }
 
-    /** Relations */
+    /** RELATIONS */
     public function getBoard()
     {
         return $this->hasOne(Boards::class, ['id' => 'board_id']);
@@ -80,9 +79,28 @@ class BoardMembers extends \yii\db\ActiveRecord
         return $this->hasOne(Users::class, ['id' => 'updated_by']);
     }
 
-    /**
-     * Populate $role from authManager after fetching from DB
-     */
+    /** Automatically populate timestamps and user IDs */
+    public function beforeSave($insert)
+    {
+        if (!parent::beforeSave($insert)) {
+            return false;
+        }
+
+        $now = date('Y-m-d H:i:s');
+        $userId = Yii::$app->user->id ?? null;
+
+        if ($insert) {
+            $this->joined_at = $now;
+            $this->created_by = $userId;
+        }
+
+        $this->updated_at = $now;
+        $this->updated_by = $userId;
+
+        return true;
+    }
+
+    /** Populate $role using global RBAC after fetching from DB */
     public function afterFind()
     {
         parent::afterFind();
@@ -90,24 +108,11 @@ class BoardMembers extends \yii\db\ActiveRecord
         $this->role = !empty($roles) ? array_keys($roles)[0] : null;
     }
 
-    /**
-     * Convenience method for displaying role name
-     */
+    /** Convenience method to get role description */
     public function getRoleName()
     {
         if (!$this->role) return null;
         $role = Yii::$app->authManager->getRole($this->role);
         return $role ? $role->description : null;
     }
-
-    public function actionGetUserRole($id)
-    {
-        $user = \app\models\User::findOne($id);
-        if ($user) {
-            return $user->role_name; 
-        }
-        return '';
-    }
-    
-
 }
