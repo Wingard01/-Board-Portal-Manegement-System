@@ -17,110 +17,134 @@ class BoardMembersController extends CompanyBaseController
     /**
      * List all board members
      */
-    public function actionIndex()
-    {
-        $companyId = $this->getUserCompanyId();
-        $accessibleCompanyIds = [$companyId];
+   /**
+ * List all board members
+ */
+public function actionIndex()
+{
+    $companyId = $this->getUserCompanyId();
+    $accessibleCompanyIds = [$companyId];
 
-        // Add subsidiaries if any
-        if ($companyId) {
-            $userCompany = Company::findOne($companyId);
-            foreach ($userCompany->subsidiaries as $child) {
-                $accessibleCompanyIds[] = $child->id;
-            }
+    // Add subsidiaries if any
+    if ($companyId) {
+        $userCompany = Company::findOne($companyId);
+        foreach ($userCompany->subsidiaries as $child) {
+            $accessibleCompanyIds[] = $child->id;
         }
-
-        $query = BoardMembers::find()->joinWith('board');
-
-        if (!$companyId) {
-            // superadmin sees all
-        } else {
-            $query->andWhere(['board.company_id' => $accessibleCompanyIds]);
-        }
-
-        // First board in accessible scope (used for prefill)
-        $boardIdQuery = Boards::find();
-        if ($companyId) {
-            $boardIdQuery->andWhere(['company_id' => $accessibleCompanyIds]);
-        }
-        $boardId = $boardIdQuery->select('id')->scalar();
-
-        $dataProvider = new ActiveDataProvider([
-            'query' => $query,
-            'pagination' => ['pageSize' => 20],
-            'sort' => ['defaultOrder' => ['joined_at' => SORT_DESC]],
-        ]);
-
-        return $this->render('index', [
-            'dataProvider' => $dataProvider,
-            'boardId' => $boardId,
-        ]);
     }
 
+    $query = BoardMembers::find()->joinWith('board b'); // Use 'board' singular, add alias 'b'
+
+    if (!$companyId) {
+        // superadmin sees all
+    } else {
+        // Use the alias 'b' for the joined board table
+        $query->andWhere(['b.company_id' => $accessibleCompanyIds]);
+    }
+
+    // First board in accessible scope (used for prefill)
+    $boardIdQuery = Boards::find();
+    if ($companyId) {
+        $boardIdQuery->andWhere(['company_id' => $accessibleCompanyIds]);
+    }
+    $boardId = $boardIdQuery->select('id')->scalar();
+
+    $dataProvider = new ActiveDataProvider([
+        'query' => $query,
+        'pagination' => ['pageSize' => 20],
+        'sort' => ['defaultOrder' => ['joined_at' => SORT_DESC]],
+    ]);
+
+    return $this->render('index', [
+        'dataProvider' => $dataProvider,
+        'boardId' => $boardId,
+    ]);
+}
     /**
      * Add a new board member
      */
-    public function actionAdd($board_id = null, $next = null)
-    {
-        $model = new BoardMembers();
+    /**
+ * Add a new board member
+ */
+public function actionAdd($board_id = null, $next = null)
+{
+    $model = new BoardMembers();
     
-        if ($board_id) {
-            $model->board_id = $board_id;
-        }
-    
-        // Get all accessible company IDs
-        $companyId = $this->getUserCompanyId();
-        $accessibleCompanyIds = [$companyId];
-        if ($companyId) {
-            $userCompany = \app\models\Company::findOne($companyId);
-            foreach ($userCompany->subsidiaries as $child) {
-                $accessibleCompanyIds[] = $child->id;
-            }
-        }
-    
-        // Boards dropdown
-        $boards = Boards::find()
-            ->where(['company_id' => $accessibleCompanyIds])
-            ->select(['name', 'id'])
-            ->indexBy('id')
-            ->column();
-    
-        // Users dropdown
-        $users = Users::find()
-            ->where(['company_id' => $accessibleCompanyIds])
-            ->select(['username', 'id'])
-            ->indexBy('id')
-            ->column();
-    
-        $roles = AuthItem::find()->where(['type' => 1])->select(['name', 'name'])->indexBy('name')->column();
-    
-        if ($model->load(Yii::$app->request->post()) && $model->save()) {
-            if ($model->role) {
-                Yii::$app->authManager->revokeAll($model->user_id);
-                $role = Yii::$app->authManager->getRole($model->role);
-                if ($role) Yii::$app->authManager->assign($role, $model->user_id);
-            }
-    
-            Yii::$app->session->setFlash('success', 'Board member added successfully.');
-    
-            // Next step
-            if ($next === 'committee') {
-                return $this->redirect(['committees/add', 'board_id' => $model->board_id, 'next' => 'committee-members']);
-            }
-    
-            return $this->redirect(['index']);
-        }
-    
-        return $this->render('add', [
-            'model' => $model,
-            'boards' => $boards,
-            'users' => $users,
-            'roles' => $roles,
-            'next' => $next,
-        ]);
+    if ($board_id) {
+        $model->board_id = $board_id;
     }
     
-
+    // Get all accessible company IDs
+    $companyId = $this->getUserCompanyId();
+    $accessibleCompanyIds = [$companyId];
+    if ($companyId) {
+        $userCompany = \app\models\Company::findOne($companyId);
+        foreach ($userCompany->subsidiaries as $child) {
+            $accessibleCompanyIds[] = $child->id;
+        }
+    }
+    
+    // Boards dropdown
+    $boards = Boards::find()
+        ->where(['company_id' => $accessibleCompanyIds])
+        ->select(['name', 'id'])
+        ->indexBy('id')
+        ->column();
+    
+    // Users dropdown
+    $users = Users::find()
+        ->where(['company_id' => $accessibleCompanyIds])
+        ->select(['username', 'id'])
+        ->indexBy('id')
+        ->column();
+    
+    // Load form
+    if (Yii::$app->request->isPost) {
+    
+        $post = Yii::$app->request->post('BoardMembers');
+    
+        $boardId = $post['board_id'] ?? null;
+        $selectedUsers = $post['user_id'] ?? [];  // NOW AN ARRAY
+    
+        if ($boardId && is_array($selectedUsers) && !empty($selectedUsers)) {
+    
+            foreach ($selectedUsers as $userId) {
+    
+                $bm = new BoardMembers();
+                $bm->board_id = $boardId;
+                $bm->user_id = $userId;
+    
+                // skip duplicate entries
+                if (!BoardMembers::find()
+                    ->where(['board_id' => $boardId, 'user_id' => $userId])
+                    ->exists()) {
+                    $bm->save(false);
+                }
+            }
+    
+            Yii::$app->session->setFlash('success', 'Board members added successfully.');
+    
+            // Check if there's a next step
+            if ($next === 'committee') {
+                return $this->redirect([
+                    'committees/create',  // Changed from 'add' to 'create'
+                    'board_id' => $boardId,
+                    'next' => 'committee-members'
+                ]);
+            }
+    
+            return $this->redirect(['committees/create']);
+        }
+    }
+    
+    return $this->render('add', [
+        'model' => $model,
+        'boards' => $boards,
+        'users' => $users,
+        'next' => $next, // Pass next parameter to view
+    ]);
+}
+    
     /**
      * Edit a board member
      */

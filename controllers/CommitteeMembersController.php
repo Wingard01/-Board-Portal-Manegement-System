@@ -20,14 +20,12 @@ class CommitteeMembersController extends CompanyBaseController
      */
     public function actionIndex($committee_id = null)
     {
-        $ctx = $this->context;
+        $companyId = Yii::$app->session->get('company_id');
+        $companyIds = $this->getAccessibleCompanyIds($companyId);
 
-        $companyIds = $this->getAccessibleCompanyIds($ctx['id']);
-
-        $query = CommitteeMembers::find()->joinWith(['committee c', 'committee.board b']);
-
-        // Filter by company tree
-        $query->andWhere(['b.company_id' => $companyIds]);
+        $query = CommitteeMembers::find()
+            ->joinWith(['committee c', 'committee.board b'])
+            ->andWhere(['b.company_id' => $companyIds]);
 
         if ($committee_id) {
             $query->andWhere(['committee_id' => $committee_id]);
@@ -49,38 +47,65 @@ class CommitteeMembersController extends CompanyBaseController
      * ADD COMMITTEE MEMBER
      */
     public function actionAdd($committee_id = null, $next = null)
-{
-    $model = new CommitteeMembers();
-    $model->committee_id = $committee_id;
-    $model->company_id = Yii::$app->session->get('company_id');
+    {
+        $model = new CommitteeMembers();
+        $model->committee_id = $committee_id;
 
-    $users = Users::find()
-        ->where(['company_id' => $model->company_id])
-        ->select(['username', 'id'])
-        ->indexBy('id')
-        ->column();
+        $companyId = Yii::$app->session->get('company_id');
 
-    $roles = AuthItem::find()->where(['type' => 1])->select(['name', 'name'])->indexBy('name')->column();
-
-    if ($model->load(Yii::$app->request->post()) && $model->save()) {
-        if ($model->role) {
-            Yii::$app->authManager->revokeAll($model->user_id);
-            $role = Yii::$app->authManager->getRole($model->role);
-            if ($role) Yii::$app->authManager->assign($role, $model->user_id);
+        /** Committees List */
+        if ($committee_id) {
+            $committee = Committees::findOne($committee_id);
+            $committees = $committee ? [$committee_id => $committee->name] : [];
+        } else {
+            $committees = Committees::find()
+                ->joinWith('board b')
+                ->where(['b.company_id' => $companyId])
+                ->select(['committees.name', 'committees.id'])
+                ->indexBy('id')
+                ->column();
         }
 
-        Yii::$app->session->setFlash('success', 'Committee member added successfully.');
+        /** Users List */
+        $users = Users::find()
+            ->where(['company_id' => $companyId])
+            ->select(['username', 'id'])
+            ->indexBy('id')
+            ->column();
 
-        // Final step: redirect to boards index
-        return $this->redirect(['boards/index']);
+        /** RBAC Roles */
+        $roles = AuthItem::find()
+            ->where(['type' => 1])
+            ->select(['name', 'name'])
+            ->indexBy('name')
+            ->column();
+
+        /** SAVE */
+        if ($model->load(Yii::$app->request->post()) && $model->save()) {
+
+            if ($model->role) {
+                Yii::$app->authManager->revokeAll($model->user_id);
+                $role = Yii::$app->authManager->getRole($model->role);
+                if ($role) Yii::$app->authManager->assign($role, $model->user_id);
+            }
+
+            Yii::$app->session->setFlash('success', 'Committee member added successfully.');
+
+            if ($next === 'finish') {
+                return $this->redirect(['boards/index']);
+            }
+
+            return $this->refresh();
+        }
+
+        return $this->render('add', [
+            'model'       => $model,
+            'committees'  => $committees,
+            'users'       => $users,
+            'roles'       => $roles,
+            'next'        => $next,
+        ]);
     }
-
-    return $this->render('add', [
-        'model' => $model,
-        'users' => $users,
-        'roles' => $roles,
-    ]);
-}
 
 
     /**
@@ -89,25 +114,11 @@ class CommitteeMembersController extends CompanyBaseController
     public function actionEdit($id)
     {
         $model = $this->findModel($id);
-        $ctx = $this->context;
-        $companyIds = $this->getAccessibleCompanyIds($ctx['id']);
+        $companyId = Yii::$app->session->get('company_id');
+        $companyIds = $this->getAccessibleCompanyIds($companyId);
 
-        // Block access if outside company tree
         if (!in_array($model->committee->board->company_id, $companyIds)) {
             throw new ForbiddenHttpException('You are not allowed to edit this member.');
-        }
-
-        if ($model->load(Yii::$app->request->post()) && $model->save()) {
-            if ($model->role) {
-                Yii::$app->authManager->revokeAll($model->user_id);
-                $role = Yii::$app->authManager->getRole($model->role);
-                if ($role) {
-                    Yii::$app->authManager->assign($role, $model->user_id);
-                }
-            }
-
-            Yii::$app->session->setFlash('success', 'Committee member updated successfully.');
-            return $this->redirect(['index', 'committee_id' => $model->committee_id]);
         }
 
         $committees = Committees::find()
@@ -129,13 +140,28 @@ class CommitteeMembersController extends CompanyBaseController
             ->indexBy('name')
             ->column();
 
+        if ($model->load(Yii::$app->request->post()) && $model->save()) {
+
+            if ($model->role) {
+                Yii::$app->authManager->revokeAll($model->user_id);
+                $role = Yii::$app->authManager->getRole($model->role);
+                if ($role) {
+                    Yii::$app->authManager->assign($role, $model->user_id);
+                }
+            }
+
+            Yii::$app->session->setFlash('success', 'Committee member updated successfully.');
+            return $this->redirect(['index', 'committee_id' => $model->committee_id]);
+        }
+
         return $this->render('edit', [
-            'model' => $model,
+            'model'      => $model,
             'committees' => $committees,
-            'users' => $users,
-            'roles' => $roles,
+            'users'      => $users,
+            'roles'      => $roles,
         ]);
     }
+
 
     /**
      * DELETE COMMITTEE MEMBER
@@ -144,10 +170,13 @@ class CommitteeMembersController extends CompanyBaseController
     {
         $model = $this->findModel($id);
         $committee_id = $model->committee_id;
+
         $model->delete();
         Yii::$app->session->setFlash('success', 'Committee member deleted successfully.');
+
         return $this->redirect(['index', 'committee_id' => $committee_id]);
     }
+
 
     /**
      * FIND MODEL
@@ -160,16 +189,23 @@ class CommitteeMembersController extends CompanyBaseController
         throw new NotFoundHttpException('Committee member not found.');
     }
 
+
     /**
-     * Get all accessible company IDs (self + children)
+     * ACCESSIBLE COMPANY TREE
      */
     protected function getAccessibleCompanyIds($companyId)
     {
         $ids = [$companyId];
-        $children = Company::find()->where(['parent_id' => $companyId])->select('id')->column();
+
+        $children = Company::find()
+            ->where(['parent_id' => $companyId])
+            ->select('id')
+            ->column();
+
         if ($children) {
             $ids = array_merge($ids, $children);
         }
+
         return $ids;
     }
 }

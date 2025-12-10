@@ -18,12 +18,9 @@ class CommitteesController extends CompanyBaseController
      */
     public function actionIndex()
     {
-        $ctx = $this->context;
+        $companyId = Yii::$app->session->get('company_id');
+        $companyIds = $this->getAccessibleCompanyIds($companyId);
 
-        // Get accessible company IDs (self + children)
-        $companyIds = $this->getAccessibleCompanyIds($ctx['id']);
-
-        // Committees accessed through boards belonging to accessible companies
         $query = Committees::find()
             ->joinWith(['board b'])
             ->where(['b.company_id' => $companyIds])
@@ -39,18 +36,16 @@ class CommitteesController extends CompanyBaseController
         ]);
     }
 
-
-
     /**
      * VIEW COMMITTEE
      */
     public function actionView($id)
     {
         $model = $this->findModel($id);
-        $ctx = $this->context;
 
-        // Check access
-        $companyIds = $this->getAccessibleCompanyIds($ctx['id']);
+        $companyId = Yii::$app->session->get('company_id');
+        $companyIds = $this->getAccessibleCompanyIds($companyId);
+
         if (!in_array($model->board->company_id, $companyIds)) {
             throw new ForbiddenHttpException('You are not allowed to view this committee.');
         }
@@ -58,44 +53,53 @@ class CommitteesController extends CompanyBaseController
         return $this->render('view', ['model' => $model]);
     }
 
-
-
     /**
      * CREATE COMMITTEE (Only boards in accessible companies)
      */
     public function actionCreate($board_id = null, $next = null)
-{
-    $model = new Committees();
-    $model->board_id = $board_id;
+    {
+        $model = new Committees();
+        $model->board_id = $board_id;
 
-    $companyId = Yii::$app->session->get('company_id');
-    $model->company_id = $companyId;
+        // Company info
+        $company_id = Yii::$app->session->get('company_id');
+        $companyName = Yii::$app->session->get('company_name');
+        $isSuperAdmin = Yii::$app->user->identity->isSuperAdmin();
 
-    $departments = \app\models\Departments::find()
-        ->where(['company_id' => $companyId])
-        ->select(['name', 'id'])
-        ->indexBy('id')
-        ->column();
+        $model->company_id = $company_id;
 
-    if ($model->load(Yii::$app->request->post()) && $model->save()) {
-        Yii::$app->session->setFlash('success', 'Committee created successfully.');
+        // Boards of this company + child companies
+        $accessibleCompanyIds = $this->getAccessibleCompanyIds($company_id);
+        $boards = Boards::find()
+            ->where(['company_id' => $accessibleCompanyIds])
+            ->select(['name', 'id'])
+            ->indexBy('id')
+            ->column();
 
-        if ($next === 'committee-members') {
-            return $this->redirect(['committee-members/add', 'committee_id' => $model->id]);
+        // Save
+        if ($model->load(Yii::$app->request->post()) && $model->save()) {
+            Yii::$app->session->setFlash('success', 'Committee created successfully.');
+
+            if ($next === 'committee-members') {
+                return $this->redirect([
+                    'committee-members/add',
+                    'committee_id' => $model->id,
+                    'next' => 'finish'
+                ]);
+            }
+
+            return $this->redirect(['committee-members/add']);
         }
 
-        return $this->redirect(['index']);
+        return $this->render('create', [
+            'model' => $model,
+            'boards' => $boards,
+            'company_id' => $company_id,
+            'companyName' => $companyName,
+            'isSuperAdmin' => $isSuperAdmin,
+            'next' => $next,
+        ]);
     }
-
-    return $this->render('create', [
-        'model' => $model,
-        'departments' => $departments,
-        'next' => $next,
-    ]);
-}
-
-
-
 
     /**
      * UPDATE COMMITTEE (Only accessible boards)
@@ -103,11 +107,10 @@ class CommitteesController extends CompanyBaseController
     public function actionUpdate($id)
     {
         $model = $this->findModel($id);
-        $ctx = $this->context;
 
-        $companyIds = $this->getAccessibleCompanyIds($ctx['id']);
+        $companyId = Yii::$app->session->get('company_id');
+        $companyIds = $this->getAccessibleCompanyIds($companyId);
 
-        // Block update if committee belongs to board outside the accessible company tree
         if (!in_array($model->board->company_id, $companyIds)) {
             throw new ForbiddenHttpException('You cannot edit this committee.');
         }
@@ -118,6 +121,13 @@ class CommitteesController extends CompanyBaseController
             ->select(['name', 'id'])
             ->indexBy('id')
             ->column();
+
+        $companyList = Company::find()
+            ->where(['id' => $accessibleCompanyIds]) // parent + self + children
+            ->select(['name', 'id'])
+            ->indexBy('id')
+            ->column();
+
 
         if ($model->load(Yii::$app->request->post()) && $model->save()) {
             Yii::$app->session->setFlash('success', 'Committee updated successfully.');
@@ -130,17 +140,15 @@ class CommitteesController extends CompanyBaseController
         ]);
     }
 
-
-
     /**
      * DELETE COMMITTEE
      */
     public function actionDelete($id)
     {
         $model = $this->findModel($id);
-        $ctx = $this->context;
 
-        $companyIds = $this->getAccessibleCompanyIds($ctx['id']);
+        $companyId = Yii::$app->session->get('company_id');
+        $companyIds = $this->getAccessibleCompanyIds($companyId);
 
         if (!in_array($model->board->company_id, $companyIds)) {
             throw new ForbiddenHttpException('You cannot delete this committee.');
@@ -151,8 +159,6 @@ class CommitteesController extends CompanyBaseController
         return $this->redirect(['index']);
     }
 
-
-
     /**
      * FIND MODEL
      */
@@ -162,5 +168,18 @@ class CommitteesController extends CompanyBaseController
             return $model;
         }
         throw new NotFoundHttpException('Committee not found.');
+    }
+
+    /**
+     * Get all accessible company IDs (self + children)
+     */
+    protected function getAccessibleCompanyIds($companyId)
+    {
+        $ids = [$companyId];
+        $children = Company::find()->where(['parent_id' => $companyId])->select('id')->column();
+        if ($children) {
+            $ids = array_merge($ids, $children);
+        }
+        return $ids;
     }
 }

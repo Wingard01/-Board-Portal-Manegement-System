@@ -85,27 +85,14 @@ $wizardNext = Yii::$app->session->getFlash('wizardNext');
         </div>
         <div class="col">
             <div class="float-right">
-
-                <?php
-                $companyId = Yii::$app->user->identity->company_id;
-                $boardExists = \app\models\Boards::find()->where(['company_id' => $companyId])->exists();
-                ?>
-
-                <?php if (Yii::$app->user->identity->isSuperAdmin()): ?>
-                    <?= Html::a('<i class="fa fa-plus"></i>&nbsp;&nbsp;Add Board', ['add'], ['class' => 'btn btn-primary']) ?>
-                <?php else: ?>
-                    <?php if (!$boardExists): ?>
-                        <?= Html::a(
-                            '<i class="fa fa-plus"></i>&nbsp;&nbsp;Add Board',
-                            ['add', 'company_id' => $companyId],
-                            ['class' => 'btn btn-primary']
-                        ) ?>
-                    <?php endif; ?>
+                <?php if (Yii::$app->user->can('board.create')): ?>
+                    <?= Html::a('<i class="fa fa-plus"></i> Add Board', ['add'], ['class' => 'btn btn-primary']) ?>
                 <?php endif; ?>
-
             </div>
         </div>
     </div>
+
+
 
     <div class="table table-responsive mt-2">
         <?= GridView::widget([

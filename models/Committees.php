@@ -124,4 +124,19 @@ class Committees extends ActiveRecord
             self::STATUS_INACTIVE => 'Inactive',
         ];
     }
+
+    // In Committees.php model
+    public function getCompany()
+    {
+        return $this->hasOne(Company::class, ['id' => 'company_id'])
+            ->via('board');
+    }
+
+    // In Committees.php
+public function getDepartment()
+{
+    return $this->hasOne(Departments::class, ['id' => 'department_id'])
+                ->via('board'); // Assuming Board has a department_id
+}
+
 }

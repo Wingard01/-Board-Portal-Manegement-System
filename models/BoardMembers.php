@@ -24,6 +24,7 @@ class BoardMembers extends \yii\db\ActiveRecord
 {
     // Virtual attribute for global RBAC role
     public $role;
+    
 
     public static function tableName()
     {

@@ -1,11 +1,14 @@
 <?php
+
 namespace app\controllers;
+
 use Yii;
 use yii\web\NotFoundHttpException;
 use yii\data\ActiveDataProvider;
 use app\models\Boards;
 use app\models\Company;
 use app\controllers\CompanyBaseController;
+use yii\helpers\ArrayHelper;
 
 class BoardsController extends CompanyBaseController
 {
@@ -23,26 +26,42 @@ class BoardsController extends CompanyBaseController
     public function actionAdd()
     {
         $model = new Boards();
-    
-        // Current company context
-        $companyId = Yii::$app->session->get('company_id');
-        if (!$companyId) {
-            Yii::$app->session->setFlash('error', 'No company selected.');
-            return $this->redirect(['index']);
-        }
-    
-        $model->company_id = $companyId;
-    
+
+        // Fetch all companies where user has board.create permission
+        $userId = Yii::$app->user->id;
+
+        // Example: using a helper method to get allowed companies
+        $allowedCompanies = Company::getUserAllowedCompanies($userId, 'board.create');
+
+        // Prepare dropdown data
+        $companyList = ArrayHelper::map($allowedCompanies, 'id', 'name');
+
         if ($model->load(Yii::$app->request->post()) && $model->save()) {
             Yii::$app->session->setFlash('success', 'Board created successfully.');
-    
-            // Go to add board members
-            return $this->redirect(['board-members/add', 'board_id' => $model->id, 'next' => 'committee']);
+            return $this->redirect([
+                'board-members/add',
+                'board_id' => $model->id
+            ]);
         }
-    
-        return $this->render('add', ['model' => $model]);
+
+        return $this->render('add', [
+            'model' => $model,
+            'companyList' => $companyList,
+        ]);
     }
-    
+
+    public function actionNextStep($board_id)
+    {
+        $board = Boards::findOne($board_id);
+        if (!$board) {
+            Yii::$app->session->setFlash('error', 'Board not found.');
+            return $this->redirect(['index']);
+        }
+
+        return $this->render('next-step', [
+            'board' => $board
+        ]);
+    }
 
     /**
      * UPDATE BOARD
@@ -66,25 +85,30 @@ class BoardsController extends CompanyBaseController
      */
     public function actionIndex()
     {
-        // Superadmin → sees ALL boards
-        if (Yii::$app->user->identity->isSuperAdmin()) {
+        $currentUser = Yii::$app->user->identity;
+
+        if ($currentUser->isSuperAdmin()) {
+            // Superadmin sees all boards
             $query = Boards::find();
         } else {
             $companyId = Yii::$app->session->get('company_id');
-
             if (!$companyId) {
                 Yii::$app->session->setFlash('error', 'No company selected.');
                 return $this->redirect(['site/index']);
             }
 
-            // Get parent + child companies recursively
-            $companyIds = Company::getAllChildCompanyIds($companyId);
+            // Fetch parent + child company IDs
+            $childCompanyIds = Company::find()
+                ->select('id')
+                ->where(['parent_id' => $companyId])
+                ->column();
 
-            // User sees boards for ALL allowed companies
-            $query = Boards::find()->where(['company_id' => $companyIds]);
+            $allowedCompanies = array_merge([$companyId], $childCompanyIds);
+
+            // Filter boards by allowed companies
+            $query = Boards::find()->where(['company_id' => $allowedCompanies]);
         }
 
-        // Prepare data provider
         $dataProvider = new ActiveDataProvider([
             'query' => $query,
             'pagination' => ['pageSize' => 10],
@@ -95,6 +119,7 @@ class BoardsController extends CompanyBaseController
             'dataProvider' => $dataProvider,
         ]);
     }
+
 
     /**
      * SUPERADMIN - VIEW ALL BOARDS FROM ALL COMPANIES
