@@ -132,6 +132,7 @@ $this->params['breadcrumbs'][] = $this->title;
                 'companyName' => $companyName,
                 'isSuperAdmin' => $isSuperAdmin,
                 'next' => $next,
+                'companyList' => $companyList,
             ]) ?>
 
             <!-- Optional: Continue to add committee members -->

@@ -76,6 +76,12 @@ class CommitteesController extends CompanyBaseController
             ->indexBy('id')
             ->column();
 
+            $companyList = Company::find()
+            ->where(['id' => $accessibleCompanyIds]) // parent + self + children
+            ->select(['name', 'id'])
+            ->indexBy('id')
+            ->column();
+
         // Save
         if ($model->load(Yii::$app->request->post()) && $model->save()) {
             Yii::$app->session->setFlash('success', 'Committee created successfully.');
@@ -98,6 +104,7 @@ class CommitteesController extends CompanyBaseController
             'companyName' => $companyName,
             'isSuperAdmin' => $isSuperAdmin,
             'next' => $next,
+            'companyList' => $companyList,
         ]);
     }
 
@@ -122,11 +129,7 @@ class CommitteesController extends CompanyBaseController
             ->indexBy('id')
             ->column();
 
-        $companyList = Company::find()
-            ->where(['id' => $accessibleCompanyIds]) // parent + self + children
-            ->select(['name', 'id'])
-            ->indexBy('id')
-            ->column();
+
 
 
         if ($model->load(Yii::$app->request->post()) && $model->save()) {
@@ -137,6 +140,7 @@ class CommitteesController extends CompanyBaseController
         return $this->render('update', [
             'model' => $model,
             'boards' => $boards,
+
         ]);
     }
 
