@@ -12,7 +12,7 @@ use yii\web\NotFoundHttpException;
 use yii\filters\VerbFilter;
 use yii\filters\AccessControl;
 
-class AgendaItemsController extends Controller
+class AgendaItemsController extends CompanyBaseController
 {
     public function behaviors()
     {

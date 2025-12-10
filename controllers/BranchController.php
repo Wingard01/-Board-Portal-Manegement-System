@@ -7,7 +7,7 @@ use yii\web\Controller;
 use app\models\Company;
 use yii\web\NotFoundHttpException;
 
-class BranchController extends Controller
+class BranchController extends CompanyBaseController
 {
     public function actionDashboard($id)
     {

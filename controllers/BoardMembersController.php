@@ -14,7 +14,7 @@ use app\models\AuthItem;
 use app\components\UserContextHelper;   // ← ADD THIS
 
 
-class BoardMembersController extends ScopedBaseController
+class BoardMembersController extends CompanyBaseController
 {
 
     /**

@@ -11,7 +11,7 @@ use yii\web\NotFoundHttpException;
 use app\models\AuthItem;
 use yii\data\ActiveDataProvider;
 
-class CommitteeMembersController extends Controller
+class CommitteeMembersController extends CompanyBaseController
 {public function actionIndex($committee_id = null)
 {
     $query = CommitteeMembers::find();

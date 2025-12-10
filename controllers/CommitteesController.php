@@ -12,7 +12,7 @@ use yii\web\NotFoundHttpException;
 use yii\filters\AccessControl;
 use yii\helpers\ArrayHelper;
 
-class CommitteesController extends Controller
+class CommitteesController extends CompanyBaseController
 {
     /**
      * Access control rules
