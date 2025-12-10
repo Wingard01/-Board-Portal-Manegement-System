@@ -29,10 +29,10 @@ use yii\widgets\ActiveForm;
     )->label('User') ?>
 
     <!-- Role -->
-    <?= $form->field($model, 'role')->dropDownList(
+    <!-- < ?= $form->field($model, 'role')->dropDownList(
         $roles,
         ['prompt' => 'Select Role', 'class' => 'form-select']
-    )->label('Role') ?>
+    )->label('Role') ?> -->
 
     <!-- Buttons -->
     <div class="form-group mt-4 d-flex gap-2">
@@ -40,7 +40,7 @@ use yii\widgets\ActiveForm;
             $model->isNewRecord ? '<i class="fa fa-save"></i> Add Member' : '<i class="fa fa-save"></i> Update Member',
             ['class' => 'btn btn-primary px-4']
         ) ?>
-        <?= Html::a('<i class="fa fa-times"></i> Cancel', ['index'], ['class' => 'btn btn-outline-secondary px-4']) ?>
+        <?= Html::a('<i class="fa fa-times"></i> Cancel', ['boards/index'], ['class' => 'btn btn-outline-secondary px-4']) ?>
     </div>
 
     <?php ActiveForm::end(); ?>
