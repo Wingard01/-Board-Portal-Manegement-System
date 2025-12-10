@@ -5,14 +5,16 @@ namespace app\controllers;
 use Yii;
 use app\models\ExecutiveManagement;
 use app\models\ExecutiveManagementSearch;
-use app\models\User;
-use app\models\Board;
-use app\models\Department;
+use app\models\Users;
+use app\models\Boards;
+use app\models\Departments;
+use app\models\Company;
+use app\models\Committees;
 use yii\web\Controller;
 use yii\web\NotFoundHttpException;
 use yii\filters\VerbFilter;
 use yii\filters\AccessControl;
-use yii\helpers\Json;
+use yii\helpers\ArrayHelper;
 
 class ExecutiveManagementController extends Controller
 {
@@ -24,13 +26,8 @@ class ExecutiveManagementController extends Controller
                 'rules' => [
                     [
                         'allow' => true,
-                        'actions' => ['index', 'view', 'org-chart', 'reporting-chain'],
+                        'actions' => ['index', 'view', 'org-chart', 'reporting-chain', 'create', 'update', 'delete', 'get-users', 'get-boards', 'get-departments'],
                         'roles' => ['@'],
-                    ],
-                    [
-                        'allow' => true,
-                        'actions' => ['create', 'update', 'delete'],
-                        'roles' => ['admin', 'board_member'],
                     ],
                 ],
             ],
@@ -46,10 +43,22 @@ class ExecutiveManagementController extends Controller
     public function actionIndex()
     {
         $searchModel = new ExecutiveManagementSearch();
-        $dataProvider = $searchModel->search(Yii::$app->request->queryParams);
+        $user = Yii::$app->user->identity;
+        
+        // Filter by company for non-superadmin
+        $params = Yii::$app->request->queryParams;
+        if ($user->role !== 'superadmin') {
+            $params['ExecutiveManagementSearch']['company_id'] = $user->company_id;
+        }
+        
+        $dataProvider = $searchModel->search($params);
 
         // Get organizational chart data
-        $orgChart = $this->buildOrgChart(Yii::$app->user->identity->company_id);
+        $companyId = $user->role === 'superadmin' 
+            ? ($params['ExecutiveManagementSearch']['company_id'] ?? null)
+            : $user->company_id;
+            
+        $orgChart = $companyId ? $this->buildOrgChart($companyId) : [];
 
         return $this->render('index', [
             'searchModel' => $searchModel,
@@ -78,17 +87,49 @@ class ExecutiveManagementController extends Controller
     public function actionCreate()
     {
         $model = new ExecutiveManagement();
-        $model->company_id = Yii::$app->user->identity->company_id;
+        $user = Yii::$app->user->identity;
+        
+        // Set company_id based on user role
+        if ($user->role === 'superadmin') {
+            // Superadmin can select company
+            $model->company_id = null;
+        } else {
+            // Others use their company
+            $model->company_id = $user->company_id;
+        }
+        
         $model->is_active = true;
+
+        // Get dropdown data
+        $companyList = $this->getCompanyList($user);
+        $usersList = $this->getUsersList($model->company_id);
+        $executivesList = $this->getExecutivesList($model->company_id);
+        $boardsList = $this->getBoardsList($model->company_id);
+        $departmentsList = $this->getDepartmentsList($model->company_id);
 
         if ($model->load(Yii::$app->request->post())) {
             $transaction = Yii::$app->db->beginTransaction();
             
             try {
-                // Deactivate any existing executive role for this user
+                // Auto-assign company for non-superadmin
+                if ($user->role !== 'superadmin') {
+                    $model->company_id = $user->company_id;
+                }
+                
+                // Validate company_id is set
+                if (!$model->company_id) {
+                    Yii::$app->session->setFlash('error', 'Please select a company.');
+                    throw new \Exception('Company is required');
+                }
+                
+                // Deactivate any existing active executive role for this user in this company
                 ExecutiveManagement::updateAll(
                     ['is_active' => false],
-                    ['user_id' => $model->user_id, 'company_id' => $model->company_id]
+                    [
+                        'user_id' => $model->user_id, 
+                        'company_id' => $model->company_id,
+                        'is_active' => true
+                    ]
                 );
 
                 if ($model->save()) {
@@ -97,6 +138,7 @@ class ExecutiveManagementController extends Controller
                     return $this->redirect(['view', 'id' => $model->id]);
                 } else {
                     $transaction->rollBack();
+                    Yii::$app->session->setFlash('error', 'Validation failed: ' . json_encode($model->errors));
                 }
             } catch (\Exception $e) {
                 $transaction->rollBack();
@@ -106,16 +148,23 @@ class ExecutiveManagementController extends Controller
 
         return $this->render('create', [
             'model' => $model,
-            'users' => $this->getAvailableUsers(),
-            'executives' => $this->getActiveExecutives(),
-            'boards' => $this->getActiveBoards(),
-            'departments' => $this->getActiveDepartments(),
+            'companyList' => $companyList,
+            'usersList' => $usersList,
+            'executivesList' => $executivesList,
+            'boardsList' => $boardsList,
+            'departmentsList' => $departmentsList,
         ]);
     }
 
     public function actionUpdate($id)
     {
         $model = $this->findModel($id);
+        $user = Yii::$app->user->identity;
+
+        // Get dropdown data for this company
+        $executivesList = $this->getExecutivesList($model->company_id, $id);
+        $boardsList = $this->getBoardsList($model->company_id);
+        $departmentsList = $this->getDepartmentsList($model->company_id);
 
         if ($model->load(Yii::$app->request->post())) {
             $transaction = Yii::$app->db->beginTransaction();
@@ -127,6 +176,7 @@ class ExecutiveManagementController extends Controller
                     return $this->redirect(['view', 'id' => $model->id]);
                 } else {
                     $transaction->rollBack();
+                    Yii::$app->session->setFlash('error', 'Validation failed: ' . json_encode($model->errors));
                 }
             } catch (\Exception $e) {
                 $transaction->rollBack();
@@ -136,9 +186,9 @@ class ExecutiveManagementController extends Controller
 
         return $this->render('update', [
             'model' => $model,
-            'executives' => $this->getActiveExecutives($model->id),
-            'boards' => $this->getActiveBoards(),
-            'departments' => $this->getActiveDepartments(),
+            'executivesList' => $executivesList,
+            'boardsList' => $boardsList,
+            'departmentsList' => $departmentsList,
         ]);
     }
 
@@ -148,15 +198,17 @@ class ExecutiveManagementController extends Controller
 
         // Check if has direct reports
         if ($model->getDirectReportsCount() > 0) {
-            Yii::$app->session->setFlash('error', 'Cannot delete executive with active direct reports.');
-            return $this->redirect(['index']);
+            Yii::$app->session->setFlash('error', 'Cannot delete executive with active direct reports. Please reassign them first.');
+            return $this->redirect(['view', 'id' => $id]);
         }
 
         $transaction = Yii::$app->db->beginTransaction();
         
         try {
-            // Soft delete - just mark as inactive
+            // Soft delete - mark as inactive
             $model->is_active = false;
+            $model->term_end_date = date('Y-m-d');
+            
             if ($model->save(false)) {
                 $transaction->commit();
                 Yii::$app->session->setFlash('success', 'Executive removed successfully.');
@@ -172,11 +224,70 @@ class ExecutiveManagementController extends Controller
         return $this->redirect(['index']);
     }
 
+    /**
+     * AJAX: Get users by company
+     */
+    public function actionGetUsers($company_id)
+    {
+        Yii::$app->response->format = \yii\web\Response::FORMAT_JSON;
+        
+        $users = $this->getUsersList($company_id);
+        
+        return [
+            'users' => array_map(function($user) {
+                $fullName = trim($user->first_name . ' ' . $user->last_name);
+                $displayName = !empty($fullName) ? $fullName : $user->username;
+                return [
+                    'id' => $user->id,
+                    'text' => $displayName . ' (' . $user->email . ')'
+                ];
+            }, $users)
+        ];
+    }
+
+    /**
+     * AJAX: Get boards by company
+     */
+    public function actionGetBoards($company_id)
+    {
+        Yii::$app->response->format = \yii\web\Response::FORMAT_JSON;
+        
+        $boards = $this->getBoardsList($company_id);
+        
+        return [
+            'boards' => array_map(function($board) {
+                return [
+                    'id' => $board->id,
+                    'text' => $board->name
+                ];
+            }, $boards)
+        ];
+    }
+
+    /**
+     * AJAX: Get departments by company
+     */
+    public function actionGetDepartments($company_id)
+    {
+        Yii::$app->response->format = \yii\web\Response::FORMAT_JSON;
+        
+        $departments = $this->getDepartmentsList($company_id);
+        
+        return [
+            'departments' => array_map(function($dept) {
+                return [
+                    'id' => $dept->id,
+                    'text' => $dept->name
+                ];
+            }, $departments)
+        ];
+    }
+
     public function actionOrgChart()
     {
         Yii::$app->response->format = \yii\web\Response::FORMAT_JSON;
         
-        $companyId = Yii::$app->user->identity->company_id;
+        $companyId = Yii::$app->request->get('company_id') ?? Yii::$app->user->identity->company_id;
         $chart = $this->buildOrgChart($companyId);
 
         return $chart;
@@ -194,76 +305,123 @@ class ExecutiveManagementController extends Controller
         ];
     }
 
-    // Helper methods
+    // ========== HELPER METHODS ==========
+
     protected function findModel($id)
     {
         if (($model = ExecutiveManagement::findOne($id)) !== null) {
-            // Check if user can access this executive (same company)
-            if ($model->company_id != Yii::$app->user->identity->company_id) {
+            $user = Yii::$app->user->identity;
+            
+            // Check access: superadmin can access all, others only their company
+            if ($user->role !== 'superadmin' && $model->company_id != $user->company_id) {
                 throw new NotFoundHttpException('The requested executive does not exist.');
             }
+            
             return $model;
         }
 
         throw new NotFoundHttpException('The requested executive does not exist.');
     }
 
-    protected function getAvailableUsers()
+    /**
+     * Get company list for superadmin
+     */
+    protected function getCompanyList($user)
     {
-        $companyId = Yii::$app->user->identity->company_id;
+        if ($user->role === 'superadmin') {
+            return ArrayHelper::map(
+                Company::find()->orderBy(['name' => SORT_ASC])->all(),
+                'id',
+                'name'
+            );
+        }
+        return [];
+    }
+
+    /**
+     * Get available users for executive appointment
+     * Only users from specified company who don't have active executive role
+     */
+    protected function getUsersList($companyId)
+    {
+        if (!$companyId) {
+            return [];
+        }
         
-        return User::find()
+        return Users::find()
             ->where(['company_id' => $companyId])
+            ->andWhere(['status' => 'active'])
             ->andWhere([
-                'NOT EXISTS',
+                'NOT IN',
+                'id',
                 ExecutiveManagement::find()
-                    ->select('1')
-                    ->where(['user_id' => new \yii\db\Expression('user.id')])
-                    ->andWhere(['is_active' => true])
+                    ->select('user_id')
+                    ->where(['company_id' => $companyId, 'is_active' => true])
             ])
+            ->orderBy(['first_name' => SORT_ASC, 'last_name' => SORT_ASC])
             ->all();
     }
 
-    protected function getActiveExecutives($excludeId = null)
+    /**
+     * Get active executives for "reports to" dropdown
+     */
+    protected function getExecutivesList($companyId, $excludeId = null)
     {
-        $companyId = Yii::$app->user->identity->company_id;
+        if (!$companyId) {
+            return [];
+        }
         
         $query = ExecutiveManagement::find()
-            ->forCompany($companyId)
-            ->active()
+            ->where(['company_id' => $companyId, 'is_active' => true])
             ->with('user');
 
         if ($excludeId) {
-            $query->andWhere(['<>', 'id', $excludeId]);
+            $query->andWhere(['!=', 'id', $excludeId]);
         }
 
-        return $query->all();
+        return $query->orderBy(['position' => SORT_ASC])->all();
     }
 
-    protected function getActiveBoards()
+    /**
+     * Get active boards for company
+     */
+    protected function getBoardsList($companyId)
     {
-        $companyId = Yii::$app->user->identity->company_id;
+        if (!$companyId) {
+            return [];
+        }
         
-        return Board::find()
-            ->where(['company_id' => $companyId, 'is_active' => true])
+        return Boards::find()
+            ->where(['company_id' => $companyId])
+            ->andWhere(['status' => 'active'])
+            ->orderBy(['name' => SORT_ASC])
             ->all();
     }
 
-    protected function getActiveDepartments()
+    /**
+     * Get active departments for company
+     */
+    protected function getDepartmentsList($companyId)
     {
-        $companyId = Yii::$app->user->identity->company_id;
+        if (!$companyId) {
+            return [];
+        }
         
-        return Department::find()
-            ->where(['company_id' => $companyId, 'is_active' => true])
+        return Departments::find()
+            ->where(['company_id' => $companyId])
+            ->andWhere(['status' => 'active'])
+            ->orderBy(['name' => SORT_ASC])
             ->all();
     }
 
+    /**
+     * Build organizational chart
+     */
     protected function buildOrgChart($companyId)
     {
         $executives = ExecutiveManagement::find()
-            ->forCompany($companyId)
-            ->active()
-            ->withRelations()
+            ->where(['company_id' => $companyId, 'is_active' => true])
+            ->with(['user', 'departments'])
             ->all();
 
         if (empty($executives)) {
@@ -279,8 +437,8 @@ class ExecutiveManagementController extends Controller
             }
         }
 
+        // If no CEO, find top-level executive (no supervisor)
         if (!$ceo) {
-            // If no CEO, use the first executive with no supervisor
             foreach ($executives as $exec) {
                 if (!$exec->reports_to_user_id) {
                     $ceo = $exec;
@@ -296,15 +454,24 @@ class ExecutiveManagementController extends Controller
         return $this->buildNode($ceo, $executives);
     }
 
+    /**
+     * Build node recursively
+     */
     protected function buildNode($executive, $allExecs)
     {
+        $userName = 'Unknown';
+        if ($executive->user) {
+            $fullName = trim($executive->user->first_name . ' ' . $executive->user->last_name);
+            $userName = !empty($fullName) ? $fullName : $executive->user->username;
+        }
+        
         $node = [
             'id' => $executive->id,
             'user_id' => $executive->user_id,
-            'name' => $executive->user ? $executive->user->name : 'Unknown',
+            'name' => $userName,
             'position' => $executive->position,
             'position_label' => $executive->getPositionLabel(),
-            'department' => $executive->department ? $executive->department->name : null,
+            'department' => $executive->departments ? $executive->departments->name : null,
             'appointment_date' => $executive->appointment_date,
             'children' => [],
         ];
@@ -319,5 +486,3 @@ class ExecutiveManagementController extends Controller
         return $node;
     }
 }
-
-

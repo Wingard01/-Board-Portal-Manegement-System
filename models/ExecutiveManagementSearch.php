@@ -1,6 +1,5 @@
 <?php
 namespace app\models;
-
 use yii\base\Model;
 use yii\data\ActiveDataProvider;
 
@@ -26,7 +25,7 @@ class ExecutiveManagementSearch extends ExecutiveManagement
     public function search($params)
     {
         $query = ExecutiveManagement::find()
-            ->joinWith(['user', 'department'])
+            ->joinWith(['user', 'departments'])  // Changed here
             ->forCompany(\Yii::$app->user->identity->company_id)
             ->active();
 
@@ -44,8 +43,8 @@ class ExecutiveManagementSearch extends ExecutiveManagement
                         'desc' => ['user.name' => SORT_DESC],
                     ],
                     'departmentName' => [
-                        'asc' => ['department.name' => SORT_ASC],
-                        'desc' => ['department.name' => SORT_DESC],
+                        'asc' => ['departments.name' => SORT_ASC],  // Changed here
+                        'desc' => ['departments.name' => SORT_DESC],  // Changed here
                     ],
                 ],
             ],
@@ -70,7 +69,7 @@ class ExecutiveManagementSearch extends ExecutiveManagement
 
         $query->andFilterWhere(['like', 'executive_management.position', $this->position])
             ->andFilterWhere(['like', 'user.name', $this->userName])
-            ->andFilterWhere(['like', 'department.name', $this->departmentName])
+            ->andFilterWhere(['like', 'departments.name', $this->departmentName])  // Changed here
             ->andFilterWhere(['>=', 'executive_management.appointment_date', $this->appointment_date])
             ->andFilterWhere(['<=', 'executive_management.term_end_date', $this->term_end_date]);
 

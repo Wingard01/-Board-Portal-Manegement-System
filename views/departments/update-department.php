@@ -1,91 +1,80 @@
 <?php
 
-use app\models\Company;
-use app\models\Users;
-use yii\helpers\ArrayHelper;
 use yii\helpers\Html;
 use yii\widgets\ActiveForm;
 
-/* @var $this yii\web\View */
-/* @var $model app\models\Departments */
-
 $this->title = 'Update Department: ' . $model->name;
-$this->params['breadcrumbs'][] = ['label' => 'Departments List', 'url' => ['all-departments']];
+$this->params['breadcrumbs'][] = ['label' => 'Departments', 'url' => ['all-departments']];
+$this->params['breadcrumbs'][] = ['label' => $model->name, 'url' => ['view-department', 'id' => $model->id]];
 $this->params['breadcrumbs'][] = 'Update';
 ?>
 
-<div class="container-fluid py-5 align-items-center min-vh-100">
-    <div class="row justify-content-center">
-        <div class="col-12">
-            <div class="card shadow-sm border-0">
-                <div class="card-body p-4">
-                    <div class="mb-4">
-                        <h3 class="fw-bold text-primary mb-2"><?= Html::encode($this->title) ?></h3>
-                        <p class="text-muted mb-0">Edit the details below to update the department</p>
-                    </div>
+<div class="departments-update">
+    <div class="panel panel-default">
+        <div class="panel-heading">
+            <h3 class="panel-title"><?= Html::encode($this->title) ?></h3>
+        </div>
+        <div class="panel-body">
+            <?php $form = ActiveForm::begin(['options' => ['class' => 'form-horizontal']]); ?>
 
-                    <?php $form = ActiveForm::begin([
-                        'fieldConfig' => [
-                            'labelOptions' => ['class' => 'form-label fw-bold text-dark mb-2'],
-                        ]
-                    ]); ?>
+            <?= $form->field($model, 'name', [
+                'template' => '{label}<div class="col-sm-9">{input}{error}</div>',
+                'labelOptions' => ['class' => 'col-sm-3 control-label']
+            ])->textInput(['maxlength' => true]) ?>
 
-                    <div class="mb-4">
-                        <?= $form->field($model, 'name')->textInput([
-                            'maxlength' => true,
-                            'placeholder' => 'e.g., Human Resources, Finance, IT',
-                            'class' => 'form-control form-control-lg',
-                        ])->label('Department Name') ?>
-                        <div class="form-text">
-                        Choose the department this member will belong to
-                        </div>
-                    </div>
+            <?= $form->field($model, 'code', [
+                'template' => '{label}<div class="col-sm-9">{input}{hint}{error}</div>',
+                'labelOptions' => ['class' => 'col-sm-3 control-label']
+            ])->textInput(['maxlength' => true])
+                ->hint('Unique department code') ?>
 
-                    <div class="mb-4">
-                        <?= $form->field($model, 'description')->textarea([
-                            'rows' => 4,
-                            'placeholder' => 'Describe the department’s purpose, responsibilities, and scope...',
-                            'class' => 'form-control',
-                        ])->label('Department Description') ?>
-                        <div class="form-text">
-                            Include any relevant information about its role in the company
-                        </div>
-                    </div>
+            <?= $form->field($model, 'description', [
+                'template' => '{label}<div class="col-sm-9">{input}{error}</div>',
+                'labelOptions' => ['class' => 'col-sm-3 control-label']
+            ])->textarea(['rows' => 4]) ?>
 
-                    <div class="mb-4">
-                        <?= $form->field($model, 'company_id')->dropDownList(
-                            \yii\helpers\ArrayHelper::map(\app\models\Company::find()->all(), 'id', 'name'),
-                            ['prompt' => 'Select Company', 'class' => 'form-select form-select-lg']
-                        )->label('Company') ?>
-                        <div class="form-text">
-                            Assign the department to a company
-                        </div>
-                    </div>
+            <?= $form->field($model, 'department_head', [
+                'template' => '{label}<div class="col-sm-9">{input}{error}</div>',
+                'labelOptions' => ['class' => 'col-sm-3 control-label']
+            ])->dropDownList($users, [
+                'prompt' => '-- Select Department Head --',
+                'class' => 'form-control'
+            ]) ?>
 
-                    <div class="mb-4">
-                        <?= $form->field($model, 'department_head')->dropDownList(
-                            ArrayHelper::map(Users::find()->all(), 'id', 'username'),
-                            ['prompt' => 'Select Department Head', 'class' => 'form-select form-select-lg']
-                        )->label('Department Head') ?>
-                        <div class="form-text">
-                            Optionally assign a department manager
-                        </div>
-                    </div>
+            <?= $form->field($model, 'parent_department_id', [
+                'template' => '{label}<div class="col-sm-9">{input}{hint}{error}</div>',
+                'labelOptions' => ['class' => 'col-sm-3 control-label']
+            ])->dropDownList($departments, [
+                'prompt' => '-- Select Parent Department (Optional) --',
+                'class' => 'form-control'
+            ])->hint('Leave empty if this is a top-level department') ?>
 
-                    <div class="d-flex justify-content-end mt-4 pt-3 border-top">
-                        <?= Html::a('Cancel', Yii::$app->request->referrer ?: ['all-departments'], [
-                            'class' => 'btn btn-secondary btn-lg me-2'
-                        ]) ?>
-                        <?= Html::submitButton(
-                            '<i class="bi bi-pencil-square me-2 text-white"></i> Update Department',
-                            ['class' => 'btn btn-primary btn-lg px-4', 'encode' => false]
-                        ) ?>
-                    </div>
+            <?= $form->field($model, 'oversight_committee_id', [
+                'template' => '{label}<div class="col-sm-9">{input}{hint}{error}</div>',
+                'labelOptions' => ['class' => 'col-sm-3 control-label']
+            ])->dropDownList($committees, [
+                'prompt' => '-- Select Committee (Optional) --',
+                'class' => 'form-control'
+            ])->hint('Committee responsible for oversight') ?>
 
+            <?= $form->field($model, 'status', [
+                'template' => '{label}<div class="col-sm-9">{input}{error}</div>',
+                'labelOptions' => ['class' => 'col-sm-3 control-label']
+            ])->dropDownList(\app\models\Departments::getStatusOptions(), ['class' => 'form-control']) ?>
 
-                    <?php ActiveForm::end(); ?>
+            <?= $form->field($model, 'established_date', [
+                'template' => '{label}<div class="col-sm-9">{input}{error}</div>',
+                'labelOptions' => ['class' => 'col-sm-3 control-label']
+            ])->input('date', ['class' => 'form-control']) ?>
+
+            <div class="form-group">
+                <div class="col-sm-offset-3 col-sm-9">
+                    <?= Html::submitButton('Update Department', ['class' => 'btn btn-primary']) ?>
+                    <?= Html::a('Cancel', ['all-departments'], ['class' => 'btn btn-default']) ?>
                 </div>
             </div>
+
+            <?php ActiveForm::end(); ?>
         </div>
     </div>
 </div>

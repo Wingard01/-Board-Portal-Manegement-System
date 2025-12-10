@@ -270,6 +270,47 @@ $canManageCompanyData = $companyId; // Both super admin and regular users if the
             </li>
         <?php endif; ?>
 
+ <!-- Executive Management Company Specific -->
+        <?php if (!$isSuperAdmin && canAccessAny(['executive.view', 'executive.create'], false)): ?>
+<li class="nav-item">
+    <a class="nav-link <?= strpos($currentRoute, 'executive-management/') === 0 ? 'active' : 'collapsed' ?>"
+       data-toggle="collapse"
+       href="#executive-mgmt-collapse"
+       aria-expanded="<?= strpos($currentRoute, 'executive-management/') === 0 ? 'true' : 'false' ?>"
+       aria-controls="executive-mgmt-collapse">
+        <span class="icon-bg"><i class="mdi mdi-account-tie menu-icon"></i></span>
+        <span class="menu-title">Executive Management</span>
+        <i class="menu-arrow"></i>
+    </a>
+
+    <div class="collapse <?= strpos($currentRoute, 'executive-management/') === 0 ? 'show' : '' ?>"
+         id="executive-mgmt-collapse">
+
+        <ul class="nav flex-column sub-menu">
+
+            <?php if (canAccess('executive.create', false)): ?>
+                <li class="nav-item">
+                    <a class="nav-link <?= $currentRoute == 'executive-management/create' ? 'active' : '' ?>"
+                       href="<?= Url::to(['/executive-management/create']) ?>">
+                        Add Executive
+                    </a>
+                </li>
+            <?php endif; ?>
+
+            <?php if (canAccess('executive.view', false)): ?>
+                <li class="nav-item">
+                    <a class="nav-link <?= $currentRoute == 'executive-management/index' ? 'active' : '' ?>"
+                       href="<?= Url::to(['/executive-management/index']) ?>">
+                        View Executives
+                    </a>
+                </li>
+            <?php endif; ?>
+
+        </ul>
+    </div>
+</li>
+<?php endif; ?>
+
 
         <!-- For Regular Users: Company-Specific Management -->
         <?php if (!$isSuperAdmin && $canManageCompanyData): ?>
@@ -320,39 +361,7 @@ $canManageCompanyData = $companyId; // Both super admin and regular users if the
                     </div>
                 </li>
             <?php endif; ?>
-<?php if (!$isSuperAdmin && $canManageCompanyData && canAccessAny(['executive.view', 'executive.create'], $isSuperAdmin)): ?>
-<li class="nav-item">
-    <a class="nav-link <?= strpos($currentRoute, 'executive-management/') === 0 ? 'active' : 'collapsed' ?>" 
-       data-toggle="collapse" 
-       href="#executive-mgmt-collapse" 
-       aria-expanded="<?= strpos($currentRoute, 'executive-management/') === 0 ? 'true' : 'false' ?>" 
-       aria-controls="executive-mgmt-collapse">
-        <span class="icon-bg"><i class="mdi mdi-account-tie menu-icon"></i></span>
-        <span class="menu-title">Executive Management</span>
-        <i class="menu-arrow"></i>
-    </a>
-    <div class="collapse <?= strpos($currentRoute, 'executive-management/') === 0 ? 'show' : '' ?>" id="executive-mgmt-collapse">
-        <ul class="nav flex-column sub-menu">
-            <?php if (canAccess('executive.create', $isSuperAdmin)): ?>
-                <li class="nav-item">
-                    <a class="nav-link <?= $currentRoute == 'executive-management/create' ? 'active' : '' ?>" 
-                       href="<?= Url::to(['/executive-management/create', 'company_id' => $companyId]) ?>">
-                        Add Executive
-                    </a>
-                </li>
-            <?php endif; ?>
-            <?php if (canAccess('executive.view', $isSuperAdmin)): ?>
-                <li class="nav-item">
-                    <a class="nav-link <?= $currentRoute == 'executive-management/index' ? 'active' : '' ?>" 
-                       href="<?= Url::to(['/executive-management/index', 'company_id' => $companyId]) ?>">
-                        View Executives
-                    </a>
-                </li>
-            <?php endif; ?>
-        </ul>
-    </div>
-</li>
-<?php endif; ?>
+
 
 
 
@@ -562,6 +571,8 @@ $canManageCompanyData = $companyId; // Both super admin and regular users if the
                     </div>
                 </li>
             <?php endif; ?>
+
+            <!-- Executive Management  (Global)-->
 
       <?php if ($isSuperAdmin && canAccessAny(['executive.view', 'executive.create'], $isSuperAdmin)): ?>
 <li class="nav-item">

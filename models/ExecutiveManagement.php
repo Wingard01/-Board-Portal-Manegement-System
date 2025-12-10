@@ -6,6 +6,7 @@ use Yii;
 use yii\db\ActiveRecord;
 use yii\behaviors\TimestampBehavior;
 
+
 /**
  * ExecutiveManagement model
  *
@@ -47,11 +48,16 @@ class ExecutiveManagement extends ActiveRecord
     }
 
     public function behaviors()
-    {
-        return [
-            TimestampBehavior::class,
-        ];
-    }
+{
+    return [
+        [
+            'class' => TimestampBehavior::class,
+            'createdAtAttribute' => 'created_at',
+            'updatedAtAttribute' => 'updated_at',
+            'value' => new \yii\db\Expression('NOW()'),
+        ],
+    ];
+}
 
     public function rules()
     {
@@ -75,8 +81,8 @@ class ExecutiveManagement extends ActiveRecord
             ['user_id', 'exist', 'targetClass' => User::class, 'targetAttribute' => 'id'],
             ['company_id', 'exist', 'targetClass' => Company::class, 'targetAttribute' => 'id'],
             ['reports_to_user_id', 'exist', 'targetClass' => User::class, 'targetAttribute' => 'id'],
-            ['reports_to_board_id', 'exist', 'targetClass' => Board::class, 'targetAttribute' => 'id'],
-            ['department_id', 'exist', 'targetClass' => Department::class, 'targetAttribute' => 'id'],
+            ['reports_to_board_id', 'exist', 'targetClass' => Boards::class, 'targetAttribute' => 'id'],
+            ['department_id', 'exist', 'targetClass' => Departments::class, 'targetAttribute' => 'id'],
         ];
     }
 
@@ -145,12 +151,12 @@ class ExecutiveManagement extends ActiveRecord
 
     public function getReportsToBoard()
     {
-        return $this->hasOne(Board::class, ['id' => 'reports_to_board_id']);
+        return $this->hasOne(Boards::class, ['id' => 'reports_to_board_id']);
     }
 
-    public function getDepartment()
+    public function getDepartments()
     {
-        return $this->hasOne(Department::class, ['id' => 'department_id']);
+        return $this->hasOne(Departments::class, ['id' => 'department_id']);
     }
 
     public function getDirectReports()
@@ -161,7 +167,7 @@ class ExecutiveManagement extends ActiveRecord
 
     public function getManagedDepartments()
     {
-        return $this->hasMany(Department::class, ['head_user_id' => 'user_id']);
+        return $this->hasMany(Departments::class, ['department_head' => 'user_id']);
     }
 
     // Helper methods
@@ -217,7 +223,7 @@ class ExecutiveManagement extends ActiveRecord
             $chain[] = [
                 'id' => $current->id,
                 'user_id' => $current->user_id,
-                'user_name' => $current->user ? $current->user->name : 'Unknown',
+                'user_name' => $current->user ? trim($current->user->first_name . ' ' . $current->user->last_name) : 'Unknown',
                 'position' => $current->position,
                 'position_label' => $current->getPositionLabel(),
             ];
@@ -267,7 +273,7 @@ class ExecutiveManagement extends ActiveRecord
             return null;
         }
 
-        return Committee::find()
+        return Committees::find()
             ->where(['company_id' => $this->company_id, 'name' => $mapping[$this->position]])
             ->one();
     }
@@ -345,45 +351,3 @@ class ExecutiveManagement extends ActiveRecord
 }
 
 
-// ============================================
-// app/models/ExecutiveManagementQuery.php
-// ============================================
-
-namespace app\models;
-
-use yii\db\ActiveQuery;
-
-class ExecutiveManagementQuery extends ActiveQuery
-{
-    public function active()
-    {
-        return $this->andWhere(['is_active' => true]);
-    }
-
-    public function forCompany($companyId)
-    {
-        return $this->andWhere(['company_id' => $companyId]);
-    }
-
-    public function byPosition($position)
-    {
-        return $this->andWhere(['position' => $position]);
-    }
-
-    public function ceo()
-    {
-        return $this->andWhere(['position' => ExecutiveManagement::POSITION_CEO]);
-    }
-
-    public function withRelations()
-    {
-        return $this->with([
-            'user',
-            'company',
-            'reportsToUser',
-            'reportsToBoard',
-            'department',
-            'directReports.user'
-        ]);
-    }
-}
