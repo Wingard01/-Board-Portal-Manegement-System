@@ -1,51 +1,43 @@
 <?php
+
 namespace app\models;
+
 use yii\base\Model;
 use yii\data\ActiveDataProvider;
 
 class ExecutiveManagementSearch extends ExecutiveManagement
 {
-    public $userName;
-    public $departmentName;
+    // Optional attributes for date range filtering
+    public $start_date_from;
+    public $start_date_to;
+    public $end_date_from;
+    public $end_date_to;
 
     public function rules()
     {
         return [
-            [['id', 'user_id', 'company_id', 'department_id'], 'integer'],
-            [['position', 'appointment_date', 'term_end_date', 'userName', 'departmentName'], 'safe'],
+            [['id', 'user_id', 'department_id'], 'integer'],
+            [['role'], 'safe'],
             [['is_active'], 'boolean'],
+            [['start_date_from', 'start_date_to', 'end_date_from', 'end_date_to'], 'safe'],
         ];
     }
 
     public function scenarios()
     {
+        // Bypass parent scenarios
         return Model::scenarios();
     }
 
     public function search($params)
     {
-        $query = ExecutiveManagement::find()
-            ->joinWith(['user', 'departments'])  // Changed here
-            ->forCompany(\Yii::$app->user->identity->company_id)
-            ->active();
+        $query = ExecutiveManagement::find();
 
         $dataProvider = new ActiveDataProvider([
             'query' => $query,
             'sort' => [
-                'defaultOrder' => ['appointment_date' => SORT_DESC],
-                'attributes' => [
-                    'id',
-                    'position',
-                    'appointment_date',
-                    'term_end_date',
-                    'userName' => [
-                        'asc' => ['user.name' => SORT_ASC],
-                        'desc' => ['user.name' => SORT_DESC],
-                    ],
-                    'departmentName' => [
-                        'asc' => ['departments.name' => SORT_ASC],  // Changed here
-                        'desc' => ['departments.name' => SORT_DESC],  // Changed here
-                    ],
+                'defaultOrder' => [
+                    'start_date' => SORT_DESC,
                 ],
             ],
             'pagination' => [
@@ -56,22 +48,30 @@ class ExecutiveManagementSearch extends ExecutiveManagement
         $this->load($params);
 
         if (!$this->validate()) {
+            // Return all if validation fails
             return $dataProvider;
         }
 
-        // Grid filtering
-        $query->andFilterWhere([
-            'executive_management.id' => $this->id,
-            'executive_management.user_id' => $this->user_id,
-            'executive_management.department_id' => $this->department_id,
-            'executive_management.is_active' => $this->is_active,
-        ]);
+        // Filtering
+        $query->andFilterWhere(['id' => $this->id])
+              ->andFilterWhere(['user_id' => $this->user_id])
+              ->andFilterWhere(['department_id' => $this->department_id])
+              ->andFilterWhere(['is_active' => $this->is_active])
+              ->andFilterWhere(['like', 'role', $this->role]);
 
-        $query->andFilterWhere(['like', 'executive_management.position', $this->position])
-            ->andFilterWhere(['like', 'user.name', $this->userName])
-            ->andFilterWhere(['like', 'departments.name', $this->departmentName])  // Changed here
-            ->andFilterWhere(['>=', 'executive_management.appointment_date', $this->appointment_date])
-            ->andFilterWhere(['<=', 'executive_management.term_end_date', $this->term_end_date]);
+        // Date range filters
+        if ($this->start_date_from) {
+            $query->andWhere(['>=', 'start_date', $this->start_date_from]);
+        }
+        if ($this->start_date_to) {
+            $query->andWhere(['<=', 'start_date', $this->start_date_to]);
+        }
+        if ($this->end_date_from) {
+            $query->andWhere(['>=', 'end_date', $this->end_date_from]);
+        }
+        if ($this->end_date_to) {
+            $query->andWhere(['<=', 'end_date', $this->end_date_to]);
+        }
 
         return $dataProvider;
     }
