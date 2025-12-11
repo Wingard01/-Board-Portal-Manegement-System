@@ -140,14 +140,42 @@ $css = <<<CSS
     text-align: center;
 }
 
-.th-flex {
+/* Title column styling */
+.agenda-card .table .title-column {
+    text-align: left;
+    min-width: 150px;
+}
+
+/* Description column styling */
+.agenda-card .table .description-column {
+    text-align: left;
+    min-width: 200px;
+}
+
+/* Serial column styling */
+.agenda-card .table .serial-column {
+    width: 50px;
+    min-width: 50px;
+    text-align: center;
+}
+
+/* Header alignment classes */
+.th-flex-left {
+    display: flex;
+    align-items: center;
+    gap: 4px;
+    justify-content: flex-start;
+}
+
+.th-flex-center {
     display: flex;
     align-items: center;
     gap: 4px;
     justify-content: center;
 }
 
-th .th-flex i {
+th .th-flex-left i,
+th .th-flex-center i {
     margin: 0;
     padding: 0;
 }
@@ -225,6 +253,37 @@ table.table .action-column .action-icon {
     display: inline-flex !important;
 }
 
+/* Truncate long text */
+.agenda-card .text-truncate {
+    max-width: 100%;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+    display: block;
+}
+
+/* Ensure proper text alignment */
+.agenda-card .table td.text-center {
+    text-align: center !important;
+}
+
+.agenda-card .table td.text-left {
+    text-align: left !important;
+}
+
+.agenda-card .table th.text-center {
+    text-align: center !important;
+}
+
+.agenda-card .table th.text-left {
+    text-align: left !important;
+}
+
+/* Hover effect for table rows */
+.agenda-card .table-hover tbody tr:hover {
+    background-color: #f5f9ff;
+}
+
 /* Responsive adjustments */
 @media (max-width: 768px) {
     .agenda-card .action-icons {
@@ -251,9 +310,33 @@ table.table .action-column .action-icon {
         min-width: 80px;
     }
     
+    .agenda-card .title-column {
+        min-width: 120px;
+    }
+    
+    .agenda-card .description-column {
+        min-width: 150px;
+    }
+    
+    .agenda-card .serial-column {
+        width: 40px;
+        min-width: 40px;
+    }
+    
     .status-badge {
         padding: 3px 8px;
         font-size: 0.7rem;
+    }
+}
+
+@media (max-width: 576px) {
+    .agenda-card .title-column,
+    .agenda-card .description-column {
+        min-width: 100px;
+    }
+    
+    .agenda-card .status-column {
+        min-width: 70px;
     }
 }
 CSS;
@@ -290,37 +373,56 @@ $this->registerCss($css);
                 'columns' => [
                     [
                         'class' => 'yii\grid\SerialColumn',
-                        'contentOptions' => ['style' => 'text-align: center; vertical-align: middle; width: 50px;'],
-                        'headerOptions' => ['style' => 'text-align: center; width: 50px;'],
+                        'contentOptions' => [
+                            'class' => 'serial-column text-center',
+                            'style' => 'vertical-align: middle;'
+                        ],
+                        'headerOptions' => [
+                            'class' => 'serial-column text-center',
+                        ],
                     ],
                     [
                         'attribute' => 'title',
-                        'header' => '<div class="th-flex"><i class="fas fa-heading"></i> Title</div>',
+                        'header' => '<div class="th-flex-left"><i class="fas fa-heading"></i> Title</div>',
                         'format' => 'raw',
-                        'headerOptions' => ['style' => 'text-align:left;'],
-                        'contentOptions' => ['style' => 'vertical-align: middle;'],
+                        'value' => function($model) {
+                            $title = Html::encode($model->title ?: '-');
+                            return '<span class="text-truncate" title="' . Html::encode($model->title) . '">' . $title . '</span>';
+                        },
+                        'headerOptions' => [
+                            'class' => 'title-column text-left',
+                        ],
+                        'contentOptions' => [
+                            'class' => 'title-column text-left',
+                            'style' => 'vertical-align: middle;'
+                        ],
                     ],
                     [
                         'attribute' => 'description',
-                        'header' => '<div class="th-flex"><i class="fas fa-align-left"></i> Description</div>',
+                        'header' => '<div class="th-flex-left"><i class="fas fa-align-left"></i> Description</div>',
                         'format' => 'raw',
                         'value' => function($model) {
-                            return Html::encode($model->description);
+                            $description = Html::encode($model->description ?: '-');
+                            return '<span class="text-truncate" title="' . Html::encode($model->description) . '">' . $description . '</span>';
                         },
-                        'headerOptions' => ['style' => 'text-align:left;'],
-                        'contentOptions' => ['style' => 'vertical-align: middle;'],
+                        'headerOptions' => [
+                            'class' => 'description-column text-left',
+                        ],
+                        'contentOptions' => [
+                            'class' => 'description-column text-left',
+                            'style' => 'vertical-align: middle;'
+                        ],
                     ],
                     [
                         'attribute' => 'status',
-                        'header' => '<div class="th-flex"><i class="fas fa-info-circle"></i> Status</div>',
+                        'header' => '<div class="th-flex-center"><i class="fas fa-info-circle"></i> Status</div>',
                         'format' => 'raw',
                         'headerOptions' => [
-                            'class' => 'status-column',
-                            'style' => 'text-align: center;'
+                            'class' => 'status-column text-center',
                         ],
                         'contentOptions' => [
-                            'class' => 'status-column',
-                            'style' => 'text-align: center; vertical-align: middle;'
+                            'class' => 'status-column text-center',
+                            'style' => 'vertical-align: middle;'
                         ],
                         'value' => function($model) {
                             $status = $model->status ?? 'pending';
@@ -338,14 +440,13 @@ $this->registerCss($css);
                     [
                         'class' => 'yii\grid\ActionColumn',
                         'template' => '{view} {update} {delete}',
-                        'header' => '<div class="th-flex"><i class="fas fa-cog"></i> Actions</div>',
+                        'header' => '<div class="th-flex-center"><i class="fas fa-cog"></i> Actions</div>',
                         'headerOptions' => [
-                            'class' => 'action-column',
-                            'style' => 'text-align: center; min-width: 140px; width: 140px;'
+                            'class' => 'action-column text-center',
                         ],
                         'contentOptions' => [
-                            'class' => 'action-column',
-                            'style' => 'text-align: center; vertical-align: middle; min-width: 140px; width: 140px;'
+                            'class' => 'action-column text-center',
+                            'style' => 'vertical-align: middle;'
                         ],
                         'buttons' => [
                             'view' => function ($url, $model) {

@@ -27,56 +27,78 @@ $css = <<<CSS
     font-family: 'Segoe UI', Roboto, 'Helvetica Neue', Arial, sans-serif;
 }
 
-.minutes-card h4 {
+/* Header Section - Fixed Alignment */
+.minutes-header {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    margin-bottom: 1.5rem;
+    flex-wrap: wrap;
+    gap: 1rem;
+}
+
+.minutes-header h4 {
     font-size: 1.1rem;
     font-weight: 600;
     color: #2c3e50;
     margin: 0;
-    padding-top: 5px;
     display: flex;
     align-items: center;
     gap: 8px;
 }
 
-.minutes-card .fa-file-alt {
+.minutes-header h4 i {
     color: #17a2b8;
     font-size: 1rem;
 }
 
-.minutes-card .float-right .btn {
-    margin-top: -2px;
+/* Button Container - Fixed to be on the same line */
+.minutes-header .button-container {
+    display: flex;
+    gap: 10px;
+    align-items: center;
+    flex-shrink: 0; /* Prevent buttons from shrinking */
 }
 
-.minutes-card .btn.btn-primary {
-    background: linear-gradient(135deg, #17a2b8, #20c2d8);
-    border: none;
+/* Button Styles - Consistent and aligned */
+.minutes-header .btn {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
     padding: 0.5rem 1rem;
     border-radius: 6px;
     font-weight: 500;
+    font-size: 0.9rem;
+    border: none;
     transition: all 0.3s ease;
+    white-space: nowrap; /* Prevent text wrapping */
 }
 
-.minutes-card .btn.btn-primary:hover {
+.minutes-header .btn-primary {
+    background: linear-gradient(135deg, #17a2b8, #20c2d8);
+    color: white;
+}
+
+.minutes-header .btn-primary:hover {
     background: linear-gradient(135deg, #138496, #1aadb9);
     transform: translateY(-2px);
     box-shadow: 0 4px 8px rgba(23, 162, 184, 0.2);
+    color: white;
 }
 
-.minutes-card .btn.btn-info {
+.minutes-header .btn-info {
     background: linear-gradient(135deg, #1a73e8, #4285f4);
-    border: none;
-    padding: 0.5rem 1rem;
-    border-radius: 6px;
-    font-weight: 500;
-    transition: all 0.3s ease;
+    color: white;
 }
 
-.minutes-card .btn.btn-info:hover {
+.minutes-header .btn-info:hover {
     background: linear-gradient(135deg, #155ab6, #3367d6);
     transform: translateY(-2px);
     box-shadow: 0 4px 8px rgba(26, 115, 232, 0.2);
+    color: white;
 }
 
+/* Card and Table Styles - Keep existing */
 .minutes-card .card {
     border-radius: 12px;
     overflow: hidden;
@@ -337,21 +359,25 @@ $css = <<<CSS
 
 /* Responsive design - more polished */
 @media (max-width: 768px) {
-    .minutes-card .float-right {
-        float: none !important;
-        margin-top: 1rem;
-        width: 100%;
-    }
-    
-    .minutes-card .float-right .d-flex {
-        display: flex !important;
+    .minutes-header {
         flex-direction: column;
-        gap: 0.5rem;
+        align-items: stretch;
+        gap: 1rem;
     }
     
-    .minutes-card .float-right .btn {
+    .minutes-header h4 {
+        text-align: center;
+        justify-content: center;
+    }
+    
+    .minutes-header .button-container {
+        flex-direction: column;
         width: 100%;
-        margin-top: 0;
+    }
+    
+    .minutes-header .btn {
+        width: 100%;
+        justify-content: center;
     }
     
     .action-buttons {
@@ -383,15 +409,18 @@ $this->registerCss($css);
 
 <div class="minutes-card">
 
-    <div class="row mb-2">
-        <div class="col">
-            <h4><i class="fa fa-file-alt"></i>&nbsp;<?= Html::encode($this->title) ?></h4>
-        </div>
-        <div class="col">
-            <div class="float-right d-flex gap-2">
-                <?= Html::a('<i class="fa fa-plus"></i>&nbsp;Add Minutes', ['minutes/create', 'meeting_id'=>$meeting->id], ['class'=>'btn btn-primary btn-sm']) ?>
-                <?= Html::a('<i class="fa fa-file-pdf"></i>&nbsp;Generate PDF', ['minutes/generate-pdf', 'meeting_id'=>$meeting->id], ['class'=>'btn btn-info btn-sm','target'=>'_blank']) ?>
-            </div>
+    <!-- Fixed Header with Proper Button Alignment -->
+    <div class="minutes-header">
+        <h4><i class="fa fa-file-alt"></i>&nbsp;<?= Html::encode($this->title) ?></h4>
+        
+        <div class="button-container">
+            <?= Html::a('<i class="fa fa-plus"></i>&nbsp;Add Minutes', 
+                ['minutes/create', 'meeting_id'=>$meeting->id], 
+                ['class'=>'btn btn-primary btn-sm']) ?>
+            
+            <?= Html::a('<i class="fa fa-file-pdf"></i>&nbsp;Generate PDF', 
+                ['minutes/generate-pdf', 'meeting_id'=>$meeting->id], 
+                ['class'=>'btn btn-info btn-sm','target'=>'_blank']) ?>
         </div>
     </div>
 

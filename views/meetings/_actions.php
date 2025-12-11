@@ -9,260 +9,216 @@ use yii\widgets\ActiveForm;
 $actions = $meeting->actionItems ?: [];
 ?>
 
-<!-- Card-based container for the action items with checklist format -->
-<div class="card shadow-sm border-0 action-checklist-card">
-    <div class="card-header bg-primary text-white d-flex justify-content-between align-items-center">
-        <h5 class="mb-0">
-            <i class="fas fa-tasks me-2"></i>Action Items Checklist
-        </h5>
-        <?= Html::a('<i class="fas fa-plus"></i> Add Action', 
-            ['action-items/create', 'meeting_id' => $meeting->id], 
-            [
-                'class' => 'btn btn-light btn-sm',
-                'data-toggle' => 'tooltip',
-                'title' => 'Add a new action item to this meeting',
-            ]
-        ) ?>
-    </div>
-    <div class="card-body p-4">
-        <?php if (empty($actions)): ?>
-            <div class="alert alert-info text-center" role="alert">
-                <i class="fas fa-clipboard-list fa-2x mb-3"></i>
-                <h6 class="alert-heading">No Action Items Yet</h6>
-                <p class="mb-0">Click "Add Action" to create your first action item</p>
-            </div>
-        <?php else: ?>
-            <div class="action-checklist">
-                <div class="d-flex justify-content-between align-items-center mb-3">
-                    <div>
-                        <span class="badge bg-secondary me-2">
-                            Total: <?= count($actions) ?>
-                        </span>
-                        <span class="badge bg-success me-2">
-                            Completed: <?= count(array_filter($actions, fn($a) => $a->status === 'completed')) ?>
-                        </span>
-                        <span class="badge bg-primary me-2"> <!-- Changed from bg-info to bg-primary -->
-                            In Progress: <?= count(array_filter($actions, fn($a) => $a->status === 'in_progress')) ?>
-                        </span>
-                        <span class="badge bg-warning">
-                            Pending: <?= count(array_filter($actions, fn($a) => $a->status === 'pending')) ?>
-                        </span>
-                    </div>
-                    <div>
-                        <small class="text-muted">
-                            <i class="fas fa-info-circle"></i> Completed items are auto-checked and locked
-                        </small>
-                    </div>
-                </div>
-                
-                <?php $form = ActiveForm::begin([
-                    'id' => 'action-checklist-form',
-                    'action' => ['action-items/bulk-update'],
-                ]); ?>
-                
-                <?= Html::hiddenInput('meeting_id', $meeting->id) ?>
-                <?= Html::hiddenInput('bulk_status', '', ['id' => 'bulk-status-input']) ?>
-                <?= Html::hiddenInput('bulk_action', '', ['id' => 'bulk-action-input']) ?>
-                
-                <div class="list-group">
-                    <?php foreach ($actions as $index => $action): ?>
-                    <?php 
-                    $isCompleted = $action->status === 'completed';
-                    $isChecked = $isCompleted;
-                    $isDisabled = $isCompleted; // Disable checkbox if completed
-                    
-                    // Check if due date is past and item is not completed
-                    $isOverdue = false;
-                    if ($action->due_date && !$isCompleted) {
-                        $dueDate = new DateTime($action->due_date);
-                        $today = new DateTime();
-                        if ($dueDate < $today) {
-                            $isOverdue = true;
-                        }
-                    }
-                    ?>
-                    <div class="list-group-item list-group-item-action checklist-item <?= $isCompleted ? 'completed' : '' ?> <?= $isOverdue ? 'overdue' : '' ?>">
-                        <div class="d-flex w-100 align-items-start">
-                            <!-- Checkbox -->
-                            <div class="form-check me-3 mt-1">
-                                <input class="form-check-input action-checkbox" 
-                                       type="checkbox" 
-                                       name="action_ids[]" 
-                                       value="<?= $action->id ?>" 
-                                       id="action_<?= $action->id ?>"
-                                       data-id="<?= $action->id ?>"
-                                       data-status="<?= $action->status ?>"
-                                       <?= $isChecked ? 'checked' : '' ?>
-                                       <?= $isDisabled ? 'disabled' : '' ?>>
-                                <label class="form-check-label" for="action_<?= $action->id ?>"></label>
-                            </div>
-                            
-                            <!-- Action Details -->
-                            <div class="flex-grow-1">
-                                <div class="d-flex justify-content-between align-items-start">
-                                    <div>
-                                        <h6 class="mb-1 <?= $isCompleted ? 'text-muted text-decoration-line-through' : 'text-dark' ?>">
-                                            <?= Html::encode($action->description) ?>
-                                        </h6>
-                                        
-                                        <div class="action-details">
-                                            <?php if ($action->agendaItem && $action->agendaItem->title): ?>
-                                            <span class="badge bg-info me-2">
-                                                <i class="fas fa-list"></i> <?= Html::encode($action->agendaItem->title) ?>
-                                            </span>
-                                            <?php endif; ?>
-                                            
-                                            <?php if ($action->assignedTo && $action->assignedTo->username): ?>
-                                            <span class="badge bg-light text-dark me-2">
-                                                <i class="fas fa-user"></i> <?= Html::encode($action->assignedTo->username) ?>
-                                            </span>
-                                            <?php endif; ?>
-                                            
-                                            <?php 
-                                            $statusClass = '';
-                                            switch($action->status) {
-                                                case 'completed': $statusClass = 'bg-success'; break;
-                                                case 'in_progress': $statusClass = 'bg-primary'; break; // Changed from bg-info to bg-primary
-                                                case 'pending': $statusClass = 'bg-warning'; break;
-                                                case 'cancelled': $statusClass = 'bg-danger'; break;
-                                                default: $statusClass = 'bg-secondary';
-                                            }
-                                            ?>
-                                            <span class="badge <?= $statusClass ?> me-2">
-                                                <?= Html::encode(ucfirst(str_replace('_', ' ', $action->status))) ?>
-                                            </span>
-                                            
-                                            <?php if ($action->due_date): ?>
-                                            <small class="<?= $isOverdue ? 'text-danger fw-bold' : 'text-muted' ?>">
-                                                <i class="fas fa-calendar <?= $isOverdue ? 'text-danger' : '' ?>"></i> 
-                                                Due: <?= Yii::$app->formatter->asDate($action->due_date, 'short') ?>
-                                                <?php if ($isOverdue): ?>
-                                                <span class="badge bg-danger ms-1">Overdue</span>
-                                                <?php endif; ?>
-                                            </small>
-                                            <?php endif; ?>
-                                        </div>
-                                    </div>
-                                    
-                                    <!-- Action Buttons -->
-                                    <div class="action-buttons ms-3">
-                                        <div class="btn-group btn-group-sm" role="group">
-                                            <?= Html::a('<i class="fas fa-eye"></i>', 
-                                                ['action-items/view', 'id' => $action->id], 
-                                                [
-                                                    'class' => 'btn btn-outline-info',
-                                                    'data-toggle' => 'tooltip',
-                                                    'title' => 'View details',
-                                                ]
-                                            ) ?>
-                                            <?= Html::a('<i class="fas fa-edit"></i>', 
-                                                ['action-items/update', 'id' => $action->id], 
-                                                [
-                                                    'class' => 'btn btn-outline-warning',
-                                                    'data-toggle' => 'tooltip',
-                                                    'title' => 'Edit',
-                                                ]
-                                            ) ?>
-                                            <?= Html::a('<i class="fas fa-trash"></i>', 
-                                                ['action-items/delete', 'id' => $action->id], 
-                                                [
-                                                    'class' => 'btn btn-outline-danger',
-                                                    'data' => [
-                                                        'confirm' => 'Are you sure you want to delete this action item?',
-                                                        'method' => 'post',
-                                                    ],
-                                                    'data-toggle' => 'tooltip',
-                                                    'title' => 'Delete',
-                                                ]
-                                            ) ?>
-                                        </div>
-                                    </div>
-                                </div>
-                                
-                                <!-- Show priority if your model has it -->
-                                <?php if (property_exists($action, 'priority') && $action->priority): ?>
-                                <div class="priority-indicator mt-2">
-                                    <span class="badge 
-                                        <?= $action->priority === 'high' ? 'bg-danger' : 
-                                           ($action->priority === 'medium' ? 'bg-warning' : 'bg-info') ?>">
-                                        <i class="fas fa-flag"></i> 
-                                        <?= ucfirst($action->priority) ?> Priority
-                                    </span>
-                                </div>
-                                <?php endif; ?>
-                            </div>
-                        </div>
-                    </div>
-                    <?php endforeach; ?>
-                </div>
-                
-                <!-- Removed Bulk Actions Section -->
-                
-                <?php ActiveForm::end(); ?>
-            </div>
-        <?php endif; ?>
-    </div>
-</div>
-
 <?php
-// Register custom CSS for the checklist styling
-$this->registerCss(<<<CSS
-/* Card styling */
-.action-checklist-card {
-    border-radius: 12px;
-    overflow: hidden;
-}
-
-/* Card header styling - Changed purple to blue */
-.card-header.bg-primary {
-    background: linear-gradient(135deg, #3498db 0%, #2980b9 100%) !important;
-    border-bottom: none;
-    padding: 1rem 1.5rem;
-}
-
-.card-header h5 {
+$css = <<<CSS
+.action-items-card h4 {
+    font-size: 0.95rem;
     font-weight: 600;
+    color: rgb(10, 12, 14);
+    margin: 0;
+    padding-top: 5px;
     display: flex;
+    align-items: center;
+    gap: 6px;
+}
+
+.action-items-card .fa-tasks {
+    color: rgb(10, 12, 14);
+    font-size: 0.8rem;
+}
+
+.action-items-card .float-right .btn {
+    margin-top: -2px;
+}
+
+/* Button colors */
+.action-items-card .btn.btn-primary {
+    background-color: #1a73e8 !important;
+    border-color: #1a73e8 !important;
+}
+.action-items-card .btn.btn-primary:hover {
+    background-color: #155ab6 !important;
+    border-color: #155ab6 !important;
+}
+
+.action-items-card .btn-light {
+    background-color: #fff;
+    border-color: #fff;
+    color: #1a73e8;
+    transition: background-color 0.3s ease, transform 0.2s ease;
+}
+.action-items-card .btn-light:hover {
+    background-color: #f8f9fa;
+    color: #155ab6;
+    transform: translateY(-1px);
+}
+
+/* Action icons container */
+.action-items-card .action-icons {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    gap: 8px;
+    white-space: nowrap;
+    flex-wrap: nowrap;
+    min-height: 32px;
+}
+
+/* Action icons */
+.action-items-card .action-icon {
+    color: #1a73e8;
+    font-size: 14px;
+    width: 28px;
+    height: 28px;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    text-decoration: none;
+    transition: all 0.2s ease;
+    border-radius: 4px;
+    background-color: transparent;
+    line-height: 1;
+    vertical-align: middle;
+}
+
+.action-items-card .action-icon:hover {
+    color: #0c47a1;
+    background-color: rgba(26, 115, 232, 0.1);
+    transform: translateY(-1px);
+}
+
+/* Status badge styling */
+.status-badge {
+    display: inline-block;
+    padding: 4px 10px;
+    border-radius: 12px;
+    font-size: 0.75rem;
+    font-weight: 600;
+    text-transform: uppercase;
+    letter-spacing: 0.5px;
+    white-space: nowrap;
+}
+
+.status-pending {
+    background-color: #fff3cd;
+    color: #856404;
+    border: 1px solid #ffeaa7;
+}
+
+.status-in-progress {
+    background-color: #cce5ff;
+    color: #004085;
+    border: 1px solid #b8daff;
+}
+
+.status-completed {
+    background-color: #d4edda;
+    color: #155724;
+    border: 1px solid #c3e6cb;
+}
+
+.status-cancelled {
+    background-color: #f8d7da;
+    color: #721c24;
+    border: 1px solid #f5c6cb;
+}
+
+/* Table styling */
+.action-items-card .table {
+    margin-bottom: 0;
+    width: 100%;
+    table-layout: fixed;
+}
+
+.action-items-card .table thead th {
+    background-color: #f8f9fa;
+    font-weight: 600;
+    vertical-align: middle !important;
+    border-bottom: 2px solid #dee2e6;
+}
+
+.action-items-card .table td {
+    vertical-align: middle !important;
+    border-top: 1px solid #dee2e6;
+    padding: 12px 8px;
+}
+
+/* Action column styling */
+.action-items-card .table .action-column {
+    width: 140px;
+    min-width: 140px;
+    text-align: center;
+}
+
+/* Status column styling */
+.action-items-card .table .status-column {
+    width: 100px;
+    min-width: 100px;
+    text-align: center;
+}
+
+.th-flex {
+    display: flex;
+    align-items: center;
+    gap: 4px;
+    justify-content: center;
+}
+
+th .th-flex i {
+    margin: 0;
+    padding: 0;
+}
+
+/* Card styling */
+.action-items-card .card {
+    border-radius: 8px;
+    overflow: hidden;
+    box-shadow: 0 4px 8px rgba(0,0,0,0.05);
+    margin-bottom: 1rem;
+}
+
+.action-items-card .card-header {
+    background-color: #1a73e8 !important;
+    color: #fff;
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    padding: 0.75rem 1rem;
+}
+
+/* Stats badges */
+.stats-container {
+    display: flex;
+    gap: 8px;
+    flex-wrap: wrap;
+    margin-bottom: 15px;
     align-items: center;
 }
 
-/* Checklist items */
-.checklist-item {
-    border-left: none;
-    border-right: none;
-    padding: 1.25rem 1.5rem;
-    border-color: #e3e8f0;
+.stats-container .badge {
+    font-weight: 500;
+    padding: 0.35em 0.65em;
+    font-size: 0.8em;
+}
+
+/* Checklist item styling */
+.checklist-item-row {
     transition: all 0.2s ease;
+    border-bottom: 1px solid #dee2e6;
 }
 
-.checklist-item:first-child {
-    border-top: none;
-}
-
-.checklist-item:hover {
+.checklist-item-row:hover {
     background-color: #f8fafc;
-    transform: translateY(-1px);
-    box-shadow: 0 2px 4px rgba(0,0,0,0.05);
 }
 
-.checklist-item.completed {
+.checklist-item-row.completed {
     background-color: #f8fff8;
     opacity: 0.9;
 }
 
-.checklist-item.completed:hover {
-    background-color: #f0fff0;
-    opacity: 1;
-}
-
-/* Overdue items styling */
-.checklist-item.overdue {
+.checklist-item-row.overdue {
     border-left: 4px solid #dc3545;
     background-color: #fff5f5;
-}
-
-.checklist-item.overdue:hover {
-    background-color: #ffeaea;
 }
 
 /* Checkbox styling */
@@ -272,143 +228,388 @@ $this->registerCss(<<<CSS
     border: 2px solid #ced4da;
     cursor: pointer;
     transition: all 0.2s ease;
+    margin-top: 0;
 }
 
 .form-check-input:checked {
-    background-color: #3498db;
-    border-color: #3498db;
+    background-color: #1a73e8;
+    border-color: #1a73e8;
 }
 
 .form-check-input:disabled {
     background-color: #e9ecef;
     border-color: #ced4da;
     cursor: not-allowed;
-}
-
-.form-check-input:checked:disabled {
-    background-color: #3498db;
-    border-color: #3498db;
     opacity: 0.6;
 }
 
+.form-check-input:checked:disabled {
+    background-color: #1a73e8;
+    border-color: #1a73e8;
+}
+
 .form-check-input:focus {
-    box-shadow: 0 0 0 0.2rem rgba(52, 152, 219, 0.25);
-}
-
-/* Action details */
-.action-details {
-    margin-top: 0.5rem;
-}
-
-.badge {
-    font-weight: 500;
-    padding: 0.35em 0.65em;
-    font-size: 0.8em;
-}
-
-.badge.bg-primary {
-    background-color: #3498db !important;
-}
-
-/* Action buttons */
-.action-buttons .btn-group {
-    opacity: 0.7;
-    transition: opacity 0.2s ease;
-}
-
-.checklist-item:hover .action-buttons .btn-group {
-    opacity: 1;
-}
-
-.btn-outline-info, .btn-outline-warning, .btn-outline-danger {
-    border-width: 1px;
-}
-
-.btn-outline-info:hover {
-    background-color: #17a2b8;
-    border-color: #17a2b8;
-}
-
-.btn-outline-warning:hover {
-    background-color: #ffc107;
-    border-color: #ffc107;
-    color: #000;
-}
-
-.btn-outline-danger:hover {
-    background-color: #dc3545;
-    border-color: #dc3545;
+    box-shadow: 0 0 0 0.2rem rgba(26, 115, 232, 0.25);
 }
 
 /* Empty state */
-.alert-info {
-    background-color: #e8f4ff;
-    border: 2px dashed #c2dcff;
-    border-radius: 8px;
-    color: #3498db;
+.empty-state {
+    padding: 3rem 0;
+    text-align: center;
 }
 
-.alert-info .fa-clipboard-list {
-    color: #3498db;
+.empty-state i {
+    color: #dee2e6;
+    font-size: 3rem;
+    margin-bottom: 1rem;
 }
 
 /* Priority badges */
-.priority-indicator {
-    margin-top: 0.5rem;
+.priority-badge {
+    font-size: 0.75rem;
+    padding: 0.25em 0.6em;
 }
 
-/* Status indicator for completed items */
-.status-indicator {
-    font-size: 0.8em;
-    color: #27ae60;
-}
-
-/* Overdue text styling */
-.text-danger {
+/* Overdue styling */
+.text-overdue {
     color: #dc3545 !important;
+    font-weight: 600;
+}
+
+/* Text truncation */
+.text-truncate-cell {
+    max-width: 300px;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+}
+
+/* Agenda item reference */
+.agenda-item-ref {
+    color: #6c757d;
+    font-size: 0.8rem;
+    display: block;
+    margin-top: 2px;
+}
+
+.agenda-item-ref i {
+    color: #1a73e8;
+    margin-right: 4px;
+}
+
+/* Overdue badge */
+.overdue-badge {
+    background-color: #dc3545;
+    color: white;
+    font-size: 0.7rem;
+    padding: 2px 6px;
+    border-radius: 10px;
+    margin-top: 2px;
+    display: inline-block;
 }
 
 /* Responsive adjustments */
 @media (max-width: 768px) {
-    .card-body {
-        padding: 1rem !important;
+    .action-items-card .action-icons {
+        gap: 6px;
     }
     
-    .checklist-item {
-        padding: 1rem;
+    .action-items-card .action-icon {
+        width: 24px;
+        height: 24px;
+        font-size: 12px;
     }
     
-    .action-details {
-        flex-wrap: wrap;
-        gap: 0.5rem;
+    .action-items-card .table td {
+        padding: 8px 4px;
     }
     
-    .action-buttons .btn-group {
-        flex-wrap: wrap;
+    .action-items-card .action-column {
+        width: 120px;
+        min-width: 120px;
     }
     
-    .action-buttons .btn {
-        padding: 0.25rem 0.5rem;
-        font-size: 0.75rem;
+    .action-items-card .status-column {
+        width: 80px;
+        min-width: 80px;
     }
     
-    .btn-group {
-        flex-wrap: wrap;
-        gap: 0.25rem;
+    .status-badge {
+        padding: 3px 8px;
+        font-size: 0.7rem;
     }
     
-    .btn-group .btn {
-        margin: 0.125rem;
+    .stats-container {
+        flex-direction: column;
+        align-items: flex-start;
+    }
+    
+    .text-truncate-cell {
+        max-width: 200px;
     }
 }
-CSS
-);
 
-// Register JavaScript for checklist functionality
+@media (max-width: 576px) {
+    .text-truncate-cell {
+        max-width: 150px;
+    }
+    
+    .agenda-item-ref {
+        display: none;
+    }
+}
+CSS;
+
+$this->registerCss($css);
+?>
+
+<div class="action-items-card">
+    <!-- Header Row -->
+    <div class="row mb-2">
+        <div class="col">
+            <h4><i class="fas fa-tasks"></i>&nbsp;Action Items Checklist</h4>
+        </div>
+        <div class="col">
+            <div class="float-right">
+                <?= Html::a('<i class="fas fa-plus"></i>&nbsp;&nbsp;Add Action Item', 
+                    ['action-items/create', 'meeting_id' => $meeting->id], 
+                    ['class' => 'btn btn-primary']
+                ) ?>
+            </div>
+        </div>
+    </div>
+
+    <!-- Card Container -->
+    <div class="card">
+        
+        
+        <div class="card-body p-3">
+            <?php if (empty($actions)): ?>
+                <div class="alert alert-info text-center">
+                    <i class="fas fa-clipboard-list fa-2x mb-2"></i>
+                    <h6 class="alert-heading">No Action Items Yet</h6>
+                    <p class="mb-0">Click "Add Action Item" to create your first action item</p>
+                </div>
+            <?php else: ?>
+                <!-- Statistics -->
+                <div class="stats-container mb-3">
+                    <span class="badge bg-secondary">
+                        Total: <?= count($actions) ?>
+                    </span>
+                    <span class="badge bg-success">
+                        Completed: <?= count(array_filter($actions, fn($a) => $a->status === 'completed')) ?>
+                    </span>
+                    <span class="badge bg-primary">
+                        In Progress: <?= count(array_filter($actions, fn($a) => $a->status === 'in_progress')) ?>
+                    </span>
+                    <span class="badge bg-warning">
+                        Pending: <?= count(array_filter($actions, fn($a) => $a->status === 'pending')) ?>
+                    </span>
+                    <small class="text-dark ms-auto">
+                        <i class="fas fa-info-circle"></i> Check items to mark as completed
+                    </small>
+                </div>
+
+                <?php $form = ActiveForm::begin([
+                    'id' => 'action-checklist-form',
+                    'action' => ['action-items/bulk-update'],
+                ]); ?>
+                
+                <?= Html::hiddenInput('meeting_id', $meeting->id) ?>
+                <?= Html::hiddenInput('bulk_status', '', ['id' => 'bulk-status-input']) ?>
+                <?= Html::hiddenInput('bulk_action', '', ['id' => 'bulk-action-input']) ?>
+                
+                <div class="table-responsive">
+                    <table class="table table-hover">
+                        <thead>
+                            <tr>
+                                <th width="40" class="text-center">
+                                    <div class="th-flex">
+                                        <i class="fas fa-check"></i>
+                                    </div>
+                                </th>
+                                <th>
+                                    <div class="th-flex">
+                                        <i class="fas fa-align-left"></i> Description
+                                    </div>
+                                </th>
+                                <th width="120" class="text-center">
+                                    <div class="th-flex">
+                                        <i class="fas fa-info-circle"></i> Status
+                                    </div>
+                                </th>
+                                <th width="150" class="text-center">
+                                    <div class="th-flex">
+                                        <i class="fas fa-user"></i> Assigned
+                                    </div>
+                                </th>
+                                <th width="120" class="text-center">
+                                    <div class="th-flex">
+                                        <i class="fas fa-calendar"></i> Due Date
+                                    </div>
+                                </th>
+                                <th width="140" class="text-center">
+                                    <div class="th-flex">
+                                        <i class="fas fa-cog"></i> Actions
+                                    </div>
+                                </th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                            <?php foreach ($actions as $index => $action): ?>
+                            <?php 
+                            $isCompleted = $action->status === 'completed';
+                            $isChecked = $isCompleted;
+                            $isDisabled = $isCompleted;
+                            
+                            // Check if due date is past and item is not completed
+                            $isOverdue = false;
+                            if ($action->due_date && !$isCompleted) {
+                                $dueDate = new DateTime($action->due_date);
+                                $today = new DateTime();
+                                if ($dueDate < $today) {
+                                    $isOverdue = true;
+                                }
+                            }
+                            ?>
+                            <tr class="checklist-item-row <?= $isCompleted ? 'completed' : '' ?> <?= $isOverdue ? 'overdue' : '' ?>">
+                                <!-- Checkbox -->
+                                <td class="text-center">
+                                    <div class="form-check d-inline-block">
+                                        <input class="form-check-input action-checkbox" 
+                                               type="checkbox" 
+                                               name="action_ids[]" 
+                                               value="<?= $action->id ?>" 
+                                               id="action_<?= $action->id ?>"
+                                               data-id="<?= $action->id ?>"
+                                               data-status="<?= $action->status ?>"
+                                               <?= $isChecked ? 'checked' : '' ?>
+                                               <?= $isDisabled ? 'disabled' : '' ?>>
+                                        <label class="form-check-label" for="action_<?= $action->id ?>"></label>
+                                    </div>
+                                </td>
+                                
+                                <!-- Description -->
+<td class="text-center">
+    <div class="text-truncate-cell d-inline-block" title="<?= Html::encode($action->description . ($action->agendaItem && $action->agendaItem->title ? ' (' . $action->agendaItem->title . ')' : '')) ?>">
+        <div class="<?= $isCompleted ? 'text-muted text-decoration-line-through' : 'text-dark' ?>">
+            <?= Html::encode($action->description) ?>
+        </div>
+        <?php if ($action->agendaItem && $action->agendaItem->title): ?>
+        <small class="agenda-item-ref">
+            <i class="fas fa-list"></i> 
+            <?= Html::encode($action->agendaItem->title) ?>
+        </small>
+        <?php endif; ?>
+    </div>
+</td>
+                                
+                                <!-- Status -->
+                                <td class="text-center">
+                                    <?php 
+                                    $statusClass = '';
+                                    switch($action->status) {
+                                        case 'pending': $statusClass = 'status-pending'; break;
+                                        case 'in_progress': $statusClass = 'status-in-progress'; break;
+                                        case 'completed': $statusClass = 'status-completed'; break;
+                                        case 'cancelled': $statusClass = 'status-cancelled'; break;
+                                        default: $statusClass = 'status-pending';
+                                    }
+                                    ?>
+                                    <span class="status-badge <?= $statusClass ?>">
+                                        <?= ucfirst(str_replace('_', ' ', $action->status)) ?>
+                                    </span>
+                                </td>
+                                
+                                <!-- Assigned To -->
+                                <td class="text-center">
+                                    <?php if ($action->assignedTo && $action->assignedTo->username): ?>
+                                        <?= Html::encode($action->assignedTo->username) ?>
+                                    <?php else: ?>
+                                        <span class="text-muted">Not assigned</span>
+                                    <?php endif; ?>
+                                </td>
+                                
+                                <!-- Due Date -->
+                                <td class="text-center">
+                                    <?php if ($action->due_date): ?>
+                                        <div class="<?= $isOverdue ? 'text-overdue' : 'text-muted' ?>">
+                                            <?= Yii::$app->formatter->asDate($action->due_date, 'short') ?>
+                                            <?php if ($isOverdue): ?>
+                                            <br>
+                                            <span class="overdue-badge">Overdue</span>
+                                            <?php endif; ?>
+                                        </div>
+                                    <?php else: ?>
+                                        <span class="text-muted">Not set</span>
+                                    <?php endif; ?>
+                                </td>
+                                
+                                <!-- Actions -->
+                                <td class="text-center">
+                                    <div class="action-icons">
+                                        <?= Html::a('<i class="fas fa-eye"></i>', 
+                                            ['action-items/view', 'id' => $action->id], 
+                                            [
+                                                'class' => 'action-icon',
+                                                'title' => 'View details',
+                                                'data-toggle' => 'tooltip'
+                                            ]
+                                        ) ?>
+                                        <?= Html::a('<i class="fas fa-edit"></i>', 
+                                            ['action-items/update', 'id' => $action->id], 
+                                            [
+                                                'class' => 'action-icon',
+                                                'title' => 'Edit',
+                                                'data-toggle' => 'tooltip'
+                                            ]
+                                        ) ?>
+                                        <?= Html::a('<i class="fas fa-trash"></i>', 
+                                            ['action-items/delete', 'id' => $action->id], 
+                                            [
+                                                'class' => 'action-icon',
+                                                'title' => 'Delete',
+                                                'data-toggle' => 'tooltip',
+                                                'data' => [
+                                                    'confirm' => 'Are you sure you want to delete this action item?',
+                                                    'method' => 'post',
+                                                ]
+                                            ]
+                                        ) ?>
+                                    </div>
+                                </td>
+                            </tr>
+                            <?php endforeach; ?>
+                        </tbody>
+                    </table>
+                </div>
+                
+                <?php ActiveForm::end(); ?>
+                
+                <!-- Info Note -->
+                <div class="mt-3 pt-3 border-top">
+                    <small class="text-muted">
+                        <i class="fas fa-info-circle"></i> 
+                        Check items to mark as completed. Completed items are auto-checked and cannot be unchecked.
+                        <?php if ($isOverdue): ?>
+                        <span class="text-danger ms-2">
+                            <i class="fas fa-exclamation-triangle"></i> Items highlighted in red are overdue.
+                        </span>
+                        <?php endif; ?>
+                    </small>
+                </div>
+            <?php endif; ?>
+        </div>
+    </div>
+</div>
+
+<?php
 $this->registerJs(<<<JS
 $(document).ready(function() {
-    // Initialize Bootstrap tooltips
-    $('[data-toggle="tooltip"]').tooltip();
+    // Initialize tooltips
+    $('[data-toggle="tooltip"]').tooltip({
+        trigger: 'hover'
+    });
     
     // Initialize checkboxes based on status
     function initializeCheckboxes() {
@@ -419,10 +620,10 @@ $(document).ready(function() {
             // Auto-check completed items and disable them
             if (status === 'completed') {
                 checkbox.prop('checked', true).prop('disabled', true);
-                checkbox.closest('.checklist-item').addClass('completed');
+                checkbox.closest('tr').addClass('completed');
             } else {
                 checkbox.prop('checked', false).prop('disabled', false);
-                checkbox.closest('.checklist-item').removeClass('completed');
+                checkbox.closest('tr').removeClass('completed');
             }
         });
     }
@@ -443,11 +644,10 @@ $(document).ready(function() {
         }
     });
     
-    // Handle form submission via AJAX for better UX
+    // Handle form submission via AJAX
     $('#action-checklist-form').on('submit', function(e) {
         e.preventDefault();
         
-        // Check if any items are selected
         var selectedItems = $('.action-checkbox:checked');
         if (selectedItems.length === 0) {
             return;
@@ -457,20 +657,16 @@ $(document).ready(function() {
         var bulkStatus = $('#bulk-status-input').val();
         var bulkAction = $('#bulk-action-input').val();
         
-        // If no bulk status is set but checkboxes are checked, mark as completed
         if (!bulkStatus && selectedItems.length > 0) {
             bulkStatus = 'completed';
         }
         
-        // If bulk action is check_completed, we're checking checkboxes to mark as completed
         if (bulkAction === 'check_completed') {
             bulkStatus = 'completed';
         }
         
-        // Prepare form data
         var formData = form.serialize();
         
-        // Add bulk status if not already in form data
         if (bulkStatus) {
             formData += '&bulk_status=' + bulkStatus;
         }
@@ -482,31 +678,29 @@ $(document).ready(function() {
             success: function(response) {
                 if (response.success) {
                     // Show success message
-                    showToast('success', response.message || 'Action item marked as completed!');
+                    showToast('Action item marked as completed!', 'success');
                     
-                    // Reload page after delay to show updated status
+                    // Reload page after delay
                     setTimeout(function() {
                         location.reload();
                     }, 1000);
                 } else {
-                    showToast('error', response.message || 'Failed to update action item.');
+                    showToast(response.message || 'Failed to update action item.', 'error');
                 }
             },
             error: function(xhr, status, error) {
-                showToast('error', 'An error occurred. Please try again.');
+                showToast('An error occurred. Please try again.', 'error');
             }
         });
     });
     
     // Helper function to show toast notifications
-    function showToast(type, message) {
+    function showToast(message, type) {
         // Remove existing toasts
         $('.toast-container').remove();
         
-        var icon = type === 'success' ? 'fas fa-check-circle' : 
-                   type === 'warning' ? 'fas fa-exclamation-triangle' : 'fas fa-exclamation-circle';
-        var bgClass = type === 'success' ? 'bg-success' : 
-                      type === 'warning' ? 'bg-warning' : 'bg-danger';
+        var icon = type === 'success' ? 'fas fa-check-circle' : 'fas fa-exclamation-circle';
+        var bgClass = type === 'success' ? 'bg-success' : 'bg-danger';
         
         var toast = '<div class="toast-container position-fixed bottom-0 end-0 p-3">' +
                     '<div class="toast align-items-center text-white ' + bgClass + ' border-0" role="alert">' +
@@ -522,11 +716,7 @@ $(document).ready(function() {
         $('body').append(toast);
         $('.toast').toast({ delay: 3000 }).toast('show');
     }
-    
-    // Update the info text
-    $('.text-muted .fa-info-circle').closest('small').html(
-        '<i class="fas fa-info-circle"></i> Check items to mark as completed. Completed items are auto-checked and locked.'
-    );
 });
 JS
 );
+?>
