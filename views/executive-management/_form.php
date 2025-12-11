@@ -9,18 +9,26 @@ use app\models\Departments;
 /* @var $model app\models\ExecutiveManagement */
 /* @var $form yii\widgets\ActiveForm */
 
-// Fetch active users for the dropdown (optional: filter by company if needed)
+$companyId = Yii::$app->session->get('company_id'); // current company ID
+
+// Fetch active users for this company only
 $usersList = ArrayHelper::map(
-    Users::find()->where(['status' => 'active'])->orderBy(['first_name' => SORT_ASC, 'last_name' => SORT_ASC])->all(),
+    Users::find()
+        ->where(['status' => 'active', 'company_id' => $companyId])
+        ->orderBy(['first_name' => SORT_ASC, 'last_name' => SORT_ASC])
+        ->all(),
     'id',
     function($user) {
         return trim($user->first_name . ' ' . $user->last_name) ?: $user->username;
     }
 );
 
-// Fetch departments for dropdown
+// Fetch departments for this company only
 $departmentsList = ArrayHelper::map(
-    Departments::find()->orderBy(['name' => SORT_ASC])->all(),
+    Departments::find()
+        ->where(['company_id' => $companyId])
+        ->orderBy(['name' => SORT_ASC])
+        ->all(),
     'id',
     'name'
 );
@@ -30,29 +38,32 @@ $departmentsList = ArrayHelper::map(
 
     <?php $form = ActiveForm::begin(); ?>
 
-    <?= $form->field($model, 'user_id')->dropDownList(
-        $usersList,
-        [
-            'prompt' => 'Select Executive',
-            'class' => 'form-control',
-            'style' => 'min-width:200px;' // optional for better visibility
-        ]
-    ) ?>
+    <div class="row">
+        <div class="col-md-6">
+            <?= $form->field($model, 'user_id')->dropDownList(
+                $usersList,
+                ['prompt' => 'Select Executive', 'class' => 'form-control']
+            ) ?>
+        </div>
+        <div class="col-md-6">
+            <?= $form->field($model, 'role')->textInput(['maxlength' => true]) ?>
+        </div>
+    </div>
 
-    <?= $form->field($model, 'role')->textInput(['maxlength' => true]) ?>
+    <div class="row">
+        <div class="col-md-6">
+            <?= $form->field($model, 'department_id')->dropDownList(
+                $departmentsList,
+                ['prompt' => 'Select Department', 'class' => 'form-control']
+            ) ?>
+        </div>
+        <div class="col-md-6">
+            <?= $form->field($model, 'start_date')->input('date') ?>
+        </div>
+    </div>
 
-    <?= $form->field($model, 'department_id')->dropDownList(
-        $departmentsList,
-        ['prompt' => 'Select Department', 'class' => 'form-control']
-    ) ?>
-
-    <?= $form->field($model, 'start_date')->input('date') ?>
-    <?= $form->field($model, 'end_date')->input('date') ?>
-
-    <?= $form->field($model, 'is_active')->checkbox() ?>
-
-    <div class="form-group">
-        <?= Html::submitButton($model->isNewRecord ? '<i class="fa fa-plus"></i> Create' : '<i class="fa fa-edit"></i> Update', ['class' => 'btn btn-success']) ?>
+    <div class="form-group d-flex">
+        <?= Html::submitButton($model->isNewRecord ? '<i class="fa fa-plus"></i> Create' : '<i class="fa fa-edit"></i> Update', ['class' => 'btn btn-primary']) ?>
         <?= Html::a('Cancel', ['index'], ['class' => 'btn btn-outline-secondary']) ?>
     </div>
 

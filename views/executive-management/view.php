@@ -31,11 +31,6 @@ $this->params['breadcrumbs'][] = $this->title;
                 'value' => $model->department ? $model->department->name : '-'
             ],
             'start_date',
-            'end_date',
-            [
-                'attribute' => 'is_active',
-                'value' => $model->is_active ? 'Yes' : 'No'
-            ],
             'created_at',
             'updated_at',
         ],

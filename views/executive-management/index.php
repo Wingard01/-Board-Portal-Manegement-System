@@ -148,21 +148,17 @@ $this->registerCss($css);
                     'header' => '<div class="th-flex"><i class="fas fa-calendar-alt"></i><span>Start Date</span></div>',
                     'headerOptions' => ['style' => 'text-align:left;'],
                 ],
-                [
-                    'attribute' => 'end_date',
-                    'header' => '<div class="th-flex"><i class="fas fa-calendar-check"></i><span>End Date</span></div>',
-                    'headerOptions' => ['style' => 'text-align:left;'],
-                ],
-                [
-                    'attribute' => 'is_active',
-                    'header' => '<div class="th-flex"><i class="fas fa-check-circle"></i><span>Active</span></div>',
-                    'value' => function($model) { return $model->is_active ? 'Yes' : 'No'; },
-                    'headerOptions' => ['style' => 'text-align:left;'],
-                ],
+
                 [
                     'class' => 'yii\grid\ActionColumn',
-                    'template' => '{update} {delete}',
+                    'template' => '{view} {update} {delete}', // added view button
                     'buttons' => [
+                        'view' => function ($url, $model) {
+                            return Html::a('<i class="fas fa-eye"></i>', ['view', 'id' => $model->id], [
+                                'class' => 'action-icon',
+                                'title' => 'View Executive',
+                            ]);
+                        },
                         'update' => function ($url, $model) {
                             return Html::a('<i class="fas fa-edit"></i>', ['update', 'id' => $model->id], [
                                 'class' => 'action-icon',

@@ -24,29 +24,27 @@ class ExecutiveManagement extends ActiveRecord
 }
 
 
-    public function rules()
-    {
-        return [
-            [['user_id', 'role', 'start_date'], 'required'],
+  public function rules()
+{
+    return [
+        [['user_id', 'role', 'department_id', 'start_date'], 'required'],
 
-            [['user_id', 'department_id'], 'integer'],
-            [['is_active'], 'boolean'],
+        [['user_id', 'department_id'], 'integer'],
+        [['start_date'], 'safe'],
+        [['role'], 'string', 'max' => 255],
 
-            [['start_date', 'end_date'], 'safe'],
+        // Foreign key validations
+        [['user_id'], 'exist', 'skipOnError' => true,
+            'targetClass' => Users::class,
+            'targetAttribute' => ['user_id' => 'id']
+        ],
+        [['department_id'], 'exist', 'skipOnError' => true,
+            'targetClass' => Departments::class,
+            'targetAttribute' => ['department_id' => 'id']
+        ],
+    ];
+}
 
-            [['role'], 'string', 'max' => 255],
-
-            // Foreign key validations
-            [['user_id'], 'exist', 'skipOnError' => true,
-                'targetClass' => Users::class,
-                'targetAttribute' => ['user_id' => 'id']
-            ],
-            [['department_id'], 'exist', 'skipOnError' => true,
-                'targetClass' => Departments::class,
-                'targetAttribute' => ['department_id' => 'id']
-            ],
-        ];
-    }
 
     public function attributeLabels()
     {
@@ -56,8 +54,6 @@ class ExecutiveManagement extends ActiveRecord
             'role' => 'Role / Position',
             'department_id' => 'Department',
             'start_date' => 'Start Date',
-            'end_date' => 'End Date',
-            'is_active' => 'Is Active',
             'created_at' => 'Created At',
             'updated_at' => 'Updated At',
         ];

@@ -4,7 +4,6 @@ namespace app\controllers;
 
 use Yii;
 use app\models\ExecutiveManagement;
-use app\models\ExecutiveManagementSearch;
 use app\models\Users;
 use app\models\Departments;
 use yii\web\Controller;
@@ -39,11 +38,14 @@ class ExecutiveManagementController extends Controller
 
     public function actionIndex()
     {
-        $searchModel = new ExecutiveManagementSearch();
-        $dataProvider = $searchModel->search(Yii::$app->request->queryParams);
+        $dataProvider = new \yii\data\ActiveDataProvider([
+            'query' => ExecutiveManagement::find()->orderBy(['id' => SORT_DESC]),
+            'pagination' => [
+                'pageSize' => 20,
+            ],
+        ]);
 
         return $this->render('index', [
-            'searchModel' => $searchModel,
             'dataProvider' => $dataProvider,
         ]);
     }
@@ -58,7 +60,6 @@ class ExecutiveManagementController extends Controller
     public function actionCreate()
     {
         $model = new ExecutiveManagement();
-        $model->is_active = true;
 
         $usersList = $this->getUsersList();
         $departmentsList = $this->getDepartmentsList();
@@ -96,12 +97,9 @@ class ExecutiveManagementController extends Controller
 
     public function actionDelete($id)
     {
-        $model = $this->findModel($id);
-        $model->is_active = false;
-        $model->end_date = date('Y-m-d');
-        $model->save(false);
+        $this->findModel($id)->delete();
 
-        Yii::$app->session->setFlash('success', 'Executive removed successfully.');
+        Yii::$app->session->setFlash('success', 'Executive deleted successfully.');
         return $this->redirect(['index']);
     }
 
@@ -115,7 +113,6 @@ class ExecutiveManagementController extends Controller
     }
 
     // Helper methods
-
     protected function getUsersList()
     {
         return ArrayHelper::map(
