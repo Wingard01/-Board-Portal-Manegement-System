@@ -108,12 +108,16 @@ public function actionCreate($meeting_id)
     /**
      * UPDATE MINUTES
      */
-    public function actionUpdate($id)
+  public function actionUpdate($id)
     {
-        $user = Yii::$app->user->identity;
         $model = $this->findModel($id);
+        $user = Yii::$app->user->identity;
         $meeting = $model->meeting;
         
+        if (!$meeting) {
+            throw new NotFoundHttpException("The associated meeting for these minutes was not found.");
+        }
+
         // Check if user has access to these minutes (based on meeting's company)
         if ($meeting->company_id != $user->company_id) {
             throw new \yii\web\ForbiddenHttpException('You are not authorized to update these minutes.');
@@ -151,6 +155,11 @@ public function actionCreate($meeting_id)
                 Yii::$app->session->setFlash('error', 'Failed to update minutes. Please check the form.');
             }
         }
+
+        $meeting = $model->meeting;
+$companyUsers = Users::find()
+    ->where(['company_id' => $meeting->company_id])
+    ->all();
 
         return $this->render('update', [
             'model' => $model,
