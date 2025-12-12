@@ -196,7 +196,7 @@ $rejectedCount = $resolutionStats['rejected'] ?? 0;
                             </a>
                         </div>
                         <div class="col-md-3 mb-3">
-                            <a href="<?= Url::to(['/departments/create', 'company_id' => $companyId]) ?>" class="btn btn-primary btn-block p-3">
+                            <a href="<?= Url::to(['/departments/add-department', 'company_id' => $companyId]) ?>" class="btn btn-primary btn-block p-3">
                                 <i class="mdi mdi-office-building mr-2"></i>
                                 Add Department
                             </a>
