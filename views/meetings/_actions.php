@@ -133,8 +133,8 @@ $css = <<<CSS
 }
 
 .checkbox-container input[type="checkbox"]:checked ~ .checkmark {
-    background-color: #28a745;
-    border-color: #28a745;
+    background-color: #1a73e8;
+    border-color: #1a73e8;
 }
 
 .checkmark:after {
