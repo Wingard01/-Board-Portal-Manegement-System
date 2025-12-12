@@ -1,0 +1,244 @@
+#
+# A fatal error has been detected by the Java Runtime Environment:
+#
+#  SIGSEGV (0xb) at pc=0x000070a0294f6876, pid=4564, tid=4565
+#
+# JRE version: OpenJDK Runtime Environment Temurin-21.0.8+9 (21.0.8+9) (build 21.0.8+9-LTS)
+# Java VM: OpenJDK 64-Bit Server VM Temurin-21.0.8+9 (21.0.8+9-LTS, mixed mode, tiered, compressed oops, compressed class ptrs, g1 gc, linux-amd64)
+# Problematic frame:
+# C  [libc.so.6+0x46876]
+#
+# Core dump will be written. Default location: core.4564 (may not exist)
+#
+# If you would like to submit a bug report, please visit:
+#   https://github.com/adoptium/adoptium-support/issues
+# The crash happened outside the Java Virtual Machine in native code.
+# See problematic frame for where to report the bug.
+#
+
+---------------  S U M M A R Y ------------
+
+Command Line: -XX:+IgnoreUnrecognizedVMOptions -Dosgi.requiredJavaVersion=21 -Dfile.encoding=UTF-8 --add-modules=ALL-DEFAULT --add-opens=java.base/java.io=ALL-UNNAMED --add-opens=java.base/java.lang=ALL-UNNAMED --add-opens=java.base/java.lang.reflect=ALL-UNNAMED --add-opens=java.base/java.net=ALL-UNNAMED --add-opens=java.base/java.nio=ALL-UNNAMED --add-opens=java.base/java.nio.charset=ALL-UNNAMED --add-opens=java.base/java.text=ALL-UNNAMED --add-opens=java.base/java.time=ALL-UNNAMED --add-opens=java.base/java.util=ALL-UNNAMED --add-opens=java.base/java.util.concurrent=ALL-UNNAMED --add-opens=java.base/java.util.concurrent.atomic=ALL-UNNAMED --add-opens=java.base/jdk.internal.vm=ALL-UNNAMED --add-opens=java.base/jdk.internal.misc=ALL-UNNAMED --add-opens=java.base/sun.nio.ch=ALL-UNNAMED --add-opens=java.base/sun.nio.fs=ALL-UNNAMED --add-opens=java.base/sun.security.ssl=ALL-UNNAMED --add-opens=java.base/sun.security.action=ALL-UNNAMED --add-opens=java.base/sun.security.util=ALL-UNNAMED --add-opens=java.security.jgss/sun.security.jgss=ALL-UNNAMED --add-opens=java.security.jgss/sun.security.krb5=ALL-UNNAMED --add-opens=java.desktop/java.awt=ALL-UNNAMED --add-opens=java.desktop/java.awt.peer=ALL-UNNAMED --add-opens=java.sql/java.sql=ALL-UNNAMED -Xms64m -Xmx1024m -Ddbeaver.distribution.type=deb -Duser.home=/home/wingard/snap/dbeaver-ce/418 -Dorg.eclipse.swt.browser.DefaultType=webkit -Dorg.eclipse.swt.browser.UseWebKitGTK=true -Ddbeaver.io.tmpdir=/home/wingard/Downloads /snap/dbeaver-ce/418/usr/share/dbeaver-ce//plugins/org.jkiss.dbeaver.launcher_1.0.42.202511301802.jar -os linux -ws gtk -arch x86_64 -showsplash -launcher /snap/dbeaver-ce/418/usr/share/dbeaver-ce/dbeaver -name Dbeaver --launcher.library /snap/dbeaver-ce/418/usr/share/dbeaver-ce//plugins/org.eclipse.equinox.launcher.gtk.linux.x86_64_1.2.1500.v20250801-0854/eclipse_11916.so -startup /snap/dbeaver-ce/418/usr/share/dbeaver-ce//plugins/org.jkiss.dbeaver.launcher_1.0.42.202511301802.jar --launcher.overrideVmargs -exitdata d -vm /snap/dbeaver-ce/418/usr/share/dbeaver-ce/jre/bin/java -vmargs -XX:+IgnoreUnrecognizedVMOptions -Dosgi.requiredJavaVersion=21 -Dfile.encoding=UTF-8 --add-modules=ALL-DEFAULT --add-opens=java.base/java.io=ALL-UNNAMED --add-opens=java.base/java.lang=ALL-UNNAMED --add-opens=java.base/java.lang.reflect=ALL-UNNAMED --add-opens=java.base/java.net=ALL-UNNAMED --add-opens=java.base/java.nio=ALL-UNNAMED --add-opens=java.base/java.nio.charset=ALL-UNNAMED --add-opens=java.base/java.text=ALL-UNNAMED --add-opens=java.base/java.time=ALL-UNNAMED --add-opens=java.base/java.util=ALL-UNNAMED --add-opens=java.base/java.util.concurrent=ALL-UNNAMED --add-opens=java.base/java.util.concurrent.atomic=ALL-UNNAMED --add-opens=java.base/jdk.internal.vm=ALL-UNNAMED --add-opens=java.base/jdk.internal.misc=ALL-UNNAMED --add-opens=java.base/sun.nio.ch=ALL-UNNAMED --add-opens=java.base/sun.nio.fs=ALL-UNNAMED --add-opens=java.base/sun.security.ssl=ALL-UNNAMED --add-opens=java.base/sun.security.action=ALL-UNNAMED --add-opens=java.base/sun.security.util=ALL-UNNAMED --add-opens=java.security.jgss/sun.security.jgss=ALL-UNNAMED --add-opens=java.security.jgss/sun.security.krb5=ALL-UNNAMED --add-opens=java.desktop/java.awt=ALL-UNNAMED --add-opens=java.desktop/java.awt.peer=ALL-UNNAMED --add-opens=java.sql/java.sql=ALL-UNNAMED -Xms64m -Xmx1024m -Ddbeaver.distribution.type=deb -jar /snap/dbeaver-ce/418/usr/share/dbeaver-ce//plugins/org.jkiss.dbeaver.launcher_1.0.42.202511301802.jar
+
+Host: Intel(R) Core(TM) i5-4200U CPU @ 1.60GHz, 4 cores, 7G, Ubuntu 24.04.3 LTS
+Time: Thu Dec  4 21:15:24 2025 EAT elapsed time: 11327.312570 seconds (0d 3h 8m 47s)
+
+---------------  T H R E A D  ---------------
+
+Current thread (0x000070a02002ee60):  JavaThread "main"             [_thread_in_native, id=4565, stack(0x000070a027ccd000,0x000070a027dce000) (1028K)]
+
+Stack: [0x000070a027ccd000,0x000070a027dce000],  sp=0x000070a027dc1470,  free space=977k
+Native frames: (J=compiled Java code, j=interpreted, Vv=VM code, C=native code)
+C  [libc.so.6+0x46876]
+Java frames: (J=compiled Java code, j=interpreted, Vv=VM code)
+J 7805  org.eclipse.swt.internal.cairo.Cairo.cairo_fill(J)V (0 bytes) @ 0x000070a014725671 [0x000070a014725620+0x0000000000000051]
+J 13118 c2 org.eclipse.swt.graphics.GC.fillRectangle(IIII)V (31 bytes) @ 0x000070a014b3093c [0x000070a014b30840+0x00000000000000fc]
+J 14051 c1 org.jkiss.dbeaver.ui.controls.lightgrid.LightGrid.drawEmptyRowHeader(Lorg/eclipse/swt/graphics/GC;IIII)V (88 bytes) @ 0x000070a00cfbbcd4 [0x000070a00cfbbb20+0x00000000000001b4]
+J 14613 c1 org.jkiss.dbeaver.ui.controls.lightgrid.LightGrid.onPaint(Lorg/eclipse/swt/events/PaintEvent;)V (1619 bytes) @ 0x000070a00dcbb594 [0x000070a00dcb9c20+0x0000000000001974]
+j  org.jkiss.dbeaver.ui.controls.lightgrid.LightGrid$$Lambda+0x0000000100c15610.paintControl(Lorg/eclipse/swt/events/PaintEvent;)V+5
+J 13935 c1 org.eclipse.swt.widgets.TypedListener.handleEvent(Lorg/eclipse/swt/widgets/Event;)V (1291 bytes) @ 0x000070a00d83afec [0x000070a00d835c00+0x00000000000053ec]
+J 11977 c2 org.eclipse.swt.widgets.EventTable.sendEvent(Lorg/eclipse/swt/widgets/Event;)V (619 bytes) @ 0x000070a014c82334 [0x000070a014c82240+0x00000000000000f4]
+J 10358 c2 org.eclipse.swt.widgets.Widget.sendEvent(ILorg/eclipse/swt/widgets/Event;Z)V (88 bytes) @ 0x000070a014c315e4 [0x000070a014c310e0+0x0000000000000504]
+J 12762 c2 org.eclipse.swt.widgets.Control.gtk_draw(JJ)J (317 bytes) @ 0x000070a014e34618 [0x000070a014e321e0+0x0000000000002438]
+J 14164 c2 org.eclipse.swt.widgets.Composite.gtk_draw(JJ)J (106 bytes) @ 0x000070a0147445d4 [0x000070a014744440+0x0000000000000194]
+J 14098 c1 org.eclipse.swt.widgets.Canvas.gtk_draw(JJ)J (29 bytes) @ 0x000070a00d02a92c [0x000070a00d02a840+0x00000000000000ec]
+J 10136 c2 org.eclipse.swt.widgets.Widget.windowProc(JJJ)J (459 bytes) @ 0x000070a014ab9d84 [0x000070a014ab9d00+0x0000000000000084]
+J 8778 c2 org.eclipse.swt.widgets.Control.windowProc(JJJ)J (285 bytes) @ 0x000070a014b47ddc [0x000070a014b47be0+0x00000000000001fc]
+J 8771 c2 org.eclipse.swt.widgets.Display.windowProc(JJJ)J (24 bytes) @ 0x000070a014b46274 [0x000070a014b46140+0x0000000000000134]
+v  ~StubRoutines::call_stub 0x000070a014137cc6
+J 7831  org.eclipse.swt.internal.gtk3.GTK3.gtk_main_do_event(J)V (0 bytes) @ 0x000070a0147b1cf1 [0x000070a0147b1ca0+0x0000000000000051]
+J 11795 c2 org.eclipse.swt.widgets.Display.eventProc(JJ)J (212 bytes) @ 0x000070a014d9f57c [0x000070a014d9f4a0+0x00000000000000dc]
+v  ~StubRoutines::call_stub 0x000070a014137cc6
+J 7950  org.eclipse.swt.internal.gtk3.GTK3.gtk_main_iteration_do(Z)Z (0 bytes) @ 0x000070a0148d2d71 [0x000070a0148d2d20+0x0000000000000051]
+J 14197 c2 org.eclipse.swt.widgets.Display.readAndDispatch()Z (88 bytes) @ 0x000070a014e62c0c [0x000070a014e62b20+0x00000000000000ec]
+J 14198% c2 org.eclipse.e4.ui.internal.workbench.swt.PartRenderingEngine$5.run()V (690 bytes) @ 0x000070a014c551bc [0x000070a014c55060+0x000000000000015c]
+j  org.eclipse.core.databinding.observable.Realm.runWithDefault(Lorg/eclipse/core/databinding/observable/Realm;Ljava/lang/Runnable;)V+12
+j  org.eclipse.e4.ui.internal.workbench.swt.PartRenderingEngine.run(Lorg/eclipse/e4/ui/model/application/MApplicationElement;Lorg/eclipse/e4/core/contexts/IEclipseContext;)Ljava/lang/Object;+57
+j  org.eclipse.e4.ui.internal.workbench.E4Workbench.createAndRunUI(Lorg/eclipse/e4/ui/model/application/MApplicationElement;)V+20
+j  org.eclipse.ui.internal.Workbench.lambda$3(Lorg/eclipse/swt/widgets/Display;Lorg/eclipse/ui/application/WorkbenchAdvisor;[I)V+334
+j  org.eclipse.ui.internal.Workbench$$Lambda+0x0000000100467ab8.run()V+12
+j  org.eclipse.core.databinding.observable.Realm.runWithDefault(Lorg/eclipse/core/databinding/observable/Realm;Ljava/lang/Runnable;)V+12
+j  org.eclipse.ui.internal.Workbench.createAndRunWorkbench(Lorg/eclipse/swt/widgets/Display;Lorg/eclipse/ui/application/WorkbenchAdvisor;)I+16
+j  org.eclipse.ui.PlatformUI.createAndRunWorkbench(Lorg/eclipse/swt/widgets/Display;Lorg/eclipse/ui/application/WorkbenchAdvisor;)I+2
+j  org.jkiss.dbeaver.ui.app.standalone.DBeaverApplication.start(Lorg/eclipse/equinox/app/IApplicationContext;)Ljava/lang/Object;+641
+j  org.eclipse.equinox.internal.app.EclipseAppHandle.run(Ljava/lang/Object;)Ljava/lang/Object;+138
+j  org.eclipse.core.runtime.internal.adaptor.EclipseAppLauncher.runApplication(Ljava/lang/Object;)Ljava/lang/Object;+85
+j  org.eclipse.core.runtime.internal.adaptor.EclipseAppLauncher.start(Ljava/lang/Object;)Ljava/lang/Object;+79
+j  org.eclipse.core.runtime.adaptor.EclipseStarter.run(Ljava/lang/Object;)Ljava/lang/Object;+99
+j  org.eclipse.core.runtime.adaptor.EclipseStarter.run([Ljava/lang/String;Ljava/lang/Runnable;)Ljava/lang/Object;+132
+J 1062 c1 java.lang.invoke.DirectMethodHandle$Holder.invokeStatic(Ljava/lang/Object;Ljava/lang/Object;Ljava/lang/Object;)Ljava/lang/Object; java.base@21.0.8 (15 bytes) @ 0x000070a00cd9a98c [0x000070a00cd9a5e0+0x00000000000003ac]
+j  java.lang.invoke.LambdaForm$MH+0x00000001001ae800.invoke(Ljava/lang/Object;Ljava/lang/Object;Ljava/lang/Object;Ljava/lang/Object;)Ljava/lang/Object;+54 java.base@21.0.8
+j  java.lang.invoke.LambdaForm$MH+0x00000001001aec00.invokeExact_MT(Ljava/lang/Object;Ljava/lang/Object;Ljava/lang/Object;Ljava/lang/Object;Ljava/lang/Object;)Ljava/lang/Object;+22 java.base@21.0.8
+j  jdk.internal.reflect.DirectMethodHandleAccessor.invokeImpl(Ljava/lang/Object;[Ljava/lang/Object;)Ljava/lang/Object;+72 java.base@21.0.8
+j  jdk.internal.reflect.DirectMethodHandleAccessor.invoke(Ljava/lang/Object;[Ljava/lang/Object;)Ljava/lang/Object;+23 java.base@21.0.8
+j  java.lang.reflect.Method.invoke(Ljava/lang/Object;[Ljava/lang/Object;)Ljava/lang/Object;+102 java.base@21.0.8
+j  org.jkiss.dbeaver.launcher.DBeaverLauncher.invokeFramework([Ljava/lang/String;[Ljava/net/URL;)V+201
+j  org.jkiss.dbeaver.launcher.DBeaverLauncher.basicRun([Ljava/lang/String;)V+331
+j  org.jkiss.dbeaver.launcher.DBeaverLauncher.run([Ljava/lang/String;)I+2
+j  org.jkiss.dbeaver.launcher.DBeaverLauncher.main([Ljava/lang/String;)V+10
+v  ~StubRoutines::call_stub 0x000070a014137cc6
+
+siginfo: si_signo: 11 (SIGSEGV), si_code: 128 (SI_KERNEL), si_addr: 0x0000000000000000
+
+Registers:
+RAX=0x000c3560164d08c0, RBX=0x000070a02969c718, RCX=0x000070a02969cb90, RDX=0x0000000000000001
+RSP=0x000070a027dc1470, RBP=0x0000000000000001, RSI=0x0000000000000001, RDI=0x000070a0200008d0
+R8 =0x0000000000000007, R9 =0x00005eb5560255cf, R10=0x0000709fa036809a, R11=0x0000709fa0403cb0
+R12=0x0000000000000000, R13=0x000000000000003f, R14=0x000070a0296a12e8, R15=0x00005eb556024ee0
+RIP=0x000070a0294f6876, EFLAGS=0x0000000000010206, CSGSFS=0x002b000000000033, ERR=0x0000000000000000
+  TRAPNO=0x000000000000000d
+
+XMM[0]=0x000070a02969cbe0 0x00005eb556024ed0
+XMM[1]=0x0000000000000000 0x000070a02969cbe0
+XMM[2]=0x0000000000000000 0x0000000000000000
+XMM[3]=0x0000001300000028 0x0000021c0000015a
+XMM[4]=0x0000000000000000 0xc075a00000000000
+XMM[5]=0x0000000000000000 0x3ff0000000000000
+XMM[6]=0x0000000000000000 0x0000000000000000
+XMM[7]=0x00ffffff00ffffff 0xff800000ff800000
+XMM[8]=0x0000000000000000 0x0000000000000000
+XMM[9]=0x0000000000000000 0x0000000000000000
+XMM[10]=0x0000000000000000 0x3ff0000000000000
+XMM[11]=0x0000000000000000 0x0000000000000000
+XMM[12]=0x0000000000000000 0x406ee00000000000
+XMM[13]=0x0000000000000000 0x0000000000000000
+XMM[14]=0x0000000000000000 0x0000000000000000
+XMM[15]=0x0000000000000000 0x3ff0000000000000
+  MXCSR=0x00001fa3
+
+
+Register to memory mapping:
+
+RAX=0x000c3560164d08c0 is an unknown value
+RBX=0x000070a02969c718: <offset 0x00000000001ec718> in /lib/x86_64-linux-gnu/libc.so.6 at 0x000070a0294b0000
+RCX=0x000070a02969cb90: <offset 0x00000000001ecb90> in /lib/x86_64-linux-gnu/libc.so.6 at 0x000070a0294b0000
+RDX=0x0000000000000001 is an unknown value
+RSP=0x000070a027dc1470 is pointing into the stack for thread: 0x000070a02002ee60
+RBP=0x0000000000000001 is an unknown value
+RSI=0x0000000000000001 is an unknown value
+RDI=0x000070a0200008d0 points into unknown readable memory: 0x0007000700070006 | 06 00 07 00 07 00 07 00
+R8 =0x0000000000000007 is an unknown value
+R9 =0x00005eb5560255cf points into unknown readable memory: 00
+R10=0x0000709fa036809a: <offset 0x000000000003b09a> in /lib/x86_64-linux-gnu/libstdc++.so.6 at 0x0000709fa032d000
+R11=0x0000709fa0403cb0: _ZNSt3_V214error_categoryD2Ev+0x0000000000000000 in /lib/x86_64-linux-gnu/libstdc++.so.6 at 0x0000709fa032d000
+R12=0x0 is null
+R13=0x000000000000003f is an unknown value
+R14=0x000070a0296a12e8: <offset 0x00000000001f12e8> in /lib/x86_64-linux-gnu/libc.so.6 at 0x000070a0294b0000
+R15=0x00005eb556024ee0 points into unknown readable memory: 0x00005eb556025c50 | 50 5c 02 56 b5 5e 00 00
+
+Top of Stack: (sp=0x000070a027dc1470)
+0x000070a027dc1470:   0000000000000000 0000000100000000
+0x000070a027dc1480:   000070a027dc14b0 000070a0204a5250
+0x000070a027dc1490:   000070a0204a5250 000000000000001a
+0x000070a027dc14a0:   000070a027dc1578 000070a020574db0
+0x000070a027dc14b0:   000000000000015a 000070a0294f6a60
+0x000070a027dc14c0:   0000000000000000 000070a0240ea49c
+0x000070a027dc14d0:   000070a0204a5250 000070a0240e7b4d
+0x000070a027dc14e0:   000000000000001c 000070a0240eab1d
+0x000070a027dc14f0:   0000000000000001 0000000001a16533
+0x000070a027dc1500:   000070a0204a5250 000070a00c66141b
+0x000070a027dc1510:   0000021c27dc15a0 0000001300000028
+0x000070a027dc1520:   000070a0294163c0 0000000000000001
+0x000070a027dc1530:   000070a023ecf7e0 000070a023ecf7e0
+0x000070a027dc1540:   000070a027dc2290 0000000000000000
+0x000070a027dc1550:   000070a027dc26b0 000070a01bd4b3f7
+0x000070a027dc1560:   0000000000000028 0000000000000013
+0x000070a027dc1570:   000070a027dc15f8 fffffbfbfbfbfbfb
+0x000070a027dc1580:   00000000000005c2 000070a00c6613c6
+0x000070a027dc1590:   0000021c00000020 000000110000001e
+0x000070a027dc15a0:   000070a027dc1600 0000000000000001
+0x000070a027dc15b0:   000070a023ecf7e0 000070a023ecf7e0
+0x000070a027dc15c0:   000070a027dc2310 0000000000000000
+0x000070a027dc15d0:   000070a027dc2730 000070a01bd4b3f7
+0x000070a027dc15e0:   000000000000001e 0000000000000011
+0x000070a027dc15f0:   000070a02001ae90 ffffffffffffffff
+0x000070a027dc1600:   000070a027dc1660 0000000000000000
+0x000070a027dc1610:   0000000000000002 000070a023ecf7e0
+0x000070a027dc1620:   000070a027dc25d0 000070a027dc1670
+0x000070a027dc1630:   000070a027dc260c 000070a01bd2d9d9
+0x000070a027dc1640:   0000000000000000 000070a027dc260c
+0x000070a027dc1650:   0000000000000000 000070a01bd2d9e8
+0x000070a027dc1660:   000070a01bdd1ce0 000070a0221b8a00 
+
+Instructions: (pc=0x000070a0294f6876)
+0x000070a0294f6776:   de 04 00 e9 53 ff ff ff 66 90 f3 0f 1e fa 48 8b
+0x000070a0294f6786:   05 95 56 1a 00 8b 00 85 c0 75 0f e9 0a f7 ff ff
+0x000070a0294f6796:   66 2e 0f 1f 84 00 00 00 00 00 31 c0 c3 66 2e 0f
+0x000070a0294f67a6:   1f 84 00 00 00 00 00 0f 1f 00 f3 0f 1e fa 41 57
+0x000070a0294f67b6:   41 56 41 55 41 54 55 89 fd 53 48 89 f3 48 83 ec
+0x000070a0294f67c6:   18 89 54 24 0c 84 c9 0f 85 35 02 00 00 4c 8d 35
+0x000070a0294f67d6:   0e ab 1a 00 45 31 e4 0f 1f 00 64 8b 04 25 18 00
+0x000070a0294f67e6:   00 00 ba 01 00 00 00 85 c0 0f 85 cd 01 00 00 41
+0x000070a0294f67f6:   0f b1 16 4c 8b 3b 4d 85 ff 75 3b e9 62 01 00 00
+0x000070a0294f6806:   66 2e 0f 1f 84 00 00 00 00 00 48 83 fa 02 0f 84
+0x000070a0294f6816:   b6 00 00 00 64 8b 04 25 18 00 00 00 ba 01 00 00
+0x000070a0294f6826:   00 85 c0 0f 85 c1 00 00 00 41 0f b1 16 4c 39 2d
+0x000070a0294f6836:   a6 aa 1a 00 75 bd 49 8b 47 08 48 85 c0 0f 84 f7
+0x000070a0294f6846:   00 00 00 4c 8d 48 ff 4c 8b 2d 8c aa 1a 00 4d 89
+0x000070a0294f6856:   4f 08 64 8b 04 25 18 00 00 00 85 c0 0f 85 a8 00
+0x000070a0294f6866:   00 00 41 83 2e 01 4c 89 c8 48 c1 e0 05 4c 01 f8
+0x000070a0294f6876:   48 8b 50 10 48 83 fa 03 74 30 48 83 fa 04 75 8a
+0x000070a0294f6886:   48 8b 50 18 48 8b 78 20 48 c7 40 10 00 00 00 00
+0x000070a0294f6896:   89 ee 48 c1 ca 11 64 48 33 14 25 30 00 00 00 ff
+0x000070a0294f68a6:   d2 e9 6e ff ff ff 0f 1f 40 00 48 8b 40 18 48 c1
+0x000070a0294f68b6:   c8 11 64 48 33 04 25 30 00 00 00 ff d0 e9 52 ff
+0x000070a0294f68c6:   ff ff 0f 1f 84 00 00 00 00 00 48 8b 50 18 48 8b
+0x000070a0294f68d6:   70 20 89 ef 48 c1 ca 11 64 48 33 14 25 30 00 00
+0x000070a0294f68e6:   00 ff d2 e9 2c ff ff ff 66 90 44 89 e0 f0 41 0f
+0x000070a0294f68f6:   b1 16 0f 84 35 ff ff ff 4c 89 f7 e8 9a dc 04 00
+0x000070a0294f6906:   e9 28 ff ff ff 0f 1f 44 00 00 44 89 e0 41 87 06
+0x000070a0294f6916:   83 f8 01 0f 8e 4d ff ff ff 45 31 d2 ba 01 00 00
+0x000070a0294f6926:   00 be 81 00 00 00 4c 89 f7 b8 ca 00 00 00 0f 05
+0x000070a0294f6936:   e9 31 ff ff ff 0f 1f 44 00 00 49 8b 07 48 89 03
+0x000070a0294f6946:   48 85 c0 74 08 4c 89 ff e8 dd b9 fd ff 64 8b 04
+0x000070a0294f6956:   25 18 00 00 00 85 c0 75 7e 41 83 2e 01 e9 78 fe
+0x000070a0294f6966:   ff ff c6 05 1d 73 1a 00 01 64 8b 04 25 18 00 00 
+
+
+Stack slot to memory mapping:
+
+stack at sp + 0 slots: 0x0 is null
+stack at sp + 1 slots: 0x0000000100000000 is pointing into metadata
+stack at sp + 2 slots: 0x000070a027dc14b0 is pointing into the stack for thread: 0x000070a02002ee60
+stack at sp + 3 slots: 0x000070a0204a5250 points into unknown readable memory: 0x0000000000000000 | 00 00 00 00 00 00 00 00
+stack at sp + 4 slots: 0x000070a0204a5250 points into unknown readable memory: 0x0000000000000000 | 00 00 00 00 00 00 00 00
+stack at sp + 5 slots: 0x000000000000001a is an unknown value
+stack at sp + 6 slots: 0x000070a027dc1578 is pointing into the stack for thread: 0x000070a02002ee60
+stack at sp + 7 slots: 0x000070a020574db0 points into unknown readable memory: 0x0000000000000000 | 00 00 00 00 00 00 00 00
+
+
+Compiled method (n/a) 11332616 7805     n 0       org.eclipse.swt.internal.cairo.Cairo::cairo_fill (native)
+ total in heap  [0x000070a014725490,0x000070a0147257e8] = 856
+ relocation     [0x000070a0147255e8,0x000070a014725620] = 56
+ main code      [0x000070a014725620,0x000070a0147257db] = 443
+ stub code      [0x000070a0147257db,0x000070a0147257e0] = 5
+ oops           [0x000070a0147257e0,0x000070a0147257e8] = 8
+
+[Constant Pool (empty)]
+
+[MachCode]
+[Entry Point]
+  # {method} {0x0000709fedd57b08} 'cairo_fill' '(J)V' in 'org/eclipse/swt/internal/cairo/Cairo'
+  # parm0:    rsi:rsi   = long
+  #           [sp+0x50]  (sp of caller)
+  0x000070a014725620: 448b 5608 | 49c1 e203 | 493b c20f | 8407 0000 
+
+  0x000070a014725630: ;   {runtime_call ic_miss_stub}
+  0x000070a014725630: 00e9 4afa | a5ff 6690 
+[Verified Entry Point]
+  0x000070a014725638: 8984 2400 | c0fe ff55 | 488b ec48 | 83ec 4090 | 4181 7f20 | 2100 0000 
+
+  0x000070a014725650: ;   {runtime_call StubRoutines (final stubs)}
+  0x000070a014725650: 7405 e8c9 | 5da4 ff48 
+
+  0x000070a014725658: ;   {oop(a 'java/lang/Class'{0x00000000c11bef68} = 'org/eclipse/swt/internal/cairo/Cairo')}
+  0x000070a014725658: 8bd6 49be | 68ef 1bc1 | 0000 0000 | 4c89 7424 | 304c 8d74 | 2430 498b | f6c5 f877 
+
+  0x000070a014725674: ;   {internal_word}
+  0x000070a014725674: 49ba 7156 | 7214 a070 | 0000 4d89 | 97a0 0300 | 0049 89a7 | 9803 0000 
+
+  0x000070a01472568c: ;   {external_word}
+  0x000070a01472568c: 803d c279 | d314 000f | 8432 0000 
+
+  0x000070a014725698: ;   {metadata({method} {0x0000709fedd57b08} 'cairo_fill' '(J)V' in 'org/eclipse/swt/internal/cairo/Cairo')}
+  0x000070a014725698: 0056 5248 | be08 7bd5 | ed9f 7000 | 0049 8bff | 40f6 c40f | 0f84 1200 | 0000 4883 
