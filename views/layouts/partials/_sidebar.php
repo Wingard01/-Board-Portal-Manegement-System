@@ -269,21 +269,64 @@ $canManageCompanyData = $companyId; // Both super admin and regular users if the
                 </div>
             </li>
         <?php endif; ?>
+  <!-- Management Section (Company Specific for Regular Users) -->
+<?php if (!$isSuperAdmin && $canManageCompanyData && canAccessAny(['executive.view', 'management-committee.view', 'department.view'], $isSuperAdmin)): ?>
+    <li class="nav-item">
+        <a class="nav-link <?= strpos($currentRoute, 'management/') === 0 ? '' : 'collapsed' ?>" 
+           data-toggle="collapse" 
+           href="#management-collapse" 
+           aria-expanded="<?= strpos($currentRoute, 'management/') === 0 ? 'true' : 'false' ?>" 
+           aria-controls="management-collapse">
+            <span class="icon-bg"><i class="mdi mdi-account-group-outline menu-icon"></i></span>
+            <span class="menu-title">Management</span>
+            <i class="menu-arrow"></i>
+        </a>
+
+        <div class="collapse <?= strpos($currentRoute, 'management/') === 0 ? 'show' : '' ?>" id="management-collapse">
+            <ul class="nav flex-column sub-menu">
+
+                <!-- Executives -->
+                <?php if (canAccess('executive.view', $isSuperAdmin)): ?>
+                    <li class="nav-item">
+                        <a class="nav-link <?= strpos($currentRoute, 'executive-management') === 0 ? 'active' : '' ?>" 
+                           href="<?= Url::to(['/executive-management/index', 'company_id' => $companyId]) ?>">
+                            Executives
+                        </a>
+                    </li>
+                <?php endif; ?>
+
+                <!-- Management Committees -->
+                <?php if (canAccess('management-committee.view', $isSuperAdmin)): ?>
+                    <li class="nav-item">
+                        <a class="nav-link <?= strpos($currentRoute, 'management-committee') === 0 ? 'active' : '' ?>" 
+                           href="<?= Url::to(['/management-committee/index', 'company_id' => $companyId]) ?>">
+                            Management Committees
+                        </a>
+                    </li>
+                <?php endif; ?>
+
+                <!-- Departments -->
+                <?php if (canAccess('department.view', $isSuperAdmin)): ?>
+                    <li class="nav-item">
+                        <a class="nav-link <?= strpos($currentRoute, 'departments') === 0 ? 'active' : '' ?>" 
+                           href="<?= Url::to(['/departments/all-departments', 'company_id' => $companyId]) ?>">
+                            Departments
+                        </a>
+                    </li>
+                <?php endif; ?>
+
+            </ul>
+        </div>
+    </li>
+<?php endif; ?>
+
+ 
 
 
         <!-- For Regular Users: Company-Specific Management -->
         <?php if (!$isSuperAdmin && $canManageCompanyData): ?>
 
-            <!-- Departments (Company Specific) -->
-            <?php if (canAccessAny(['department.view', 'department.add'], $isSuperAdmin)): ?>
-                <li class="nav-item">
-                    <a class="nav-link <?= strpos($currentRoute, 'departments/') === 0 ? 'active' : '' ?>"
-                        href="<?= Url::to(['/departments/all-departments', 'company_id' => $companyId]) ?>">
-                        <span class="icon-bg"><i class="mdi mdi-domain menu-icon"></i></span>
-                        <span class="menu-title">Departments</span>
-                    </a>
-                </li>
-            <?php endif; ?>
+            
 
 
 
@@ -320,6 +363,10 @@ $canManageCompanyData = $companyId; // Both super admin and regular users if the
                     </div>
                 </li>
             <?php endif; ?>
+
+
+
+
 
             <!-- Meeting Management (Company Specific) -->
             <?php if (canAccessAny(['meeting.view', 'meeting.create'], $isSuperAdmin)): ?>
@@ -528,16 +575,57 @@ $canManageCompanyData = $companyId; // Both super admin and regular users if the
             <?php endif; ?>
 
 
-            <!-- Departments (Global User) -->
-            <?php if (canAccessAny(['department.view', 'department.add'], true)): ?>
-                <li class="nav-item">
-                    <a class="nav-link <?= strpos($currentRoute, 'departments/') === 0 ? 'active' : '' ?>"
-                        href="<?= Url::to(['/departments/all-departments']) ?>">
-                        <span class="icon-bg"><i class="mdi mdi-domain menu-icon"></i></span>
-                        <span class="menu-title">Departments</span>
-                    </a>
-                </li>
-            <?php endif; ?>
+
+            <!-- Management Section (Global - Super Admin) -->
+<?php if ($isSuperAdmin && canAccessAny(['executive.view', 'management-committee.view', 'department.view'], $isSuperAdmin)): ?>
+    <li class="nav-item">
+        <a class="nav-link <?= strpos($currentRoute, 'management/') === 0 ? '' : 'collapsed' ?>" 
+           data-toggle="collapse" 
+           href="#management-collapse" 
+           aria-expanded="<?= strpos($currentRoute, 'management/') === 0 ? 'true' : 'false' ?>" 
+           aria-controls="management-collapse">
+            <span class="icon-bg"><i class="mdi mdi-account-group-outline menu-icon"></i></span>
+            <span class="menu-title">Management</span>
+            <i class="menu-arrow"></i>
+        </a>
+
+        <div class="collapse <?= strpos($currentRoute, 'management/') === 0 ? 'show' : '' ?>" id="management-collapse">
+            <ul class="nav flex-column sub-menu">
+
+                <!-- Executives -->
+                <?php if (canAccess('executive.view', $isSuperAdmin)): ?>
+                    <li class="nav-item">
+                        <a class="nav-link <?= strpos($currentRoute, 'executive-management') === 0 ? 'active' : '' ?>" 
+                           href="<?= Url::to(['/executive-management/index']) ?>">
+                            Executives
+                        </a>
+                    </li>
+                <?php endif; ?>
+
+                <!-- Management Committees -->
+                <?php if (canAccess('management-committee.view', $isSuperAdmin)): ?>
+                    <li class="nav-item">
+                        <a class="nav-link <?= strpos($currentRoute, 'management-committee') === 0 ? 'active' : '' ?>" 
+                           href="<?= Url::to(['/management-committee/index']) ?>">
+                            Management Committees
+                        </a>
+                    </li>
+                <?php endif; ?>
+
+                <!-- Departments -->
+                <?php if (canAccess('department.view', $isSuperAdmin)): ?>
+                    <li class="nav-item">
+                        <a class="nav-link <?= strpos($currentRoute, 'departments') === 0 ? 'active' : '' ?>" 
+                           href="<?= Url::to(['/departments/all-departments']) ?>">
+                            Departments
+                        </a>
+                    </li>
+                <?php endif; ?>
+
+            </ul>
+        </div>
+    </li>
+<?php endif; ?>
 
             <!-- Global Committees View (Super Admin - All Committees) -->
             <?php if (canAccessAny(['committee.view', 'committee.create'], $isSuperAdmin)): ?>

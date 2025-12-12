@@ -14,134 +14,13 @@ if ($meeting) {
 
 <!-- Inline CSS for double line and compact inputs -->
 <style>
-    .double-line {
-        border: 0;
-        border-top: 2px solid #1a73e8;
-        height: 2px;
-        margin: 8px 0 20px;
-        position: relative;
-    }
-    .double-line::after {
-        content: '';
-        display: block;
-        width: 100%;
-        border-top: 2px solid #1a73e8;
-        position: absolute;
-        top: 3px;
-        left: 0;
-    }
-
-    /* Make all form labels bold */
-    label {
-        font-weight: 700;
-        color: #4b4a4aff;
-    }
-    
-    .form-header {
-        font-size: 0.9rem;
-        font-weight: 600;
-        color: rgb(10,12,14);
-        margin: 0;
-        padding-top: 5px;
-        display: flex;
-        align-items: center;
-        gap: 6px;
-    }
-    .form-header i { font-size: 1.1rem; color: rgb(10,12,14); }
-    .icon-circle {
-        background-color: #fff;
-        border: 2px solid #000;
-        border-radius: 50%;
-        display: inline-flex;
-        align-items: center;
-        justify-content: center;
-        width: 15px;
-        height: 15px;
-    }
-    .icon-circle i { font-size: 10px; color: #000; }
-    .form-control:not(textarea),
-    .form-select { height: 32px !important; padding: 4px 8px !important; font-size: 0.9rem; }
-    textarea.form-control { min-height: 100px !important; }
-    .form-group.d-flex { gap: 8px; justify-content: flex-start; }
-    .form-group.d-flex .btn { width: 140px; text-align: center; }
-    ::placeholder { color: #6c757d !important; opacity: 1 !important; }
-    ::-webkit-input-placeholder { color: #6c757d !important; }
-    :-ms-input-placeholder { color: #6c757d !important; }
-    ::-ms-input-placeholder { color: #6c757d !important; }
-    
-    /* Additional styles */
-    .field-hint {
-        font-size: 12px;
-        color: #6c757d;
-        margin-top: 4px;
-        font-style: italic;
-    }
-    
-    .form-actions {
-        margin-top: 20px;
-        padding-top: 20px;
-        border-top: 1px solid #dee2e6;
-        display: flex;
-        gap: 10px;
-    }
-    
-    .btn-submit {
-        background-color: #1a73e8;
-        border-color: #1a73e8;
-        color: white;
-        padding: 6px 20px;
-        font-size: 0.9rem;
-        font-weight: 600;
-    }
-    
-    .btn-submit:hover {
-        background-color: #0d62d9;
-        border-color: #0d62d9;
-        color: white;
-    }
-    
-    .btn-cancel {
-        background-color: #f8f9fa;
-        border-color: #dee2e6;
-        color: #495057;
-        padding: 6px 20px;
-        font-size: 0.9rem;
-        font-weight: 600;
-    }
-    
-    .btn-cancel:hover {
-        background-color: #e9ecef;
-        border-color: #dee2e6;
-        color: #495057;
-        text-decoration: none;
-    }
-    
-    /* Meeting info box - only show when meeting exists */
-    .meeting-info {
-        background-color: #f8f9fa;
-        border: 1px solid #dee2e6;
-        border-radius: 4px;
-        padding: 12px;
-        margin-bottom: 15px;
-        font-size: 0.9rem;
-    }
-    
-    .meeting-info label {
-        font-weight: 600;
-        color: #495057;
-        display: block;
-        margin-bottom: 4px;
-    }
-    
-    .meeting-info .value {
-        color: #6c757d;
-    }
-    
-    /* Action items specific styles */
+    /* Base container styling */
     .action-items-container {
         background: linear-gradient(135deg, #f5f7fa 0%, #e4edf5 100%);
-        min-height: 100vh;
+        min-height: calc(100vh - 56px);
         padding: 20px;
+        margin-top: 0;
+        width: 100%;
     }
     
     .action-card-container {
@@ -156,167 +35,116 @@ if ($meeting) {
     .action-card-header {
         padding: 20px;
         border-bottom: 1px solid #e1e8f0;
+        background: #fff;
     }
     
     .action-card-body {
         padding: 20px;
     }
     
-    .action-item-card {
-        background: white;
-        border: 1px solid #e1e8f0;
-        border-radius: 8px;
-        padding: 15px;
-        margin-bottom: 15px;
-        transition: all 0.3s ease;
+    /* Header styling - consistent with participant file */
+    .form-header {
+        font-size: 1.2rem;
+        font-weight: 700;
+        color: #2c3e50;
+        margin: 0;
+        padding: 0;
+        display: flex;
+        align-items: center;
+        gap: 10px;
     }
     
-    .action-item-card:hover {
-        transform: translateY(-2px);
-        box-shadow: 0 5px 15px rgba(0, 0, 0, 0.08);
-        border-color: #1a73e8;
+    .form-header i {
+        font-size: 1.2rem;
+        color: #3498db;
     }
     
-    .action-item-number {
+    .icon-circle {
+        background-color: #3498db;
+        border-radius: 50%;
         display: inline-flex;
         align-items: center;
         justify-content: center;
-        width: 28px;
-        height: 28px;
-        background-color: #e3f2fd;
-        color: #1a73e8;
-        border-radius: 50%;
-        font-weight: 600;
+        width: 36px;
+        height: 36px;
+        color: white;
+    }
+    
+    .icon-circle i {
+        font-size: 18px;
+        color: white;
+    }
+    
+    .double-line {
+        border: 0;
+        border-top: 3px solid #3498db;
+        height: 3px;
+        margin: 15px 0 25px;
+        position: relative;
+    }
+    
+    .double-line::after {
+        content: '';
+        display: block;
+        width: 100%;
+        border-top: 1px solid #bdc3c7;
+        position: absolute;
+        top: 5px;
+        left: 0;
+    }
+
+    /* Form controls */
+    label {
+        font-weight: 700;
+        color: #2c3e50;
         font-size: 0.9rem;
-        margin-right: 10px;
     }
     
-    .action-item-title {
-        font-size: 1.1rem;
-        font-weight: 600;
-        color: #333;
-        margin-bottom: 8px;
-    }
-    
-    .action-item-meta {
-        display: flex;
-        gap: 15px;
-        font-size: 0.85rem;
-        color: #666;
-        margin-top: 10px;
-        padding-top: 10px;
-        border-top: 1px solid #f0f0f0;
-    }
-    
-    .action-item-meta-item {
-        display: flex;
-        align-items: center;
-        gap: 5px;
-    }
-    
-    .action-item-actions {
-        margin-top: 15px;
-        display: flex;
-        gap: 8px;
-        flex-wrap: wrap;
-    }
-    
-    .btn-sm {
-        padding: 4px 12px;
-        font-size: 0.85rem;
-    }
-    
-    .btn-outline-primary {
-        color: #1a73e8;
-        border-color: #1a73e8;
-    }
-    
-    .btn-outline-primary:hover {
-        background-color: #1a73e8;
-        color: white;
-    }
-    
-    .btn-outline-info {
-        color: #17a2b8;
-        border-color: #17a2b8;
-    }
-    
-    .btn-outline-info:hover {
-        background-color: #17a2b8;
-        color: white;
-    }
-    
-    .btn-outline-success {
-        color: #28a745;
-        border-color: #28a745;
-    }
-    
-    .btn-outline-success:hover {
-        background-color: #28a745;
-        color: white;
-    }
-    
-    .btn-outline-danger {
-        color: #dc3545;
-        border-color: #dc3545;
-    }
-    
-    .btn-outline-danger:hover {
-        background-color: #dc3545;
-        color: white;
-    }
-    
-    .badge {
-        padding: 4px 8px;
-        font-size: 0.75rem;
-        font-weight: 500;
-        border-radius: 4px;
-    }
-    
-    .badge-success { background-color: #28a745 !important; }
-    .badge-warning { background-color: #ffc107 !important; color: #212529; }
-    .badge-danger { background-color: #dc3545 !important; }
-    .badge-secondary { background-color: #6c757d !important; }
-    .badge-info { background-color: #17a2b8 !important; }
-    .badge-primary { background-color: #1a73e8 !important; }
-    
-    .empty-state {
-        text-align: center;
-        padding: 50px 20px;
-        color: #6c757d;
-    }
-    
-    .empty-state-icon {
-        font-size: 3rem;
-        color: #adb5bd;
-        margin-bottom: 15px;
-    }
-    
-    .empty-state-title {
-        font-size: 1.25rem;
-        margin-bottom: 10px;
-        font-weight: 500;
-    }
-    
-    .empty-state-text {
+    .form-control:not(textarea),
+    .form-select {
+        height: 40px !important;
+        padding: 8px 12px !important;
         font-size: 0.95rem;
-        margin-bottom: 20px;
+        border: 1px solid #ddd;
+        border-radius: 6px;
+    }
+    
+    textarea.form-control {
+        min-height: 120px !important;
+        resize: vertical;
+    }
+
+    /* Statistics cards - improved alignment */
+    .stats-container {
+        background: #f8fafc;
+        border-radius: 10px;
+        padding: 15px;
+        margin-bottom: 25px;
+        border: 1px solid #e2e8f0;
     }
     
     .stat-card {
         background: white;
-        border: 1px solid #e1e8f0;
+        border: 1px solid #e2e8f0;
         border-radius: 8px;
         padding: 15px;
         text-align: center;
-        margin-bottom: 15px;
+        transition: all 0.3s ease;
+        height: 100%;
+    }
+    
+    .stat-card:hover {
+        transform: translateY(-2px);
+        box-shadow: 0 4px 12px rgba(0, 0, 0, 0.1);
+        border-color: #3498db;
     }
     
     .stat-number {
-        font-size: 1.5rem;
-        font-weight: 600;
-        color: #1a73e8;
+        font-size: 2rem;
+        font-weight: 700;
+        color: #3498db;
         margin-bottom: 5px;
+        line-height: 1;
     }
     
     .stat-label {
@@ -324,50 +152,166 @@ if ($meeting) {
         color: #666;
         text-transform: uppercase;
         letter-spacing: 0.5px;
+        font-weight: 600;
     }
     
-    /* Table view */
+    /* Meeting info box */
+    .meeting-info {
+        background-color: #f8f9fa;
+        border: 1px solid #dee2e6;
+        border-radius: 8px;
+        padding: 20px;
+        margin-bottom: 25px;
+        font-size: 0.95rem;
+    }
+    
+    .meeting-info label {
+        font-weight: 600;
+        color: #495057;
+        display: block;
+        margin-bottom: 8px;
+        font-size: 0.9rem;
+    }
+    
+    .meeting-info .value {
+        color: #2c3e50;
+        font-weight: 500;
+    }
+
+    /* Buttons - consistent with participant file */
+    .form-actions {
+        margin-top: 25px;
+        padding-top: 20px;
+        border-top: 1px solid #e1e8f0;
+        display: flex;
+        gap: 10px;
+        flex-wrap: wrap;
+    }
+    
+    .btn {
+        padding: 10px 24px;
+        font-size: 0.95rem;
+        font-weight: 600;
+        border-radius: 6px;
+        border: none;
+        cursor: pointer;
+        display: inline-flex;
+        align-items: center;
+        justify-content: center;
+        gap: 8px;
+        transition: all 0.3s ease;
+    }
+    
+    .btn-submit {
+        background: linear-gradient(135deg, #3498db 0%, #2980b9 100%);
+        color: white;
+        border: none;
+    }
+    
+    .btn-submit:hover {
+        background: linear-gradient(135deg, #2980b9 0%, #1c6ea4 100%);
+        color: white;
+        transform: translateY(-2px);
+        box-shadow: 0 4px 12px rgba(52, 152, 219, 0.3);
+        text-decoration: none;
+    }
+    
+    .btn-cancel {
+        background: #f8f9fa;
+        border: 1px solid #dee2e6;
+        color: #495057;
+    }
+    
+    .btn-cancel:hover {
+        background: #e9ecef;
+        border-color: #ced4da;
+        color: #495057;
+        text-decoration: none;
+        transform: translateY(-2px);
+        box-shadow: 0 4px 8px rgba(0, 0, 0, 0.1);
+    }
+    
+    /* Table styling - consistent with participant file */
+    .table-header {
+        margin-bottom: 20px;
+        display: flex;
+        justify-content: space-between;
+        align-items: center;
+        flex-wrap: wrap;
+        gap: 15px;
+    }
+    
     .table-responsive {
         border-radius: 8px;
         border: 1px solid #e1e8f0;
+        overflow: hidden;
     }
     
     .table {
         margin-bottom: 0;
+        width: 100%;
         border-collapse: separate;
         border-spacing: 0;
     }
     
     .table th {
-        background-color: #f8fafc;
-        color: #495057;
-        font-weight: 600;
+        background: linear-gradient(135deg, #f8fafc 0%, #e2e8f0 100%);
+        color: #2c3e50;
+        font-weight: 700;
         font-size: 0.85rem;
         text-transform: uppercase;
         letter-spacing: 0.5px;
-        border-bottom: 2px solid #dee2e6 !important;
-        padding: 12px 15px;
+        border-bottom: 2px solid #3498db !important;
+        padding: 15px;
         white-space: nowrap;
+        vertical-align: middle;
     }
     
     .table td {
         padding: 15px;
         vertical-align: middle;
         border-top: 1px solid #eef6fb;
+        color: #34495e;
+        font-size: 0.95rem;
+    }
+    
+    .table tbody tr {
+        transition: all 0.2s ease;
     }
     
     .table tbody tr:hover {
-        background-color: rgba(30, 136, 229, 0.03);
+        background-color: rgba(52, 152, 219, 0.05);
+        transform: translateX(2px);
     }
     
     .table-row-warning {
-        background-color: rgba(255, 193, 7, 0.05) !important;
+        background-color: rgba(255, 193, 7, 0.08) !important;
+        border-left: 3px solid #ffc107;
     }
+    
+    /* Badges */
+    .badge {
+        padding: 6px 12px;
+        font-size: 0.8rem;
+        font-weight: 600;
+        border-radius: 20px;
+        display: inline-flex;
+        align-items: center;
+        gap: 5px;
+    }
+    
+    .badge-success { background-color: #28a745 !important; color: white; }
+    .badge-warning { background-color: #ffc107 !important; color: #212529; }
+    .badge-danger { background-color: #dc3545 !important; color: white; }
+    .badge-secondary { background-color: #6c757d !important; color: white; }
+    .badge-info { background-color: #17a2b8 !important; color: white; }
+    .badge-primary { background-color: #3498db !important; color: white; }
     
     /* Avatar styling */
     .avatar-circle {
-        width: 32px;
-        height: 32px;
+        width: 36px;
+        height: 36px;
+        flex-shrink: 0;
     }
     
     .avatar-initials {
@@ -377,75 +321,208 @@ if ($meeting) {
         display: flex;
         align-items: center;
         justify-content: center;
-        font-size: 0.75rem;
+        font-size: 0.9rem;
+        font-weight: 700;
+        background: linear-gradient(135deg, #3498db 0%, #2980b9 100%);
+        color: white;
+    }
+    
+    /* Action buttons in table */
+    .action-buttons {
+        display: flex;
+        gap: 8px;
+        justify-content: center;
+    }
+    
+    .btn-sm {
+        padding: 6px 12px;
+        font-size: 0.85rem;
+        border-radius: 4px;
+        display: inline-flex;
+        align-items: center;
+        justify-content: center;
+        gap: 5px;
+        min-width: 40px;
+    }
+    
+    .btn-outline-primary {
+        color: #3498db;
+        border: 1px solid #3498db;
+        background: transparent;
+    }
+    
+    .btn-outline-primary:hover {
+        background: #3498db;
+        color: white;
+        text-decoration: none;
+    }
+    
+    .btn-outline-info {
+        color: #17a2b8;
+        border: 1px solid #17a2b8;
+        background: transparent;
+    }
+    
+    .btn-outline-info:hover {
+        background: #17a2b8;
+        color: white;
+        text-decoration: none;
+    }
+    
+    .btn-outline-danger {
+        color: #dc3545;
+        border: 1px solid #dc3545;
+        background: transparent;
+    }
+    
+    .btn-outline-danger:hover {
+        background: #dc3545;
+        color: white;
+        text-decoration: none;
+    }
+    
+    /* Export options */
+    .export-options {
+        background: #f8fafc;
+        border-radius: 8px;
+        padding: 20px;
+        margin-top: 30px;
+        border: 1px solid #e2e8f0;
+    }
+    
+    /* Empty state */
+    .empty-state {
+        text-align: center;
+        padding: 60px 20px;
+        color: #7f8c8d;
+        background: #f8fafc;
+        border-radius: 10px;
+        margin: 20px 0;
+    }
+    
+    .empty-state-icon {
+        font-size: 4rem;
+        color: #bdc3c7;
+        margin-bottom: 20px;
+        opacity: 0.7;
+    }
+    
+    .empty-state-title {
+        font-size: 1.5rem;
+        margin-bottom: 15px;
         font-weight: 600;
-        background-color: #e3f2fd;
-        color: #1e88e5;
+        color: #2c3e50;
     }
     
-    .action-description {
-        max-width: 300px;
+    .empty-state-text {
+        font-size: 1rem;
+        margin-bottom: 25px;
+        color: #7f8c8d;
+        max-width: 500px;
+        margin-left: auto;
+        margin-right: auto;
+        line-height: 1.6;
     }
     
+    /* Mobile responsiveness */
     @media (max-width: 768px) {
+        .action-items-container {
+            padding: 15px;
+            min-height: calc(100vh - 56px);
+        }
+        
+        .action-card-header,
         .action-card-body {
             padding: 15px;
         }
         
-        .action-item-actions {
+        .form-header {
+            font-size: 1.1rem;
+        }
+        
+        .icon-circle {
+            width: 32px;
+            height: 32px;
+        }
+        
+        .icon-circle i {
+            font-size: 16px;
+        }
+        
+        .table-header {
+            flex-direction: column;
+            align-items: flex-start;
+        }
+        
+        .form-actions {
             flex-direction: column;
         }
         
-        .action-item-actions .btn {
+        .form-actions .btn {
             width: 100%;
+            justify-content: center;
         }
         
-        .action-item-meta {
+        .action-buttons {
             flex-direction: column;
             gap: 5px;
+        }
+        
+        .action-buttons .btn-sm {
+            width: 100%;
+            justify-content: center;
+        }
+        
+        .stats-container .row > div {
+            margin-bottom: 15px;
         }
         
         .table-responsive {
             margin: 0 -15px;
             width: calc(100% + 30px);
-        }
-        
-        .table {
-            min-width: 800px;
+            border-left: none;
+            border-right: none;
+            border-radius: 0;
         }
     }
     
-   @media print {
-    /* Hide sidebar and other elements */
-    .sidebar, 
-    .navbar, 
-    .header, 
-    .footer,
-    .action-card-header,
-    .action-item-actions,
-    .btn-group,
-    .empty-state .btn,
-    .form-actions,
-    .export-options,
-    .btn {
-        display: none !important;
-    }
+    @media (max-width: 576px) {
+        .action-items-container {
+            padding: 10px;
+        }
         
+        .meeting-info {
+            padding: 15px;
+        }
+        
+        .stat-number {
+            font-size: 1.8rem;
+        }
+        
+        .table th,
+        .table td {
+            padding: 10px 8px;
+        }
+    }
+    
+    /* Print styles */
+    @media print {
+        .sidebar, 
+        .navbar, 
+        .header, 
+        .footer,
         .action-card-header,
         .action-item-actions,
         .btn-group,
-        .empty-state .btn {
+        .empty-state .btn,
+        .form-actions,
+        .export-options,
+        .btn {
             display: none !important;
         }
         
         .action-card-container {
             border: none !important;
-            box-shadow: none !important;
-        }
-        
-        .action-item-card {
-            break-inside: avoid;
-            border: 1px solid #ddd !important;
             box-shadow: none !important;
         }
         
@@ -457,43 +534,51 @@ if ($meeting) {
             background-color: #f8f9fa !important;
             color: #000 !important;
         }
+        
+        .action-items-container {
+            background: white !important;
+            padding: 0 !important;
+        }
     }
 </style>
 
 <div class="action-items-container">
     <div class="action-card-container">
+        <!-- Header Section -->
         <div class="action-card-header">
             <!-- Title with icon -->
-            <h4 class="form-header">
-                <span class="icon-circle">
-                    <i class="fa fa-tasks"></i>
-                </span>
-                <?= $pageTitle ?>
-            </h4>
+            <div class="mb-3">
+                <h4 class="form-header">
+                    <span class="icon-circle">
+                        <i class="fa fa-tasks"></i>
+                    </span>
+                    <?= $pageTitle ?>
+                </h4>
+            </div>
 
             <!-- Decorative double line -->
             <hr class="double-line">
 
             <!-- Meeting Information - Only show if meeting exists -->
             <?php if ($meeting): ?>
-                <div class="meeting-info mb-3">
+                <div class="meeting-info mb-4">
                     <div class="row">
-                        <div class="col-md-6">
-                            <label>Meeting Title</label>
+                        <div class="col-md-6 mb-3 mb-md-0">
+                            <label><i class="fas fa-heading me-2"></i>Meeting Title</label>
                             <div class="value"><?= Html::encode($meeting->title) ?></div>
                         </div>
                         <div class="col-md-6">
-                            <label>Meeting Time</label>
+                            <label><i class="fas fa-clock me-2"></i>Meeting Time</label>
                             <div class="value">
-                                <?= $meeting->start_time ? Yii::$app->formatter->asDate($meeting->start_time) . ' ' . Yii::$app->formatter->asTime($meeting->start_time, 'short') : 'Not set' ?>
+                                <?= $meeting->start_time ? Yii::$app->formatter->asDate($meeting->start_time, 'medium') . ' ' . Yii::$app->formatter->asTime($meeting->start_time, 'short') : 'Not set' ?>
                                 <?= $meeting->end_time ? ' - ' . Yii::$app->formatter->asTime($meeting->end_time, 'short') : '' ?>
                             </div>
                         </div>
                     </div>
                     <?php if ($meeting->location): ?>
-                        <div class="row mt-2">
+                        <div class="row mt-3">
                             <div class="col-12">
-                                <label>Location</label>
+                                <label><i class="fas fa-map-marker-alt me-2"></i>Location</label>
                                 <div class="value"><?= Html::encode($meeting->location) ?></div>
                             </div>
                         </div>
@@ -503,55 +588,55 @@ if ($meeting) {
 
             <!-- Statistics Row -->
             <?php if ($actionItems): ?>
-            <div class="row mb-4">
-                <?php
-                // Predefine all possible status values
-                $stats = [
-                    'total' => count($actionItems),
-                    'pending' => 0,
-                    'in_progress' => 0,
-                    'completed' => 0,
-                    'overdue' => 0
-                ];
-                
-                foreach ($actionItems as $item) {
-                    // Ensure the status value exists in the stats array
-                    $status = strtolower($item->status);
-                    if (isset($stats[$status])) {
-                        $stats[$status]++;
-                    } else {
-                        // If status is not in predefined array, add to pending or other default category
-                        $stats['pending']++;
-                    }
+            <div class="stats-container">
+                <div class="row">
+                    <?php
+                    // Predefine all possible status values
+                    $stats = [
+                        'total' => count($actionItems),
+                        'pending' => 0,
+                        'in_progress' => 0,
+                        'completed' => 0,
+                        'overdue' => 0
+                    ];
                     
-                    if ($item->due_date && strtotime($item->due_date) < time() && $item->status !== 'completed') {
-                        $stats['overdue']++;
+                    foreach ($actionItems as $item) {
+                        $status = strtolower($item->status);
+                        if (isset($stats[$status])) {
+                            $stats[$status]++;
+                        } else {
+                            $stats['pending']++;
+                        }
+                        
+                        if ($item->due_date && strtotime($item->due_date) < time() && $item->status !== 'completed') {
+                            $stats['overdue']++;
+                        }
                     }
-                }
-                ?>
-                
-                <div class="col-md-3">
-                    <div class="stat-card">
-                        <div class="stat-number"><?= $stats['total'] ?></div>
-                        <div class="stat-label">Total Items</div>
+                    ?>
+                    
+                    <div class="col-md-3 col-6 mb-3">
+                        <div class="stat-card">
+                            <div class="stat-number"><?= $stats['total'] ?></div>
+                            <div class="stat-label">Total Items</div>
+                        </div>
                     </div>
-                </div>
-                <div class="col-md-3">
-                    <div class="stat-card">
-                        <div class="stat-number"><?= $stats['pending'] ?></div>
-                        <div class="stat-label">Pending</div>
+                    <div class="col-md-3 col-6 mb-3">
+                        <div class="stat-card">
+                            <div class="stat-number"><?= $stats['pending'] ?></div>
+                            <div class="stat-label">Pending</div>
+                        </div>
                     </div>
-                </div>
-                <div class="col-md-3">
-                    <div class="stat-card">
-                        <div class="stat-number"><?= $stats['in_progress'] ?></div>
-                        <div class="stat-label">In Progress</div>
+                    <div class="col-md-3 col-6 mb-3">
+                        <div class="stat-card">
+                            <div class="stat-number"><?= $stats['in_progress'] ?></div>
+                            <div class="stat-label">In Progress</div>
+                        </div>
                     </div>
-                </div>
-                <div class="col-md-3">
-                    <div class="stat-card">
-                        <div class="stat-number"><?= $stats['overdue'] ?></div>
-                        <div class="stat-label">Overdue</div>
+                    <div class="col-md-3 col-6 mb-3">
+                        <div class="stat-card">
+                            <div class="stat-number"><?= $stats['overdue'] ?></div>
+                            <div class="stat-label">Overdue</div>
+                        </div>
                     </div>
                 </div>
             </div>
@@ -561,31 +646,31 @@ if ($meeting) {
             <div class="form-actions">
                 <?php if ($meeting): ?>
                     <?= Html::a(
-                        '<i class="fa fa-arrow-left"></i> Back to Meetings',
+                        '<i class="fa fa-arrow-left me-2"></i> Back to Meetings',
                         ['meetings/index'],
                         ['class' => 'btn btn-cancel']
                     ) ?>
                     
                     <?= Html::a(
-                        '<i class="fa fa-eye"></i> View Meeting',
+                        '<i class="fa fa-eye me-2"></i> View Meeting',
                         ['meetings/view', 'id' => $meeting->id],
                         ['class' => 'btn btn-cancel']
                     ) ?>
                     
                     <?= Html::a(
-                        '<i class="fa fa-plus"></i> New Action Item',
+                        '<i class="fa fa-plus me-2"></i> New Action Item',
                         ['create', 'meeting_id' => $meeting->id],
                         ['class' => 'btn btn-submit']
                     ) ?>
                 <?php else: ?>
                     <?= Html::a(
-                        '<i class="fa fa-arrow-left"></i> Back to Dashboard',
+                        '<i class="fa fa-arrow-left me-2"></i> Back to Dashboard',
                         ['company/dashboard', 'company_id' => Yii::$app->user->identity->company_id ?? null],
                         ['class' => 'btn btn-cancel']
                     ) ?>
                     
                     <?= Html::a(
-                        '<i class="fa fa-calendar"></i> View Meetings',
+                        '<i class="fa fa-calendar me-2"></i> View Meetings',
                         ['meetings/index'],
                         ['class' => 'btn btn-cancel']
                     ) ?>
@@ -593,29 +678,32 @@ if ($meeting) {
             </div>
         </div>
 
+        <!-- Body Section -->
         <div class="action-card-body">
             <?php if ($actionItems): ?>
                 <!-- Action Items Table View -->
                 <div class="mb-4">
-                    <h5 class="form-header">
-                        <span class="icon-circle">
-                            <i class="fa fa-list-ul"></i>
-                        </span>
-                        Action Items List (<?= count($actionItems) ?>)
-                    </h5>
+                    <div class="table-header">
+                        <h5 class="form-header mb-0">
+                            <span class="icon-circle" style="width: 30px; height: 30px;">
+                                <i class="fa fa-list-ul"></i>
+                            </span>
+                            Action Items List (<?= count($actionItems) ?>)
+                        </h5>
+                    </div>
                     <hr class="double-line">
                     
                     <div class="table-responsive">
                         <table class="table">
                             <thead>
                                 <tr>
-                                    <th width="40">#</th>
+                                    <th width="40" class="text-center">#</th>
                                     <th>Description</th>
                                     <th>Status</th>
                                     <th>Due Date</th>
                                     <th>Assigned To</th>
                                     <th>Related Agenda</th>
-                                    <th width="120" class="text-center">Actions</th>
+                                    <th width="140" class="text-center">Actions</th>
                                 </tr>
                             </thead>
                             <tbody>
@@ -626,15 +714,19 @@ if ($meeting) {
                                                 strtolower($item->status) !== 'completed';
                                     ?>
                                     <tr class="<?= $isOverdue ? 'table-row-warning' : '' ?>">
-                                        <td>
-                                            <div class="text-center text-muted"><?= $index + 1 ?></div>
+                                        <td class="text-center text-muted font-weight-bold">
+                                            <?= $index + 1 ?>
                                         </td>
                                         <td>
-                                            <div class="action-description">
-                                                <div class="font-weight-medium">
-                                                    <?= Html::encode(mb_strimwidth($item->description, 0, 80, '...')) ?>
-                                                </div>
+                                            <div class="font-weight-medium mb-1">
+                                                <?= Html::encode(mb_strimwidth($item->description, 0, 80, '...')) ?>
                                             </div>
+                                            <?php if ($item->notes): ?>
+                                                <small class="text-muted d-block mt-1">
+                                                    <i class="fas fa-sticky-note fa-xs me-1"></i>
+                                                    <?= Html::encode(mb_strimwidth($item->notes, 0, 50, '...')) ?>
+                                                </small>
+                                            <?php endif; ?>
                                         </td>
                                         <td>
                                             <?php
@@ -647,23 +739,23 @@ if ($meeting) {
                                             $config = $statusConfig[$status] ?? ['class' => 'secondary', 'icon' => 'question', 'label' => ucfirst($status)];
                                             ?>
                                             <span class="badge badge-<?= $config['class'] ?>">
-                                                <i class="fas fa-<?= $config['icon'] ?> fa-xs mr-1"></i>
+                                                <i class="fas fa-<?= $config['icon'] ?> fa-xs me-1"></i>
                                                 <?= $config['label'] ?>
                                             </span>
                                             <?php if ($isOverdue): ?>
-                                                <small class="text-warning d-block mt-1">
-                                                    <i class="fas fa-exclamation-circle fa-xs mr-1"></i>
+                                                <small class="text-danger d-block mt-1">
+                                                    <i class="fas fa-exclamation-circle fa-xs me-1"></i>
                                                     Overdue
                                                 </small>
                                             <?php endif; ?>
                                         </td>
                                         <td>
                                             <?php if ($item->due_date): ?>
-                                                <div class="<?= $isOverdue ? 'text-warning font-weight-bold' : 'text-gray-700' ?>">
+                                                <div class="<?= $isOverdue ? 'text-danger font-weight-bold' : 'text-gray-700' ?>">
                                                     <?= Yii::$app->formatter->asDate($item->due_date, 'medium') ?>
                                                 </div>
                                                 <?php if ($isOverdue): ?>
-                                                    <small class="text-warning">
+                                                    <small class="text-danger">
                                                         <?= floor((time() - strtotime($item->due_date)) / (60 * 60 * 24)) ?> days overdue
                                                     </small>
                                                 <?php endif; ?>
@@ -674,7 +766,7 @@ if ($meeting) {
                                         <td>
                                             <?php if ($item->assigned_to): ?>
                                                 <div class="d-flex align-items-center">
-                                                    <div class="avatar-circle mr-2">
+                                                    <div class="avatar-circle me-2">
                                                         <div class="avatar-initials">
                                                             <?php 
                                                             $initials = 'U';
@@ -697,7 +789,7 @@ if ($meeting) {
                                                         </div>
                                                     </div>
                                                     <div>
-                                                        <div class="text-sm">
+                                                        <div class="text-sm font-weight-medium">
                                                             <?php 
                                                             try {
                                                                 echo $item->assignedUser ? 
@@ -711,13 +803,13 @@ if ($meeting) {
                                                     </div>
                                                 </div>
                                             <?php else: ?>
-                                                <span class="text-muted">Unassigned</span>
+                                                <span class="text-muted">—</span>
                                             <?php endif; ?>
                                         </td>
                                         <td>
                                             <?php if ($item->agenda_item_id && $item->agendaItem): ?>
-                                                <div class="agenda-link">
-                                                    <i class="fas fa-link fa-xs text-primary mr-1"></i>
+                                                <div class="d-flex align-items-center">
+                                                    <i class="fas fa-link fa-xs text-primary me-2"></i>
                                                     <span class="text-sm">
                                                         <?= Html::encode(mb_strimwidth($item->agendaItem->title, 0, 40, '...')) ?>
                                                     </span>
@@ -727,7 +819,7 @@ if ($meeting) {
                                             <?php endif; ?>
                                         </td>
                                         <td class="text-center">
-                                            <div class="action-item-actions">
+                                            <div class="action-buttons">
                                                 <?= Html::a('<i class="fas fa-eye"></i>', 
                                                     ['view', 'id' => $item->id], 
                                                     [
@@ -764,9 +856,9 @@ if ($meeting) {
 
                 <!-- Export Options -->
                 <?php if ($meeting): ?>
-                    <div class="mt-4">
-                        <h5 class="form-header">
-                            <span class="icon-circle">
+                    <div class="export-options">
+                        <h5 class="form-header mb-3">
+                            <span class="icon-circle" style="width: 30px; height: 30px;">
                                 <i class="fa fa-download"></i>
                             </span>
                             Export Options
@@ -774,21 +866,19 @@ if ($meeting) {
                         <hr class="double-line">
                         
                         <div class="d-flex flex-wrap gap-2">
-                        <?= Html::a('<i class="fas fa-file-pdf mr-2"></i> PDF', 
-    '#', 
-    [
-        'class' => 'btn btn-outline-danger btn-sm',
-        'onclick' => 'window.print(); return false;'
-    ]
-) ?>
+                            <?= Html::a('<i class="fas fa-file-pdf me-2"></i> PDF', 
+                                '#', 
+                                [
+                                    'class' => 'btn btn-outline-danger',
+                                    'onclick' => 'window.print(); return false;'
+                                ]
+                            ) ?>
                             
-                         <!--    < ?= Html::a('<i class="fas fa-file-excel mr-2"></i> Excel', 
-                                ['export', 'format' => 'excel', 'meeting_id' => $meeting->id], 
-                                ['class' => 'btn btn-outline-success btn-sm']
-                            ) ?> -->
-                            
-                            <?= Html::a('<i class="fas fa-print mr-2"></i> Print', '#', 
-                                ['class' => 'btn btn-outline-secondary btn-sm', 'onclick' => 'window.print(); return false;']
+                            <?= Html::a('<i class="fas fa-print me-2"></i> Print', '#', 
+                                [
+                                    'class' => 'btn btn-outline-secondary',
+                                    'onclick' => 'window.print(); return false;'
+                                ]
                             ) ?>
                         </div>
                     </div>
@@ -803,18 +893,18 @@ if ($meeting) {
                     <h5 class="empty-state-title">No Action Items Found</h5>
                     <p class="empty-state-text">
                         <?php if ($meeting): ?>
-                            Start tracking meeting outcomes by creating your first action item.
+                            No action items have been created for this meeting yet. Start tracking meeting outcomes by creating your first action item.
                         <?php else: ?>
-                            No action items found for this company.
+                            No action items found. Create action items through meetings to track tasks and follow-ups.
                         <?php endif; ?>
                     </p>
                     <?php if ($meeting): ?>
-                        <?= Html::a('<i class="fas fa-plus mr-2"></i> Create Action Item', 
+                        <?= Html::a('<i class="fas fa-plus me-2"></i> Create Action Item', 
                             ['create', 'meeting_id' => $meeting->id], 
                             ['class' => 'btn btn-submit']
                         ) ?>
                     <?php else: ?>
-                        <?= Html::a('<i class="fas fa-calendar mr-2"></i> View Meetings', 
+                        <?= Html::a('<i class="fas fa-calendar me-2"></i> View Meetings', 
                             ['meetings/index'], 
                             ['class' => 'btn btn-submit']
                         ) ?>
@@ -850,42 +940,11 @@ $(document).ready(function() {
         }
     );
     
-    // Add hover effect to action item cards
-    $('.action-item-card').hover(
-        function() {
-            $(this).addClass('action-item-hover');
-        },
-        function() {
-            $(this).removeClass('action-item-hover');
-        }
-    );
-    
-    // Print styles
-    var printCSS = '\
-        @media print {\
-            .action-card-container {\
-                box-shadow: none !important;\
-                border: 1px solid #ddd !important;\
-            }\
-            .btn, .form-actions, .empty-state .btn, .action-item-actions {\
-                display: none !important;\
-            }\
-            .action-item-card {\
-                break-inside: avoid;\
-                border: 1px solid #ddd !important;\
-                box-shadow: none !important;\
-            }\
-            .table-responsive {\
-                border: none !important;\
-            }\
-            .table th {\
-                background-color: #f8f9fa !important;\
-                color: #000 !important;\
-            }\
-        }\
-    ';
-    
-    $('<style>').text(printCSS).appendTo('head');
+    // Initialize tooltips
+    $('[title]').tooltip({
+        placement: 'top',
+        trigger: 'hover'
+    });
 });
 JS;
 
