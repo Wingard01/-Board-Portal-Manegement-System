@@ -30,24 +30,36 @@ class ActionItemsController extends Controller
     /**
      * Lists all action items for a meeting
      */
-    public function actionIndex($meeting_id)
-    {
-        $user = Yii::$app->user->identity;
+   public function actionIndex($meeting_id = null)
+{
+    $user = Yii::$app->user->identity;
+    
+    $query = ActionItems::find()
+        ->joinWith('meeting')
+        ->where(['meetings.company_id' => $user->company_id]);
+    
+    if ($meeting_id) {
         $meeting = Meetings::find()
             ->where(['id' => $meeting_id, 'company_id' => $user->company_id])
             ->one();
             
         if (!$meeting) throw new NotFoundHttpException('Meeting not found.');
-
-        $actionItems = ActionItems::find()
-            ->where(['meeting_id' => $meeting_id])
-            ->all();
-
-        return $this->render('index', [
-            'meeting' => $meeting,
-            'actionItems' => $actionItems
-        ]);
+        
+        $query->andWhere(['action_items.meeting_id' => $meeting_id]);
+        $title = "Action Items for: " . $meeting->title;
+    } else {
+        $meeting = null;
+        $title = "All Action Items";
     }
+    
+    $actionItems = $query->all();
+
+    return $this->render('index', [
+        'meeting' => $meeting,
+        'actionItems' => $actionItems,
+        'title' => $title
+    ]);
+}
 
     /**
      * Displays a single ActionItems model.

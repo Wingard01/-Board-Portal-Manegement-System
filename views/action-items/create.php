@@ -521,14 +521,14 @@ $this->params['breadcrumbs'][] = $this->title;
                         </div>
 
                         <!-- Status -->
-                        <div class="form-group">
-                            <?= $form->field($model, 'status')
+                       <!--  <div class="form-group">
+                            < ?= $form->field($model, 'status')
                                 ->dropDownList([
                                     'pending' => 'Pending',
                                     'in_progress' => 'In Progress',
                                     'completed' => 'Completed'
                                 ], ['class' => 'form-control form-select'])->label('Status') ?>
-                        </div>
+                        </div> -->
 
                         <!-- Due Date -->
                         <div class="form-group">
@@ -550,8 +550,8 @@ $this->params['breadcrumbs'][] = $this->title;
                         ->label('Description') ?>
                 </div>
 
-                <!-- File Upload Section -->
-                <div class="file-upload-container">
+                <!-- File Upload Section ->
+                <!- <div class="file-upload-container">
                     <h5 class="mb-3" style="color: #2c3e50; font-weight: 600;">
                         <i class="fas fa-paperclip"></i> File Attachments
                     </h5>
@@ -591,7 +591,7 @@ $this->params['breadcrumbs'][] = $this->title;
                         </div>
                     <?php endif; ?>
                     
-                    <!-- File Upload Area -->
+                    <!-- File Upload Area ->
                     <div class="file-upload-wrapper" id="fileUploadArea">
                         <div class="upload-icon">
                             <i class="fas fa-cloud-upload-alt"></i>
@@ -619,7 +619,7 @@ $this->params['breadcrumbs'][] = $this->title;
                         </div>
                     </div>
                     
-                    <!-- File List -->
+                    <!-- File List ->
                     <div class="file-list-container" id="fileListContainer" style="display: none;">
                         <div class="file-list-header">
                             <div class="file-list-title">
@@ -635,11 +635,11 @@ $this->params['breadcrumbs'][] = $this->title;
                         </div>
                     </div>
                     
-                    <!-- Help text -->
+                    <!-- Help text ->
                     <div class="field-hint mt-2">
                         <i class="fas fa-info-circle"></i> Optional: Attach supporting documents, images, or related files. You can select multiple files.
                     </div>
-                </div>
+                </div> -->
 
                 <!-- Form Actions -->
                 <div class="form-actions">

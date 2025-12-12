@@ -2,7 +2,14 @@
 use yii\helpers\Html;
 use yii\helpers\Url;
 
-$this->title = 'Action Items - ' . Html::encode($meeting->title);
+// Check if meeting exists before accessing its properties
+if ($meeting) {
+    $this->title = 'Action Items - ' . Html::encode($meeting->title);
+    $pageTitle = 'Action Items - ' . Html::encode($meeting->title);
+} else {
+    $this->title = 'All Action Items';
+    $pageTitle = 'All Action Items';
+}
 ?>
 
 <!-- Inline CSS for double line and compact inputs -->
@@ -109,7 +116,7 @@ $this->title = 'Action Items - ' . Html::encode($meeting->title);
         text-decoration: none;
     }
     
-    /* Meeting info box */
+    /* Meeting info box - only show when meeting exists */
     .meeting-info {
         background-color: #f8f9fa;
         border: 1px solid #dee2e6;
@@ -408,11 +415,21 @@ $this->title = 'Action Items - ' . Html::encode($meeting->title);
         }
     }
     
-    @media print {
-        .action-items-container {
-            padding: 0;
-            background: none;
-        }
+   @media print {
+    /* Hide sidebar and other elements */
+    .sidebar, 
+    .navbar, 
+    .header, 
+    .footer,
+    .action-card-header,
+    .action-item-actions,
+    .btn-group,
+    .empty-state .btn,
+    .form-actions,
+    .export-options,
+    .btn {
+        display: none !important;
+    }
         
         .action-card-header,
         .action-item-actions,
@@ -451,36 +468,38 @@ $this->title = 'Action Items - ' . Html::encode($meeting->title);
                 <span class="icon-circle">
                     <i class="fa fa-tasks"></i>
                 </span>
-                Action Items - <?= Html::encode($meeting->title) ?>
+                <?= $pageTitle ?>
             </h4>
 
             <!-- Decorative double line -->
             <hr class="double-line">
 
-            <!-- Meeting Information -->
-            <div class="meeting-info mb-3">
-                <div class="row">
-                    <div class="col-md-6">
-                        <label>Meeting Title</label>
-                        <div class="value"><?= Html::encode($meeting->title) ?></div>
-                    </div>
-                    <div class="col-md-6">
-                        <label>Meeting Time</label>
-                        <div class="value">
-                            <?= $meeting->start_time ? Yii::$app->formatter->asDate($meeting->start_time) . ' ' . Yii::$app->formatter->asTime($meeting->start_time, 'short') : 'Not set' ?>
-                            <?= $meeting->end_time ? ' - ' . Yii::$app->formatter->asTime($meeting->end_time, 'short') : '' ?>
+            <!-- Meeting Information - Only show if meeting exists -->
+            <?php if ($meeting): ?>
+                <div class="meeting-info mb-3">
+                    <div class="row">
+                        <div class="col-md-6">
+                            <label>Meeting Title</label>
+                            <div class="value"><?= Html::encode($meeting->title) ?></div>
+                        </div>
+                        <div class="col-md-6">
+                            <label>Meeting Time</label>
+                            <div class="value">
+                                <?= $meeting->start_time ? Yii::$app->formatter->asDate($meeting->start_time) . ' ' . Yii::$app->formatter->asTime($meeting->start_time, 'short') : 'Not set' ?>
+                                <?= $meeting->end_time ? ' - ' . Yii::$app->formatter->asTime($meeting->end_time, 'short') : '' ?>
+                            </div>
                         </div>
                     </div>
+                    <?php if ($meeting->location): ?>
+                        <div class="row mt-2">
+                            <div class="col-12">
+                                <label>Location</label>
+                                <div class="value"><?= Html::encode($meeting->location) ?></div>
+                            </div>
+                        </div>
+                    <?php endif; ?>
                 </div>
-                <?php if ($meeting->location): ?>
-                    <div class="row mt-2">
-                        <div class="col-12">
-                            <label>Location</label>
-                            <div class="value"><?= Html::encode($meeting->location) ?></div>
-                        </div>
-                    </div>
-                <?php endif; ?>
-            </div>
+            <?php endif; ?>
 
             <!-- Statistics Row -->
             <?php if ($actionItems): ?>
@@ -497,8 +516,9 @@ $this->title = 'Action Items - ' . Html::encode($meeting->title);
                 
                 foreach ($actionItems as $item) {
                     // Ensure the status value exists in the stats array
-                    if (isset($stats[$item->status])) {
-                        $stats[$item->status]++;
+                    $status = strtolower($item->status);
+                    if (isset($stats[$status])) {
+                        $stats[$status]++;
                     } else {
                         // If status is not in predefined array, add to pending or other default category
                         $stats['pending']++;
@@ -539,23 +559,37 @@ $this->title = 'Action Items - ' . Html::encode($meeting->title);
 
             <!-- Action Buttons -->
             <div class="form-actions">
-                <?= Html::a(
-                    '<i class="fa fa-arrow-left"></i> Back to Meetings',
-                    ['meetings/index'],
-                    ['class' => 'btn btn-cancel']
-                ) ?>
-                
-                <?= Html::a(
-                    '<i class="fa fa-eye"></i> View Meeting',
-                    ['meetings/view', 'id' => $meeting->id],
-                    ['class' => 'btn btn-cancel']
-                ) ?>
-                
-                <?= Html::a(
-                    '<i class="fa fa-plus"></i> New Action Item',
-                    ['create', 'meeting_id' => $meeting->id],
-                    ['class' => 'btn btn-submit']
-                ) ?>
+                <?php if ($meeting): ?>
+                    <?= Html::a(
+                        '<i class="fa fa-arrow-left"></i> Back to Meetings',
+                        ['meetings/index'],
+                        ['class' => 'btn btn-cancel']
+                    ) ?>
+                    
+                    <?= Html::a(
+                        '<i class="fa fa-eye"></i> View Meeting',
+                        ['meetings/view', 'id' => $meeting->id],
+                        ['class' => 'btn btn-cancel']
+                    ) ?>
+                    
+                    <?= Html::a(
+                        '<i class="fa fa-plus"></i> New Action Item',
+                        ['create', 'meeting_id' => $meeting->id],
+                        ['class' => 'btn btn-submit']
+                    ) ?>
+                <?php else: ?>
+                    <?= Html::a(
+                        '<i class="fa fa-arrow-left"></i> Back to Dashboard',
+                        ['company/dashboard', 'company_id' => Yii::$app->user->identity->company_id ?? null],
+                        ['class' => 'btn btn-cancel']
+                    ) ?>
+                    
+                    <?= Html::a(
+                        '<i class="fa fa-calendar"></i> View Meetings',
+                        ['meetings/index'],
+                        ['class' => 'btn btn-cancel']
+                    ) ?>
+                <?php endif; ?>
             </div>
         </div>
 
@@ -589,7 +623,7 @@ $this->title = 'Action Items - ' . Html::encode($meeting->title);
                                     <?php
                                     $isOverdue = $item->due_date && 
                                                 strtotime($item->due_date) < time() && 
-                                                $item->status !== 'completed';
+                                                strtolower($item->status) !== 'completed';
                                     ?>
                                     <tr class="<?= $isOverdue ? 'table-row-warning' : '' ?>">
                                         <td>
@@ -604,12 +638,13 @@ $this->title = 'Action Items - ' . Html::encode($meeting->title);
                                         </td>
                                         <td>
                                             <?php
+                                            $status = strtolower($item->status);
                                             $statusConfig = [
                                                 'pending' => ['class' => 'warning', 'icon' => 'clock', 'label' => 'Pending'],
                                                 'in_progress' => ['class' => 'primary', 'icon' => 'sync-alt', 'label' => 'In Progress'],
                                                 'completed' => ['class' => 'success', 'icon' => 'check', 'label' => 'Completed']
                                             ];
-                                            $config = $statusConfig[$item->status] ?? ['class' => 'secondary', 'icon' => 'question', 'label' => 'Unknown'];
+                                            $config = $statusConfig[$status] ?? ['class' => 'secondary', 'icon' => 'question', 'label' => ucfirst($status)];
                                             ?>
                                             <span class="badge badge-<?= $config['class'] ?>">
                                                 <i class="fas fa-<?= $config['icon'] ?> fa-xs mr-1"></i>
@@ -728,31 +763,36 @@ $this->title = 'Action Items - ' . Html::encode($meeting->title);
                 </div>
 
                 <!-- Export Options -->
-                <div class="mt-4">
-                    <h5 class="form-header">
-                        <span class="icon-circle">
-                            <i class="fa fa-download"></i>
-                        </span>
-                        Export Options
-                    </h5>
-                    <hr class="double-line">
-                    
-                    <div class="d-flex flex-wrap gap-2">
+                <?php if ($meeting): ?>
+                    <div class="mt-4">
+                        <h5 class="form-header">
+                            <span class="icon-circle">
+                                <i class="fa fa-download"></i>
+                            </span>
+                            Export Options
+                        </h5>
+                        <hr class="double-line">
+                        
+                        <div class="d-flex flex-wrap gap-2">
                         <?= Html::a('<i class="fas fa-file-pdf mr-2"></i> PDF', 
-                            ['export', 'format' => 'pdf', 'meeting_id' => $meeting->id], 
-                            ['class' => 'btn btn-outline-danger btn-sm', 'target' => '_blank']
-                        ) ?>
-                        
-                        <?= Html::a('<i class="fas fa-file-excel mr-2"></i> Excel', 
-                            ['export', 'format' => 'excel', 'meeting_id' => $meeting->id], 
-                            ['class' => 'btn btn-outline-success btn-sm']
-                        ) ?>
-                        
-                        <?= Html::a('<i class="fas fa-print mr-2"></i> Print', '#', 
-                            ['class' => 'btn btn-outline-secondary btn-sm', 'onclick' => 'window.print(); return false;']
-                        ) ?>
+    '#', 
+    [
+        'class' => 'btn btn-outline-danger btn-sm',
+        'onclick' => 'window.print(); return false;'
+    ]
+) ?>
+                            
+                         <!--    < ?= Html::a('<i class="fas fa-file-excel mr-2"></i> Excel', 
+                                ['export', 'format' => 'excel', 'meeting_id' => $meeting->id], 
+                                ['class' => 'btn btn-outline-success btn-sm']
+                            ) ?> -->
+                            
+                            <?= Html::a('<i class="fas fa-print mr-2"></i> Print', '#', 
+                                ['class' => 'btn btn-outline-secondary btn-sm', 'onclick' => 'window.print(); return false;']
+                            ) ?>
+                        </div>
                     </div>
-                </div>
+                <?php endif; ?>
 
             <?php else: ?>
                 <!-- Empty State -->
@@ -761,11 +801,24 @@ $this->title = 'Action Items - ' . Html::encode($meeting->title);
                         <i class="fas fa-clipboard-list"></i>
                     </div>
                     <h5 class="empty-state-title">No Action Items Found</h5>
-                    <p class="empty-state-text">Start tracking meeting outcomes by creating your first action item.</p>
-                    <?= Html::a('<i class="fas fa-plus mr-2"></i> Create Action Item', 
-                        ['create', 'meeting_id' => $meeting->id], 
-                        ['class' => 'btn btn-submit']
-                    ) ?>
+                    <p class="empty-state-text">
+                        <?php if ($meeting): ?>
+                            Start tracking meeting outcomes by creating your first action item.
+                        <?php else: ?>
+                            No action items found for this company.
+                        <?php endif; ?>
+                    </p>
+                    <?php if ($meeting): ?>
+                        <?= Html::a('<i class="fas fa-plus mr-2"></i> Create Action Item', 
+                            ['create', 'meeting_id' => $meeting->id], 
+                            ['class' => 'btn btn-submit']
+                        ) ?>
+                    <?php else: ?>
+                        <?= Html::a('<i class="fas fa-calendar mr-2"></i> View Meetings', 
+                            ['meetings/index'], 
+                            ['class' => 'btn btn-submit']
+                        ) ?>
+                    <?php endif; ?>
                 </div>
             <?php endif; ?>
         </div>
