@@ -107,12 +107,6 @@ $this->registerCss($css);
                 ],
 
                 [
-                    'attribute' => 'status',
-                    'format' => 'boolean',
-                    'header' => '<div class="th-flex"><i class="fas fa-toggle-on"></i><span>Status</span></div>',
-                ],
-
-                [
                     'attribute' => 'created_at',
                     'header' => '<div class="th-flex"><i class="fas fa-clock"></i><span>Created</span></div>',
                 ],

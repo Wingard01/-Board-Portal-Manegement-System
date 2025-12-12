@@ -1,29 +1,38 @@
 <?php
-
 use yii\helpers\Html;
 use yii\widgets\ActiveForm;
-
-/* @var $this yii\web\View */
-/* @var $model app\models\ManagementCommittee */
-/* @var $form yii\widgets\ActiveForm */
 ?>
 
 <div class="management-committee-form">
 
     <?php $form = ActiveForm::begin(); ?>
 
-    <?= $form->field($model, 'name')->textInput(['maxlength' => true]) ?>
+    <?= $form->field($model, 'name')->textInput([
+    'maxlength' => true,
+    'placeholder' => 'Full Committee Name (e.g. Audit & Risk Committee, Executive Committee)',
+]) ?>
 
-    <?= $form->field($model, 'type')->textInput(['maxlength' => true]) ?>
+<?= $form->field($model, 'type')->textInput([
+    'maxlength' => true,
+    'placeholder' => 'Short Code  (e.g. AUDIT, FIN, HR, EXCO)',
+]) ?>
 
-    <?= $form->field($model, 'description')->textarea(['rows' => 6]) ?>
+<?= $form->field($model, 'description')->textarea([
+    'rows' => 6,
+    'placeholder' => 'Brief description of this committee’s purpose and responsibilities...',
+]) ?>
 
-    <?= $form->field($model, 'status')->checkbox() ?>
 
     <div class="form-group">
-        <?= Html::submitButton('Save', ['class' => 'btn btn-success']) ?>
+        <?= Html::submitButton(
+            $model->isNewRecord ? 'Create Committee' : 'Update Committee',
+            ['class' => 'btn btn-primary']
+        ) ?>
     </div>
 
     <?php ActiveForm::end(); ?>
 
 </div>
+
+
+

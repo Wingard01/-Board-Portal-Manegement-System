@@ -12,7 +12,6 @@ use yii\db\ActiveRecord;
  * @property string $name
  * @property string $type
  * @property string|null $description
- * @property bool $status
  * @property string $created_at
  * @property string $updated_at
  */
@@ -34,7 +33,6 @@ class ManagementCommittee extends ActiveRecord
         return [
             [['name', 'type'], 'required'],
             [['description'], 'string'],
-            [['status'], 'boolean'],
             [['created_at', 'updated_at'], 'safe'],
             [['name', 'type'], 'string', 'max' => 255],
         ];
@@ -50,7 +48,6 @@ class ManagementCommittee extends ActiveRecord
             'name' => 'Committee Name',
             'type' => 'Committee Type',
             'description' => 'Description',
-            'status' => 'Active',
             'created_at' => 'Created At',
             'updated_at' => 'Updated At',
         ];

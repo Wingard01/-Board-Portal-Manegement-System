@@ -326,16 +326,7 @@ $canManageCompanyData = $companyId; // Both super admin and regular users if the
         <!-- For Regular Users: Company-Specific Management -->
         <?php if (!$isSuperAdmin && $canManageCompanyData): ?>
 
-            <!-- Departments (Company Specific) -->
-            <?php if (canAccessAny(['department.view', 'department.add'], $isSuperAdmin)): ?>
-                <li class="nav-item">
-                    <a class="nav-link <?= strpos($currentRoute, 'departments/') === 0 ? 'active' : '' ?>"
-                        href="<?= Url::to(['/departments/all-departments', 'company_id' => $companyId]) ?>">
-                        <span class="icon-bg"><i class="mdi mdi-domain menu-icon"></i></span>
-                        <span class="menu-title">Departments</span>
-                    </a>
-                </li>
-            <?php endif; ?>
+            
 
 
 

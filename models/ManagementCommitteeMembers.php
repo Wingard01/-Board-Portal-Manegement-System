@@ -12,7 +12,6 @@ use Yii;
  * @property int $user_id
  * @property string $role
  * @property string|null $date_joined
- * @property string|null $date_left
  * @property string|null $created_at
  * @property string|null $updated_at
  *
@@ -31,7 +30,7 @@ class ManagementCommitteeMembers extends \yii\db\ActiveRecord
         return [
             [['committee_id', 'user_id', 'role'], 'required'],
             [['committee_id', 'user_id'], 'integer'],
-            [['date_joined', 'date_left', 'created_at', 'updated_at'], 'safe'],
+            [['date_joined',  'created_at', 'updated_at'], 'safe'],
             [['role'], 'string', 'max' => 50],
             [['committee_id'], 'exist', 'skipOnError' => true,
                 'targetClass' => ManagementCommittee::class,
@@ -52,7 +51,7 @@ class ManagementCommitteeMembers extends \yii\db\ActiveRecord
             'user_id' => 'User',
             'role' => 'Role',
             'date_joined' => 'Date Joined',
-            'date_left' => 'Date Left',
+            
         ];
     }
 

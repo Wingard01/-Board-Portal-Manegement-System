@@ -25,7 +25,6 @@ $users = ArrayHelper::map(Users::find()->all(), 'id', 'fullname');
 
     <?= $form->field($model, 'date_joined')->input('date') ?>
 
-    <?= $form->field($model, 'date_left')->input('date') ?>
 
     <div class="form-group">
         <?= Html::submitButton('Save', ['class' => 'btn btn-primary']) ?>
