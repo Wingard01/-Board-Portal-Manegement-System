@@ -205,6 +205,40 @@ $this->params['breadcrumbs'][] = 'Add Agenda Item';
     .excel-icon { color: #217346; }
     .image-icon { color: #3498db; }
     .generic-icon { color: #6c757d; }
+    
+    /* File upload preview */
+    .file-upload-container {
+        margin-top: 10px;
+    }
+    
+    .file-preview {
+        display: flex;
+        align-items: center;
+        padding: 8px;
+        background-color: #f8f9fa;
+        border-radius: 4px;
+        margin-bottom: 5px;
+    }
+    
+    .file-preview-icon {
+        font-size: 1.2rem;
+        margin-right: 10px;
+    }
+    
+    .file-preview-info {
+        flex-grow: 1;
+    }
+    
+    .file-preview-name {
+        font-weight: 600;
+        font-size: 0.9rem;
+        color: #333;
+    }
+    
+    .file-preview-size {
+        font-size: 0.8rem;
+        color: #6c757d;
+    }
 </style>
 
 <div class="agenda-items-create">
@@ -261,7 +295,8 @@ $this->params['breadcrumbs'][] = 'Add Agenda Item';
                             <?= $form->field($model, 'title')
                                 ->textInput([
                                     'maxlength' => true,
-                                    'placeholder' => 'Enter agenda item title...'
+                                    'placeholder' => 'Enter agenda item title...',
+                                    'class' => 'form-control'
                                 ])
                                 ->label('Title') ?>
                         </div>
@@ -283,31 +318,32 @@ $this->params['breadcrumbs'][] = 'Add Agenda Item';
                     <!-- Right Column -->
                     <div class="col-md-6">
                         <!-- Status -->
-                        <div class="form-group">
-                            <?= $form->field($model, 'status')
+                    <!--     <div class="form-group">
+                            < ?= $form->field($model, 'status')
                                 ->dropDownList([
                                     'pending' => 'Pending',
                                     'in_progress' => 'In Progress',
                                     'completed' => 'Completed',
                                     'deferred' => 'Deferred',
                                     'cancelled' => 'Cancelled'
-                                ], ['class' => 'form-control form-select'])->label('Status') ?>
-                        </div>
+                                ], [
+                                    'class' => 'form-control form-select',
+                                    'prompt' => 'Select Status'
+                                ])->label('Status') ?>
+                        </div> -->
 
                         <!-- Time Allocation (Optional) -->
                         <div class="form-group">
-                            <?= $form->field($model, 'estimated_duration')->label('Estimated Duration (optional)') ?>
-                            <div class="input-group">
-                                <?= Html::activeTextInput($model, 'estimated_duration', [
-                                    'class' => 'form-control',
-                                    'placeholder' => 'Minutes',
+                            <?= $form->field($model, 'estimated_duration')
+                                ->textInput([
                                     'type' => 'number',
                                     'min' => '1',
-                                    'max' => '240'
-                                ]) ?>
-                                <span class="input-group-text">minutes</span>
-                            </div>
-                            <div class="field-hint">Optional: Estimated time needed for this agenda item</div>
+                                    'max' => '480',
+                                    'placeholder' => 'Minutes',
+                                    'class' => 'form-control'
+                                ])
+                                ->label('Estimated Duration (optional)') ?>
+                            <div class="field-hint">Optional: Estimated time needed for this agenda item (1-480 minutes)</div>
                         </div>
                     </div>
                 </div>
@@ -330,21 +366,27 @@ $this->params['breadcrumbs'][] = 'Add Agenda Item';
                     <div class="row">
                         <div class="col-md-6">
                             <div class="form-group">
-                                <label class="form-label">Presenter / Owner</label>
-                                <?= Html::activeTextInput($model, 'presenter', [
-                                    'class' => 'form-control',
-                                    'placeholder' => 'Name of person presenting this item'
-                                ]) ?>
+                                <?= $form->field($model, 'presenter')
+                                    ->textInput([
+                                        'maxlength' => true,
+                                        'placeholder' => 'Name of person presenting this item',
+                                        'class' => 'form-control'
+                                    ])
+                                    ->label('Presenter / Owner') ?>
                             </div>
                         </div>
-                        <div class="col-md-6">
+                       <!--  <div class="col-md-6">
                             <div class="form-group">
-                                <label class="form-label">Supporting Documents</label>
-                                <input type="file" class="form-control" id="agendaitems-attachments" name="AgendaItems[attachments][]" multiple>
-                                <div class="field-hint">Upload any supporting documents (PDF, Word, Excel, Images) - Max 10MB per file</div>
-                                <div id="file-list-container"></div>
+                                < ?= $form->field($model, 'documentFile')
+                                    ->fileInput([
+                                        'class' => 'form-control',
+                                        'id' => 'document-file-input'
+                                    ])
+                                    ->label('Supporting Document') ?>
+                                <div class="field-hint">Upload any supporting document (PDF, Word, Excel, Images, etc.) - Max 10MB</div>
+                                <div id="file-preview-container" class="file-upload-container"></div>
                             </div>
-                        </div>
+                        </div> -->
                     </div>
                 </div>
 
@@ -362,7 +404,8 @@ $this->params['breadcrumbs'][] = 'Add Agenda Item';
                                            class="form-check-input" 
                                            name="AgendaItems[linked_action_items][]" 
                                            value="<?= $actionItem->id ?>"
-                                           id="action_item_<?= $actionItem->id ?>">
+                                           id="action_item_<?= $actionItem->id ?>"
+                                           <?= ($actionItem->agenda_item_id == $model->id) ? 'checked' : '' ?>>
                                     <label class="form-check-label" for="action_item_<?= $actionItem->id ?>">
                                         <small>
                                             <strong><?= Html::encode(substr($actionItem->description, 0, 50)) ?>...</strong><br>
@@ -417,59 +460,53 @@ $this->params['breadcrumbs'][] = 'Add Agenda Item';
 $js = <<<JS
 $(document).ready(function() {
     // File upload preview
-    $('#agendaitems-attachments').on('change', function() {
-        const files = this.files;
-        const fileListContainer = $('#file-list-container');
-        fileListContainer.empty();
+    $('#document-file-input').on('change', function() {
+        const file = this.files[0];
+        const previewContainer = $('#file-preview-container');
+        previewContainer.empty();
         
-        if (files.length > 0) {
-            let fileList = $('<div class="file-upload-info mt-2"><small class="text-muted">Selected files:</small><ul class="file-list"></ul></div>');
-            const list = fileList.find('ul');
-            
-            let totalSize = 0;
+        if (file) {
             const maxSize = 10 * 1024 * 1024; // 10MB
             
-            for (let i = 0; i < files.length; i++) {
-                const file = files[i];
-                totalSize += file.size;
-                
-                // Check file size
-                if (file.size > maxSize) {
-                    alert('File "' + file.name + '" exceeds the maximum size of 10MB.');
-                    this.value = '';
-                    fileListContainer.empty();
-                    return;
-                }
-                
-                // Determine file type icon
-                let iconClass = 'generic-icon';
-                let icon = 'fa-file';
-                
-                if (file.type.includes('pdf')) {
-                    iconClass = 'pdf-icon';
-                    icon = 'fa-file-pdf';
-                } else if (file.type.includes('word') || file.type.includes('doc')) {
-                    iconClass = 'word-icon';
-                    icon = 'fa-file-word';
-                } else if (file.type.includes('excel') || file.type.includes('sheet')) {
-                    iconClass = 'excel-icon';
-                    icon = 'fa-file-excel';
-                } else if (file.type.includes('image')) {
-                    iconClass = 'image-icon';
-                    icon = 'fa-file-image';
-                }
-                
-                const fileSize = (file.size / 1024).toFixed(2);
-                const listItem = $('<li><small><i class="fas ' + icon + ' file-icon ' + iconClass + ' mr-1"></i>' + 
-                                 file.name + ' (' + fileSize + ' KB)</small></li>');
-                list.append(listItem);
+            // Check file size
+            if (file.size > maxSize) {
+                alert('File "' + file.name + '" exceeds the maximum size of 10MB.');
+                this.value = '';
+                previewContainer.empty();
+                return;
             }
             
-            // Show total size
-            const totalSizeMB = (totalSize / (1024 * 1024)).toFixed(2);
-            list.append('<li><small><strong>Total: ' + files.length + ' file(s), ' + totalSizeMB + ' MB</strong></small></li>');
+            // Determine file type icon
+            let iconClass = 'generic-icon';
+            let icon = 'fa-file';
             
-            fileListContainer.append(fileList);
+            if (file.type.includes('pdf')) {
+                iconClass = 'pdf-icon';
+                icon = 'fa-file-pdf';
+            } else if (file.type.includes('word') || file.type.includes('doc')) {
+                iconClass = 'word-icon';
+                icon = 'fa-file-word';
+            } else if (file.type.includes('excel') || file.type.includes('sheet')) {
+                iconClass = 'excel-icon';
+                icon = 'fa-file-excel';
+            } else if (file.type.includes('image')) {
+                iconClass = 'image-icon';
+                icon = 'fa-file-image';
+            } else if (file.type.includes('zip') || file.type.includes('rar') || file.type.includes('7z')) {
+                icon = 'fa-file-archive';
+                iconClass = 'warning';
+            }
+            
+            const fileSize = (file.size / 1024 / 1024).toFixed(2);
+            const preview = $('<div class="file-preview">' +
+                '<div class="file-preview-icon"><i class="fas ' + icon + ' ' + iconClass + '"></i></div>' +
+                '<div class="file-preview-info">' +
+                    '<div class="file-preview-name">' + file.name + '</div>' +
+                    '<div class="file-preview-size">' + fileSize + ' MB</div>' +
+                '</div>' +
+            '</div>');
+            
+            previewContainer.append(preview);
         }
     });
     
@@ -482,13 +519,14 @@ $(document).ready(function() {
             return false;
         }
         
-        // Check file sizes before submit
-        const files = $('#agendaitems-attachments')[0].files;
-        const maxSize = 10 * 1024 * 1024; // 10MB
-        
-        for (let i = 0; i < files.length; i++) {
-            if (files[i].size > maxSize) {
-                alert('File "' + files[i].name + '" exceeds the maximum size of 10MB.');
+        // Check file size before submit
+        const fileInput = $('#document-file-input')[0];
+        if (fileInput.files.length > 0) {
+            const file = fileInput.files[0];
+            const maxSize = 10 * 1024 * 1024; // 10MB
+            
+            if (file.size > maxSize) {
+                alert('File "' + file.name + '" exceeds the maximum size of 10MB.');
                 return false;
             }
         }
@@ -501,7 +539,7 @@ $(document).ready(function() {
     // Add character counter for description
     const descriptionTextarea = $('#agendaitems-description');
     if (descriptionTextarea.length) {
-        const maxLength = 2000;
+        const maxLength = 5000;
         const counter = $('<small class="form-text text-muted float-right"></small>');
         descriptionTextarea.after(counter);
         
@@ -536,6 +574,11 @@ $(document).ready(function() {
             const checkedCheckboxes = $('input[name*="linked_action_items"]:checked').length;
             $('#select_all_action_items').prop('checked', totalCheckboxes === checkedCheckboxes);
         });
+        
+        // Initialize select all checkbox
+        const totalCheckboxes = $('input[name*="linked_action_items"]').length;
+        const checkedCheckboxes = $('input[name*="linked_action_items"]:checked').length;
+        $('#select_all_action_items').prop('checked', totalCheckboxes === checkedCheckboxes);
     }
 });
 JS;

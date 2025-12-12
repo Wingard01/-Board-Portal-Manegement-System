@@ -54,6 +54,9 @@ class Minutes extends \yii\db\ActiveRecord
             [['meeting_id'], 'exist', 'skipOnError' => true, 'targetClass' => Meetings::class, 'targetAttribute' => ['meeting_id' => 'id']],
             [['created_by'], 'exist', 'skipOnError' => true, 'targetClass' => Users::class, 'targetAttribute' => ['created_by' => 'id']],
             [['approved_by'], 'exist', 'skipOnError' => true, 'targetClass' => Users::class, 'targetAttribute' => ['approved_by' => 'id']],
+            ['meeting_id', 'unique', 'targetAttribute' => ['meeting_id'],
+         'message' => 'Minutes for this meeting already exist.']
+    
         ];
     }
 
