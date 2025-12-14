@@ -2,9 +2,9 @@
 
 return [
     'class' => 'yii\db\Connection',
-    'dsn' => 'pgsql:host=localhost;dbname=board_copy',
+    'dsn' => 'pgsql:host=localhost;dbname=crew_copy',
     'username' => 'postgres',
-    'password' => 'wingar022',
+    'password' => 'servicecops@admin',
     'charset' => 'utf8',
 
     // Schema cache options (for production environment)
