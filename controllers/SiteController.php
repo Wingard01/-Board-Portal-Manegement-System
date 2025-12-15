@@ -26,9 +26,6 @@ use app\models\Resolutions;
 
 class SiteController extends CompanyBaseController
 {
-    /* ---------------------------
-     * 1. Access & Verb Behaviors
-     * --------------------------- */
     public function behaviors()
     {
         return [
@@ -39,7 +36,7 @@ class SiteController extends CompanyBaseController
                     [
                         'actions' => ['logout', 'dashboard'],
                         'allow' => true,
-                        'roles' => ['@'], // only logged-in users
+                        'roles' => ['@'],
                     ],
                 ],
                 'denyCallback' => fn() => $this->redirect(['site/index']),
@@ -51,9 +48,6 @@ class SiteController extends CompanyBaseController
         ];
     }
 
-    /* ---------------------------
-     * 2. Built-in Actions
-     * --------------------------- */
     public function actions()
     {
         return [
@@ -64,7 +58,6 @@ class SiteController extends CompanyBaseController
             ],
         ];
     }
-
     public function actionIndex()
     {
         $user = Yii::$app->user->identity;
@@ -132,6 +125,8 @@ class SiteController extends CompanyBaseController
                         'Invalid credentials'
                     );
                 }
+
+                return $this->redirect($dashboards[0]['dashboard']);
             }
 
             $model->password = '';
@@ -184,7 +179,7 @@ class SiteController extends CompanyBaseController
         if (Yii::$app->user->isGuest) {
             return $this->redirect(['site/index']);
         }
-    
+
         $user = Yii::$app->user->identity;
     
         $companies = $user->companies; // should return an array of Company models
@@ -377,9 +372,6 @@ class SiteController extends CompanyBaseController
         return $this->render('about');
     }
 
-    /* ---------------------------
-     * 8. Password Reset Flow
-     * --------------------------- */
     public function actionRequestPasswordReset()
     {
         $model = new PasswordResetRequestForm();
@@ -467,9 +459,44 @@ class SiteController extends CompanyBaseController
      * --------------------------- */
     private function calculateCompletionRate(): int
     {
-        $total = ActionItems::find()->count();
-        $done = ActionItems::find()->where(['status' => 'completed'])->count();
-        return $total > 0 ? round(($done / $total) * 100) : 0;
+        $model = new PasswordResetRequestForm();
+        $this->layout = 'mainlog';
+
+        if ($model->load(Yii::$app->request->post()) && $model->validate()) {
+            if ($model->sendEmail()) {
+                Yii::$app->session->setFlash('success', 'Check your email for further instructions.');
+                return $this->goHome();
+            } else {
+                Yii::$app->session->setFlash('error', 'Unable to send reset email.');
+            }
+        }
+
+        return $this->render('requestPasswordResetToken', [
+            'model' => $model,
+        ]);
+    }
+    
+    public function actionResetPassword($token)
+    {
+        try {
+            $model = new \app\models\ResetPasswordForm($token);
+            $this->layout = 'mainlog';
+        } catch (\InvalidArgumentException $e) {
+            throw new \yii\web\BadRequestHttpException($e->getMessage());
+        }
+
+        if ($model->load(Yii::$app->request->post()) && $model->validate()) {
+            if ($model->resetPassword()) {
+                Yii::$app->session->setFlash('success', 'Your password has been successfully reset.');
+                return $this->redirect(['site/login']);
+            } else {
+                Yii::$app->session->setFlash('error', 'Unable to save the new password. Please try again.');
+            }
+        }
+
+        return $this->render('resetPassword', [
+            'model' => $model,
+        ]);
     }
 
     public function actionCheckSuperAdmin($username)

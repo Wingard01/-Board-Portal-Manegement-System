@@ -272,4 +272,47 @@ class ResolutionsController extends Controller
 
         throw new NotFoundHttpException('The requested resolution does not exist.');
     }
+    public function actionIndex($meeting_id = null)
+{
+    if ($meeting_id) {
+        // Get resolutions for a specific meeting
+        $meeting = \app\models\Meetings::findOne($meeting_id);
+        if (!$meeting) {
+            throw new \yii\web\NotFoundHttpException('Meeting not found.');
+        }
+        
+        $dataProvider = new \yii\data\ActiveDataProvider([
+            'query' => \app\models\Resolutions::find()
+                ->where(['meeting_id' => $meeting_id])
+                ->with(['agendaItem', 'approvedBy']),
+            'sort' => [
+                'defaultOrder' => ['resolution_date' => SORT_DESC],
+            ],
+            'pagination' => [
+                'pageSize' => 20,
+            ],
+        ]);
+
+        return $this->render('index', [
+            'dataProvider' => $dataProvider,
+            'meeting' => $meeting,
+        ]);
+    } else {
+        // Show all resolutions
+        $dataProvider = new \yii\data\ActiveDataProvider([
+            'query' => \app\models\Resolutions::find()->with(['agendaItem', 'approvedBy']),
+            'sort' => [
+                'defaultOrder' => ['resolution_date' => SORT_DESC],
+            ],
+            'pagination' => [
+                'pageSize' => 20,
+            ],
+        ]);
+
+        return $this->render('index', [
+            'dataProvider' => $dataProvider,
+            'meeting' => null,
+        ]);
+    }
+}
 }

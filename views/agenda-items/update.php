@@ -346,7 +346,7 @@ $this->title = 'Update Agenda Item: ' . Html::encode($model->title);
                                    value="<?= isset($model->presenter) ? $model->presenter : '' ?>">
                         </div>
                     </div>
-                    <div class="col-md-6">
+                   <!--  <div class="col-md-6">
                         <div class="form-group">
                             <label class="form-label">Supporting Documents</label>
                             <input type="file" class="form-control" id="supportingDocs" name="supportingDocs[]" multiple>
@@ -376,7 +376,7 @@ $this->title = 'Update Agenda Item: ' . Html::encode($model->title);
                                 </div>
                             <?php endif; ?>
                         </div>
-                    </div>
+                    </div> -->
                 </div>
             </div>
 

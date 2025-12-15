@@ -95,11 +95,6 @@ $this->registerCss($css);
                 <?= Html::a('<i class="fa fa-plus"></i>&nbsp;&nbsp;Create Meeting', ['create'], [
                     'class' => 'btn btn-primary'
                 ]) ?>
-
-                <!-- Add Participants button -->
-                <?= Html::a('<i class="fa fa-users"></i>&nbsp;&nbsp;Add Meeting Participants', ['participants/add'], [
-                    'class' => 'btn btn-primary ml-2'
-                ]) ?>
             </div>
         </div>
     </div>
