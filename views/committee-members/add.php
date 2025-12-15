@@ -1,4 +1,5 @@
 <?php
+
 use yii\helpers\Html;
 
 /* @var $this yii\web\View */
@@ -22,6 +23,7 @@ $this->params['breadcrumbs'][] = $this->title;
         margin: 8px 0 20px;
         position: relative;
     }
+
     .double-line::after {
         content: '';
         display: block;
@@ -31,6 +33,7 @@ $this->params['breadcrumbs'][] = $this->title;
         top: 3px;
         left: 0;
     }
+
     .form-header {
         font-size: 0.9rem;
         font-weight: 600;
@@ -41,10 +44,12 @@ $this->params['breadcrumbs'][] = $this->title;
         align-items: center;
         gap: 6px;
     }
+
     .form-header i {
         color: rgb(10, 12, 14);
         font-size: 1.1rem;
     }
+
     .icon-circle {
         background-color: #fff;
         border: 2px solid #000;
@@ -55,39 +60,48 @@ $this->params['breadcrumbs'][] = $this->title;
         width: 15px;
         height: 15px;
     }
+
     .icon-circle i {
         color: #000;
         font-size: 10px;
     }
+
     label {
         font-weight: 700;
         color: #4b4a4aff;
     }
+
     .form-control:not(textarea),
     .form-select {
         height: 32px !important;
         padding: 4px 8px !important;
         font-size: 0.9rem;
     }
+
     textarea.form-control {
         min-height: 100px !important;
     }
+
     .form-group.d-flex {
         justify-content: flex-start;
         gap: 8px;
     }
+
     .form-group.d-flex .btn {
         width: 140px;
         text-align: center;
     }
+
     ::placeholder {
         color: #6c757d !important;
         opacity: 1 !important;
     }
+
     /* Style for Select2 */
     .select2-container--krajee .select2-selection--multiple {
         min-height: 32px;
     }
+
     .select2-container--krajee .select2-selection--multiple .select2-selection__choice {
         background-color: #007bff;
         border-color: #007bff;
@@ -101,15 +115,15 @@ $this->params['breadcrumbs'][] = $this->title;
         color: #6c757d;
         margin-top: 5px;
     }
-    
+
     select[multiple] {
         min-height: 150px;
     }
-    
+
     select[multiple] option {
         padding: 5px 10px;
     }
-    
+
     select[multiple] option:checked {
         background-color: #007bff;
         color: white;
@@ -129,11 +143,11 @@ $this->params['breadcrumbs'][] = $this->title;
                 'model' => $model,
                 'committees' => $committees,
                 'users' => $users,
-                
+                'board_id' => $board_id,
                 'committee_id' => $committee_id,
             ]) ?>
 
-        
+
         </div>
     </div>
 </div>
