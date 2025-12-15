@@ -194,12 +194,12 @@ class SiteController extends Controller
         
 
         // Department Statistics
-     $departmentStats = [
+       $departmentStats = [
     'total' => Departments::find()
         ->where($companyId ? ['company_id' => $companyId] : [])
         ->count(),
       ];
-
+        
         // Upcoming Meetings (next 7 days)
         $upcomingMeetingsQuery = Meetings::find()
             ->where(['>=', 'start_time', $currentDate])

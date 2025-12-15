@@ -48,15 +48,21 @@ class UsersController extends CompanyBaseController
     {
         $currentUser = Yii::$app->user->identity;
 
+        // AUDIT LOG: View users list (company-specific)
+        $this->logAction(
+            \app\models\AuditLog::ACTION_VIEW,
+            \app\models\AuditLog::ENTITY_USER,
+            null,
+            'Company Users List'
+        );
+
         $query = Users::find();
 
         // Get list of company IDs the user is allowed to manage
         $allowedCompanies = $this->getUserAccessibleCompanies($currentUser);
 
-
         if (!$currentUser->isSuperAdmin()) {
-
-            // Parent company can see its own users + child companies’ users
+            // Parent company can see its own users + child companies' users
             $companyIds = Company::find()
                 ->where(['id' => $currentUser->company_id])
                 ->orWhere(['parent_id' => $currentUser->company_id])
@@ -102,6 +108,14 @@ class UsersController extends CompanyBaseController
      */
     public function actionAllUsers()
     {
+        // AUDIT LOG: View all users (superadmin view)
+        $this->logAction(
+            \app\models\AuditLog::ACTION_VIEW,
+            \app\models\AuditLog::ENTITY_USER,
+            null,
+            'All Users (Super Admin View)'
+        );
+
         $query = Users::find();
         $currentUser = Yii::$app->user->identity;
 
@@ -121,7 +135,6 @@ class UsersController extends CompanyBaseController
         ]);
     }
 
-
     public function actionViewSingle($id)
     {
         $model = $this->findModel($id);
@@ -131,6 +144,14 @@ class UsersController extends CompanyBaseController
         if (!$currentUser->isSuperAdmin() && $model->company_id != $currentUser->company_id) {
             throw new \yii\web\ForbiddenHttpException('You can only view users in your company.');
         }
+
+        // AUDIT LOG: View single user details
+        $this->logAction(
+            \app\models\AuditLog::ACTION_VIEW,
+            \app\models\AuditLog::ENTITY_USER,
+            $model->id,
+            $model->username
+        );
 
         return $this->render('view-single', [
             'model' => $model,
@@ -149,6 +170,14 @@ class UsersController extends CompanyBaseController
         if (!$model) {
             throw new NotFoundHttpException("User not found.");
         }
+
+        // AUDIT LOG: View user profile
+        $this->logAction(
+            \app\models\AuditLog::ACTION_VIEW,
+            \app\models\AuditLog::ENTITY_USER,
+            $model->id,
+            $model->username
+        );
 
         // Allow superadmin everything
         if ($currentUser->isSuperAdmin()) {
@@ -175,12 +204,9 @@ class UsersController extends CompanyBaseController
         return $this->render('view', ['model' => $model, 'currentUser' => $currentUser,]);
     }
 
-
     /**
      * ACTION FOR COMPANY ADMINS - Create users for their company only
      */
-
-
     public function actionCreate()
     {
         $model = new Users();
@@ -201,11 +227,11 @@ class UsersController extends CompanyBaseController
 
             $allowedCompanies = ArrayHelper::map($data, 'id', 'name');
         }
+        
         // Load roles for dropdown
         $roles = $this->getFilteredRoles();
 
         if ($model->load(Yii::$app->request->post())) {
-
             // Security: Prevent injection
             if (!$currentUser->isSuperAdmin()) {
                 // Override company but allow child companies
@@ -225,8 +251,20 @@ class UsersController extends CompanyBaseController
                     }
                 }
 
+                // AUDIT LOG: User created successfully
+                $this->logCrudOperation('CREATE', $model);
+                
                 Yii::$app->session->setFlash('success', 'User created successfully.');
                 return $this->redirect(['index']);
+            } else {
+                // AUDIT LOG: User creation failed
+                $this->logFailedAction(
+                    \app\models\AuditLog::ACTION_CREATE,
+                    \app\models\AuditLog::ENTITY_USER,
+                    null,
+                    'New User: ' . ($model->username ?? 'unknown'),
+                    'Validation failed: ' . json_encode($model->errors)
+                );
             }
         }
 
@@ -241,7 +279,6 @@ class UsersController extends CompanyBaseController
             'currentUser' => $currentUser,
         ]);
     }
-
 
     /**
      * ACTION FOR SUPER ADMINS - Add users with company selection
@@ -269,8 +306,20 @@ class UsersController extends CompanyBaseController
                     }
                 }
 
+                // AUDIT LOG: User created by superadmin
+                $this->logCrudOperation('CREATE', $model);
+                
                 Yii::$app->session->setFlash('success', 'User created successfully.');
                 return $this->redirect(['all-users']);
+            } else {
+                // AUDIT LOG: User creation failed by superadmin
+                $this->logFailedAction(
+                    \app\models\AuditLog::ACTION_CREATE,
+                    \app\models\AuditLog::ENTITY_USER,
+                    null,
+                    'New User (Superadmin): ' . ($model->username ?? 'unknown'),
+                    'Save failed: ' . json_encode($model->errors)
+                );
             }
         }
 
@@ -285,6 +334,8 @@ class UsersController extends CompanyBaseController
     {
         $model = $this->findModel($id);
         $currentUser = Yii::$app->user->identity;
+        
+        $oldAttributes = $model->oldAttributes;
 
         // RBAC roles
         $auth = Yii::$app->authManager;
@@ -294,7 +345,6 @@ class UsersController extends CompanyBaseController
         $model->role_name = $assignedRoles ? array_keys($assignedRoles)[0] : null;
 
         if ($model->load(Yii::$app->request->post())) {
-
             // 1. Handle password
             if (!empty($model->new_password)) {
                 $model->setPassword($model->new_password);
@@ -312,7 +362,6 @@ class UsersController extends CompanyBaseController
 
             // 3. Save user normally WITH validation
             if ($model->save()) {
-
                 // 4. Update RBAC role
                 if (!empty($model->role_name)) {
                     $auth->revokeAll($model->id);
@@ -322,12 +371,34 @@ class UsersController extends CompanyBaseController
                     }
                 }
 
+                // Calculate changes for audit log
+                $changes = [];
+                foreach ($model->attributes as $key => $value) {
+                    if (isset($oldAttributes[$key]) && $oldAttributes[$key] != $value) {
+                        $changes[$key] = [
+                            'old' => $oldAttributes[$key],
+                            'new' => $value
+                        ];
+                    }
+                }
+
+                // AUDIT LOG: User updated
+                $this->logCrudOperation('UPDATE', $model, $oldAttributes, $changes);
+                
                 Yii::$app->session->setFlash('success', 'User updated successfully!');
                 return $this->redirect(['all-users']);
+            } else {
+                // AUDIT LOG: User update failed
+                $this->logFailedAction(
+                    \app\models\AuditLog::ACTION_UPDATE,
+                    \app\models\AuditLog::ENTITY_USER,
+                    $model->id,
+                    $model->username,
+                    'Update failed: ' . json_encode($model->errors)
+                );
+                
+                Yii::$app->session->setFlash('error', print_r($model->getErrors(), true));
             }
-
-            // If save fails, display the exact errors
-            Yii::$app->session->setFlash('error', print_r($model->getErrors(), true));
         }
 
         return $this->render('update', [
@@ -347,9 +418,21 @@ class UsersController extends CompanyBaseController
             throw new \yii\web\ForbiddenHttpException('You can only delete users in your company.');
         }
 
+        // AUDIT LOG: User deletion (log before actual deletion)
+        $this->logCrudOperation('DELETE', $model);
+        
         if ($model->delete()) {
             Yii::$app->session->setFlash('success', 'User deleted successfully.');
         } else {
+            // AUDIT LOG: User deletion failed
+            $this->logFailedAction(
+                \app\models\AuditLog::ACTION_DELETE,
+                \app\models\AuditLog::ENTITY_USER,
+                $model->id,
+                $model->username,
+                'Deletion failed'
+            );
+            
             Yii::$app->session->setFlash('error', 'Failed to delete user.');
         }
 
@@ -367,6 +450,10 @@ class UsersController extends CompanyBaseController
             throw new \yii\web\ForbiddenHttpException('You can only assign roles to users in your company.');
         }
 
+        // Get old role before change
+        $oldRoles = $auth->getRolesByUser($model->id);
+        $oldRoleName = $oldRoles ? array_keys($oldRoles)[0] : null;
+
         if (Yii::$app->request->isPost) {
             $selectedRole = Yii::$app->request->post('role_name');
 
@@ -381,6 +468,18 @@ class UsersController extends CompanyBaseController
                     $model->role_name = $selectedRole;
                     $model->save(false);
 
+                    // AUDIT LOG: Role assignment
+                    $this->logAction(
+                        \app\models\AuditLog::ACTION_ASSIGN,
+                        \app\models\AuditLog::ENTITY_USER,
+                        $model->id,
+                        $model->username,
+                        $oldRoleName,
+                        $selectedRole,
+                        ['role' => ['old' => $oldRoleName, 'new' => $selectedRole]],
+                        \app\models\AuditLog::STATUS_SUCCESS
+                    );
+                    
                     Yii::$app->session->setFlash('success', 'Role assigned successfully.');
                     return $this->redirectAfterAction();
                 }
@@ -422,66 +521,12 @@ class UsersController extends CompanyBaseController
         return $roles;
     }
 
-    // public function actionEdit($id)
-    // {
-    //     $model = $this->findModel($id);
-    //     $currentUser = Yii::$app->user->identity;
-
-    //     // RBAC roles
-    //     $auth = Yii::$app->authManager;
-    //     $roles = $auth->getRoles();
-    //     $assignedRoles = $auth->getRolesByUser($model->id);
-
-    //     $model->role_name = $assignedRoles ? array_keys($assignedRoles)[0] : null;
-
-    //     if ($model->load(Yii::$app->request->post())) {
-
-    //         // 1. Handle password
-    //         if (!empty($model->new_password)) {
-    //             $model->setPassword($model->new_password);
-    //         }
-
-    //         // 2. Validate before saving
-    //         if (!$model->validate()) {
-    //             Yii::$app->session->setFlash('error', 'Please correct the errors.');
-    //             return $this->render('edit', [
-    //                 'model' => $model,
-    //                 'roles' => $roles,
-    //                 'currentUser' => $currentUser,
-    //             ]);
-    //         }
-
-    //         // 3. Save user normally WITH validation
-    //         if ($model->save()) {
-
-    //             // 4. Update RBAC role
-    //             if (!empty($model->role_name)) {
-    //                 $auth->revokeAll($model->id);
-    //                 $role = $auth->getRole($model->role_name);
-    //                 if ($role) {
-    //                     $auth->assign($role, $model->id);
-    //                 }
-    //             }
-
-    //             Yii::$app->session->setFlash('success', 'User updated successfully!');
-    //             return $this->redirect(['index']);
-    //         }
-
-    //         // If save fails, display the exact errors
-    //         Yii::$app->session->setFlash('error', print_r($model->getErrors(), true));
-    //     }
-
-    //     return $this->render('edit', [
-    //         'model' => $model,
-    //         'roles' => $roles,
-    //         'currentUser' => $currentUser,
-    //     ]);
-    // }
-
     public function actionEdit($id)
     {
         $model = $this->findModel($id);
         $currentUser = Yii::$app->user->identity;
+        
+        $oldAttributes = $model->oldAttributes;
 
         /* ---------------------------------------
            LOAD ALLOWED COMPANIES (same as create)
@@ -526,7 +571,6 @@ class UsersController extends CompanyBaseController
            PROCESS FORM SUBMISSION
         -----------------------------------------*/
         if ($model->load(Yii::$app->request->post())) {
-
             // ensure user is not assigning outside allowed companies
             if (
                 !$currentUser->isSuperAdmin() &&
@@ -542,7 +586,6 @@ class UsersController extends CompanyBaseController
             }
 
             if ($model->save()) {
-
                 // update RBAC role
                 $auth->revokeAll($model->id);
                 if (!empty($model->role_name)) {
@@ -552,11 +595,34 @@ class UsersController extends CompanyBaseController
                     }
                 }
 
+                // Calculate changes for audit log
+                $changes = [];
+                foreach ($model->attributes as $key => $value) {
+                    if (isset($oldAttributes[$key]) && $oldAttributes[$key] != $value) {
+                        $changes[$key] = [
+                            'old' => $oldAttributes[$key],
+                            'new' => $value
+                        ];
+                    }
+                }
+
+                // AUDIT LOG: User edited (company admin view)
+                $this->logCrudOperation('UPDATE', $model, $oldAttributes, $changes);
+                
                 Yii::$app->session->setFlash('success', 'User updated successfully.');
                 return $this->redirect(['index']);
+            } else {
+                // AUDIT LOG: User edit failed
+                $this->logFailedAction(
+                    \app\models\AuditLog::ACTION_UPDATE,
+                    \app\models\AuditLog::ENTITY_USER,
+                    $model->id,
+                    $model->username,
+                    'Edit failed: ' . json_encode($model->errors)
+                );
+                
+                Yii::$app->session->setFlash('error', print_r($model->getErrors(), true));
             }
-
-            Yii::$app->session->setFlash('error', print_r($model->getErrors(), true));
         }
 
         return $this->render('edit', [
@@ -566,7 +632,6 @@ class UsersController extends CompanyBaseController
             'currentUser' => $currentUser,
         ]);
     }
-
 
     /**
      * Smart redirect based on user type
@@ -587,5 +652,52 @@ class UsersController extends CompanyBaseController
             return $model;
         }
         throw new NotFoundHttpException('The requested user does not exist.');
+    }
+    
+    /**
+     * Export users to CSV/Excel (if you add this feature)
+     */
+    public function actionExport($type = 'csv')
+    {
+        $currentUser = Yii::$app->user->identity;
+        
+        // AUDIT LOG: Users export
+        $this->logExportAction(
+            \app\models\AuditLog::ENTITY_USER,
+            null,
+            'Users Export (' . ucfirst($type) . ')'
+        );
+        
+        // Your export logic here
+        // ...
+        
+        Yii::$app->session->setFlash('success', 'Users exported successfully.');
+        return $this->redirect(['index']);
+    }
+    
+    /**
+     * Bulk actions (if you add this feature)
+     */
+    public function actionBulkAction()
+    {
+        if (Yii::$app->request->isPost) {
+            $action = Yii::$app->request->post('action');
+            $userIds = Yii::$app->request->post('user_ids', []);
+            
+            if (!empty($userIds)) {
+                // AUDIT LOG: Bulk action
+                $this->logAction(
+                    'BULK_' . strtoupper($action),
+                    \app\models\AuditLog::ENTITY_USER,
+                    null,
+                    'Bulk action on ' . count($userIds) . ' users'
+                );
+                
+                // Process bulk action
+                // ...
+            }
+        }
+        
+        return $this->redirect(['index']);
     }
 }

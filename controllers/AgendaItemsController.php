@@ -13,7 +13,7 @@ use yii\filters\VerbFilter;
 use yii\filters\AccessControl;
 use yii\web\UploadedFile;
 
-class AgendaItemsController extends Controller
+class AgendaItemsController extends CompanyBaseController
 {
     public function behaviors()
     {

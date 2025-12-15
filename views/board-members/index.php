@@ -38,6 +38,32 @@ $css = <<<CSS
     background-color: #155ab6 !important;
     border-color: #155ab6 !important;
 }
+.board-member-index .btn.btn-secondary {
+    background-color: #fff !important;
+    border-color: #1a73e8 !important;
+    color: #1a73e8 !important;
+    font-size: 0.9rem !important;
+    font-weight: 600 !important;
+    padding: 6px 14px !important;
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+}
+.board-member-index .btn.btn-secondary:hover {
+    background-color: #1a73e8 !important;
+    color: #fff !important;
+}
+/* Primary button icon (white) */
+.board-member-index .btn.btn-primary i {
+    color: #fff !important;
+}
+/* Secondary button icon (blue) */
+.board-member-index .btn.btn-secondary i {
+    color: #1a73e8 !important;
+}
+.board-member-index .btn.btn-secondary:hover i {
+    color: #fff !important;
+}
 
 /* Action icons */
 .board-member-index .action-icon {
@@ -85,10 +111,6 @@ td {
     font-size: 0.9rem;
 }
 
-.btn-primary i {
-    color: #fff;
-}
-
 CSS;
 $this->registerCss($css);
 ?>
@@ -100,22 +122,49 @@ $this->registerCss($css);
             <h4><i class="fa fa-users"></i>&nbsp;<?= Html::encode($this->title) ?></h4>
         </div>
         <div class="col">
-            <div class="float-right">
+            <div class="float-right d-flex gap-2">
+                <!-- Back button using referrer -->
+                <?php if (Yii::$app->request->referrer && Yii::$app->request->referrer != Yii::$app->request->url): ?>
+                    <?= Html::a(
+                        '<i class="fa fa-arrow-left"></i> Back', 
+                        Yii::$app->request->referrer, 
+                        ['class' => 'btn btn-secondary']
+                    ) ?>
+                <?php endif; ?>
+                
+                <!-- Add Member button -->
+                <?php if (isset($boardId) && $boardId): ?>
+                    <?= Html::a(
+                        '<i class="fa fa-plus"></i>&nbsp;&nbsp;Add Member',
+                        ['ad', 'board_id' => $boardId],
+                        [
+                            'class' => 'btn btn-primary',
+                            'id' => 'btn-add-board-member',
+                            'title' => 'Smart Add - See existing members while adding new ones',
+                        ]
+                    ) ?>
+                <?php else: ?>
+                    <?= Html::a(
+                        '<i class="fa fa-plus"></i>&nbsp;&nbsp;Add Member',
+                        ['ad'],
+                        [
+                            'class' => 'btn btn-primary',
+                            'id' => 'btn-add-board-member',
+                        ]
+                    ) ?>
+                <?php endif; ?>
+
+                <!-- Optional: Add Board Members button (full workflow) -->
+                <!-- 
                 <?= Html::a(
-                    '<i class="fa fa-plus"></i>&nbsp;&nbsp;Add Member',
-                    ['add', 'board_id' => $boardId],  // pass board_id here
+                    '<i class="fa fa-plus-circle"></i>&nbsp;&nbsp;Add & Continue',
+                    isset($boardId) && $boardId ? ['add', 'board_id' => $boardId] : ['add'],
                     [
-                        'class' => 'btn btn-primary',
-                        'id' => 'btn-add-board-member',
+                        'class' => 'btn btn-outline-primary',
+                        'title' => 'Add members and continue to committees'
                     ]
                 ) ?>
-
-
-                <!-- Always visible Add Board Members button -->
-                <!-- < ?= Html::a('<i class="fa fa-users" style="color:white;"></i>&nbsp;&nbsp;Add Board Members', ['board-members/add'], [
-                    'class' => 'btn btn-primary ml-2'
-                ]) ?> -->
-
+                -->
             </div>
         </div>
     </div>
@@ -157,7 +206,7 @@ $this->registerCss($css);
                 // ],
                 [
                     'class' => 'yii\grid\ActionColumn',
-                    'template' => '{view} {update} {delete}',
+                    'template' => '{view} {edit} {delete}',
                     'buttons' => [
                         'view' => function ($url, $model) {
                             return Html::a(
@@ -169,7 +218,7 @@ $this->registerCss($css);
                                 ]
                             );
                         },
-                        'update' => function ($url, $model) {
+                        'edit' => function ($url, $model) {
                             if (Yii::$app->user->can('board-member.update')) {
                                 return Html::a('<i class="fas fa-edit"></i>', ['edit', 'id' => $model->id], [
                                     'title' => 'Edit',

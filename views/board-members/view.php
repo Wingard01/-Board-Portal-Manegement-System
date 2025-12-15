@@ -152,7 +152,18 @@ $this->registerCss($css);
 
         <tr>
             <td class="label">User:</td>
-            <td class="value"><?= $model->user ? Html::encode($model->user->username) : '-' ?></td>
+            <td class="value">
+    <?php if ($model->user): ?>
+        <?= Html::a(
+            Html::encode($model->user->username),
+            ['/users/view', 'id' => $model->user->id],
+            ['class' => 'text-primary', 'style' => 'font-weight:500; text-decoration:underline;']
+        ) ?>
+    <?php else: ?>
+        -
+    <?php endif; ?>
+</td>
+
         </tr>
 
         <tr>

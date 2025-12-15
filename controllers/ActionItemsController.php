@@ -12,7 +12,7 @@ use yii\web\Controller;
 use yii\web\NotFoundHttpException;
 use yii\filters\VerbFilter;
 
-class ActionItemsController extends Controller
+class ActionItemsController extends CompanyBaseController
 {
     public function behaviors()
     {
