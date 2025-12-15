@@ -24,32 +24,34 @@ class BoardsController extends CompanyBaseController
      * ADD BOARD (create & save)
      */
     public function actionAdd()
-    {
-        $model = new Boards();
+{
+    $model = new Boards();
 
-        // Fetch all companies where user has board.create permission
-        $userId = Yii::$app->user->id;
+    // Fetch all companies where user has board.create permission
+    $userId = Yii::$app->user->id;
 
-        // Example: using a helper method to get allowed companies
-        $allowedCompanies = Company::getUserAllowedCompanies($userId, 'board.create');
+    // Example: using a helper method to get allowed companies
+    $allowedCompanies = Company::getUserAllowedCompanies($userId, 'board.create');
 
-        // Prepare dropdown data
-        $companyList = ArrayHelper::map($allowedCompanies, 'id', 'name');
+    // Prepare dropdown data
+    $companyList = ArrayHelper::map($allowedCompanies, 'id', 'name');
 
-        if ($model->load(Yii::$app->request->post()) && $model->save()) {
-            Yii::$app->session->setFlash('success', 'Board created successfully.');
-            return $this->redirect([
-                'board-members/add',
-                'board_id' => $model->id
-            ]);
-        }
-
-        return $this->render('add', [
-            'model' => $model,
-            'companyList' => $companyList,
+    if ($model->load(Yii::$app->request->post()) && $model->save()) {
+        Yii::$app->session->setFlash('success', 'Board created successfully.');
+        
+        // Always pass 'next' => 'committee' to continue the workflow
+        return $this->redirect([
+            'board-members/add',
+            'board_id' => $model->id,
+            'next' => 'committee'  // This tells board-members to continue to committee
         ]);
     }
 
+    return $this->render('add', [
+        'model' => $model,
+        'companyList' => $companyList,
+    ]);
+}
     public function actionNextStep($board_id)
     {
         $board = Boards::findOne($board_id);
@@ -69,14 +71,24 @@ class BoardsController extends CompanyBaseController
     public function actionEdit($id)
     {
         $model = $this->findModel($id);
+        
+        // Check if user has permission to edit this board
+        $userId = Yii::$app->user->id;
+        
+        // Get accessible companies for the user
+        $allowedCompanies = Company::getUserAllowedCompanies($userId, 'board.update');
+        
+        // Prepare dropdown data
+        $companyList = ArrayHelper::map($allowedCompanies, 'id', 'name');
 
         if ($model->load(Yii::$app->request->post()) && $model->save()) {
             Yii::$app->session->setFlash('success', 'Board updated successfully.');
-            return $this->redirect(['index']);
+            return $this->redirect(['view', 'id' => $model->id]);
         }
 
         return $this->render('edit', [
             'model' => $model,
+            'companyList' => $companyList,
         ]);
     }
 
@@ -167,4 +179,18 @@ class BoardsController extends CompanyBaseController
 
         throw new NotFoundHttpException('The requested board does not exist.');
     }
+
+    public function actionView($id)
+{
+    $model = Boards::findOne($id);
+
+    if (!$model) {
+        throw new NotFoundHttpException('Board not found.');
+    }
+
+    return $this->render('view', [
+        'model' => $model,
+    ]);
+}
+
 }

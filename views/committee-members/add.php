@@ -1,6 +1,13 @@
 <?php
-
 use yii\helpers\Html;
+
+/* @var $this yii\web\View */
+/* @var $model app\models\CommitteeMembers */
+/* @var $committees array */
+/* @var $users array */
+/* @var $roles array */
+/* @var $next string */
+/* @var $committee_id int */
 
 $this->title = 'Add Committee Member';
 $this->params['breadcrumbs'][] = ['label' => 'Committee Members', 'url' => ['index']];
@@ -15,7 +22,6 @@ $this->params['breadcrumbs'][] = $this->title;
         margin: 8px 0 20px;
         position: relative;
     }
-
     .double-line::after {
         content: '';
         display: block;
@@ -25,7 +31,6 @@ $this->params['breadcrumbs'][] = $this->title;
         top: 3px;
         left: 0;
     }
-
     .form-header {
         font-size: 0.9rem;
         font-weight: 600;
@@ -36,12 +41,10 @@ $this->params['breadcrumbs'][] = $this->title;
         align-items: center;
         gap: 6px;
     }
-
     .form-header i {
         color: rgb(10, 12, 14);
         font-size: 1.1rem;
     }
-
     .icon-circle {
         background-color: #fff;
         border: 2px solid #000;
@@ -52,41 +55,64 @@ $this->params['breadcrumbs'][] = $this->title;
         width: 15px;
         height: 15px;
     }
-
     .icon-circle i {
         color: #000;
         font-size: 10px;
     }
-
     label {
         font-weight: 700;
         color: #4b4a4aff;
     }
-
     .form-control:not(textarea),
     .form-select {
         height: 32px !important;
         padding: 4px 8px !important;
         font-size: 0.9rem;
     }
-
     textarea.form-control {
         min-height: 100px !important;
     }
-
     .form-group.d-flex {
         justify-content: flex-start;
         gap: 8px;
     }
-
     .form-group.d-flex .btn {
         width: 140px;
         text-align: center;
     }
-
     ::placeholder {
         color: #6c757d !important;
         opacity: 1 !important;
+    }
+    /* Style for Select2 */
+    .select2-container--krajee .select2-selection--multiple {
+        min-height: 32px;
+    }
+    .select2-container--krajee .select2-selection--multiple .select2-selection__choice {
+        background-color: #007bff;
+        border-color: #007bff;
+        color: white;
+        margin-top: 4px;
+    }
+
+    /* Added styling for user multi-select CSS */
+    .multi-select-help {
+        font-size: 0.85rem;
+        color: #6c757d;
+        margin-top: 5px;
+    }
+    
+    select[multiple] {
+        min-height: 150px;
+    }
+    
+    select[multiple] option {
+        padding: 5px 10px;
+    }
+    
+    select[multiple] option:checked {
+        background-color: #007bff;
+        color: white;
     }
 </style>
 
@@ -103,39 +129,11 @@ $this->params['breadcrumbs'][] = $this->title;
                 'model' => $model,
                 'committees' => $committees,
                 'users' => $users,
-                'roles' => $roles,
+                
+                'committee_id' => $committee_id,
             ]) ?>
 
-            <?php
-            // In committee-members/add.php or _form.php, add:
-            ?>
-            <!-- Optional: Add more members or finish -->
-            <div class="row mt-3">
-                <div class="col-md-12">
-                    <div class="form-check">
-                        <?= Html::checkbox('add_another', false, [
-                            'id' => 'add-another',
-                            'class' => 'form-check-input'
-                        ]) ?>
-                        <?= Html::label('Add another member', 'add-another', [
-                            'class' => 'form-check-label',
-                            'style' => 'font-weight: 600;'
-                        ]) ?>
-                    </div>
-                </div>
-            </div>
-
-            <script>
-                $(document).ready(function() {
-                    // Handle the checkbox
-                    $('#committee-member-form').on('submit', function(e) {
-                        if ($('#add-another').is(':checked')) {
-                            // Don't redirect to finish
-                            $(this).append('<input type="hidden" name="stay_on_page" value="1">');
-                        }
-                    });
-                });
-            </script>
+        
         </div>
     </div>
 </div>

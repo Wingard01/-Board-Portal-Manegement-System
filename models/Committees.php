@@ -139,4 +139,10 @@ public function getDepartment()
                 ->via('board'); // Assuming Board has a department_id
 }
 
+public function getCommitteeMembers()
+{
+    return $this->hasMany(\app\models\CommitteeMembers::class, ['committee_id' => 'id']);
+}
+
+
 }

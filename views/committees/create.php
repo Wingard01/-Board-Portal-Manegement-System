@@ -115,53 +115,19 @@ $this->params['breadcrumbs'][] = $this->title;
     <div class="card shadow-sm border-0">
         <div class="card-body p-4">
 
-            <!-- Header with plus icon -->
             <h4 class="form-header">
                 <span class="icon-circle"><i class="fa fa-plus"></i></span>
                 <?= Html::encode($this->title) ?>
             </h4>
-
-            <!-- Decorative double line -->
             <hr class="double-line">
 
-            <!-- Render shared _form.php -->
             <?= $this->render('_form', [
                 'model' => $model,
-                'boards' => $boards,           // board selection
-                'company_id' => $company_id,
-                'companyName' => $companyName,
-                'isSuperAdmin' => $isSuperAdmin,
-                'next' => $next,
+                'boards' => $boards,
                 'companyList' => $companyList,
+                'next' => $next,
             ]) ?>
 
-            <!-- Optional: Continue to add committee members -->
-            <div class="row mt-3">
-                <div class="col-md-12">
-                    <div class="form-check">
-                        <?= Html::checkbox('continue_to_members', false, [
-                            'id' => 'continue-to-members',
-                            'class' => 'form-check-input'
-                        ]) ?>
-                        <?= Html::label('Continue to add members to this committee', 'continue-to-members', [
-                            'class' => 'form-check-label',
-                            'style' => 'font-weight: 600;'
-                        ]) ?>
-                    </div>
-                </div>
-            </div>
-
-            <script>
-                $(document).ready(function() {
-                    // Handle the checkbox
-                    $('#committee-form').on('submit', function(e) {
-                        if ($('#continue-to-members').is(':checked')) {
-                            // Add hidden input to indicate next step
-                            $(this).append('<input type="hidden" name="next" value="committee-members">');
-                        }
-                    });
-                });
-            </script>
         </div>
     </div>
 </div>

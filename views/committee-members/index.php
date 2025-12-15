@@ -44,9 +44,30 @@ $css = <<<CSS
     background-color: #155ab6 !important;
     border-color: #155ab6 !important;
 }
-
+.committee-members-index .btn.btn-secondary {
+    background-color: #fff !important;
+    border-color: #1a73e8 !important;
+    color: #1a73e8 !important;
+    font-size: 0.9rem !important;
+    font-weight: 600 !important;
+    padding: 6px 14px !important;
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+}
+.committee-members-index .btn.btn-secondary:hover {
+    background-color: #1a73e8 !important;
+    color: #fff !important;
+}
 /* Make add button icon white */
 .committee-members-index .btn.btn-primary i {
+    color: #fff !important;
+}
+/* Make back button icon blue */
+.committee-members-index .btn.btn-secondary i {
+    color: #1a73e8 !important;
+}
+.committee-members-index .btn.btn-secondary:hover i {
     color: #fff !important;
 }
 
@@ -101,8 +122,22 @@ $this->registerCss($css);
             <h4><i class="fa fa-user-friends"></i>&nbsp;<?= Html::encode($this->title) ?></h4>
         </div>
         <div class="col">
-            <div class="float-right">
-                <?= Html::a('<i class="fa fa-plus"></i>&nbsp;&nbsp;Add Member', ['committee-members/add'], ['class' => 'btn btn-primary']) ?>
+            <div class="float-right d-flex gap-2">
+                <!-- Back button using referrer -->
+                <?php if (Yii::$app->request->referrer && Yii::$app->request->referrer != Yii::$app->request->url): ?>
+                    <?= Html::a(
+                        '<i class="fa fa-arrow-left"></i> Back', 
+                        Yii::$app->request->referrer, 
+                        ['class' => 'btn btn-secondary']
+                    ) ?>
+                <?php endif; ?>
+                
+                <!-- Add Member button -->
+                <?= Html::a(
+                    '<i class="fa fa-plus"></i>&nbsp;&nbsp;Add Member', 
+                    ['committee-members/add'], 
+                    ['class' => 'btn btn-primary']
+                ) ?>
             </div>
         </div>
     </div>

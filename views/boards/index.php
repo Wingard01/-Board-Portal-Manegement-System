@@ -5,7 +5,7 @@ use yii\grid\GridView;
 use app\models\Boards;
 use Yii;
 
-$this->title = 'The Board';
+$this->title = 'Boards';
 $this->params['breadcrumbs'][] = $this->title;
 
 $board = $dataProvider->getModels()[0] ?? null; // first board or null
@@ -122,25 +122,19 @@ $wizardNext = Yii::$app->session->getFlash('wizardNext');
                 ],
                 [
                     'class' => 'yii\grid\ActionColumn',
-                    'template' => '{members} {update} {delete}',
+                    'template' => '{view} {update} {delete}',
                     'buttons' => [
-                        'members' => function ($url, $model) {
-                            $membersExist = \app\models\BoardMembers::find()
-                                ->where(['board_id' => $model->id])
-                                ->exists();
-
-                            if ($membersExist) {
-                                return Html::a(
-                                    '<i class="fa fa-users"></i>',
-                                    ['board-members/index', 'board_id' => $model->id],
-                                    [
-                                        'title' => 'View Board Members',
-                                        'class' => 'action-icon',
-                                    ]
-                                );
-                            }
-                            return '';
+                        'view' => function ($url, $model) {
+                            return Html::a(
+                                '<i class="fa fa-eye"></i>',
+                                ['view', 'id' => $model->id],
+                                [
+                                    'title' => 'View Board Details',
+                                    'class' => 'action-icon',
+                                ]
+                            );
                         },
+
                         'update' => function ($url, $model) {
                             return Html::a('<i class="fas fa-edit"></i>', ['edit', 'id' => $model->id], [
                                 'title' => 'Edit',

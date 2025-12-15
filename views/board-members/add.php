@@ -153,33 +153,22 @@ $this->title = 'Add Board Members'; // Changed to plural
                     </div>
                 </div>
 
-                <!-- Optional: Add Select All functionality -->
-                <div class="row mt-2">
-                    <div class="col-md-6 offset-md-6">
-                        <div class="form-check">
-                            <?= Html::checkbox('select_all_users', false, [
-                                'id' => 'select-all-users',
-                                'class' => 'form-check-input'
-                            ]) ?>
-                            <?= Html::label('Select All Users', 'select-all-users', ['class' => 'form-check-label small']) ?>
-                        </div>
-                    </div>
-                </div>
+
 
                 <div class="form-group d-flex mt-3" style="gap: 8px;">
-                    <?= Html::submitButton('Add Member', [
+                    <?= Html::submitButton('Add Member(s)', [
                         'class' => 'btn btn-outline-primary',
                         'style' => 'width:140px;'
                     ]) ?>
 
-                    <?= Html::a(
-                        '<i class="fa fa-times"></i> Cancel',
-                        ['index', 'board_id' => $model->board_id],
-                        [
-                            'class' => 'btn btn-outline-secondary',
-                            'style' => 'width:140px;'
-                        ]
-                    ) ?>
+
+                    <?= Html::a('Cancel', Yii::$app->request->referrer ?: ['index'], [
+                        'class' => 'btn btn-outline-secondary',
+                        'style' => 'width:140px;'
+                    ]) ?>
+
+
+
                 </div>
 
                 <?php ActiveForm::end(); ?>
