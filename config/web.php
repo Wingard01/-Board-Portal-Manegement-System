@@ -43,7 +43,7 @@ $config = [
                 // Reports routes
                 'reports' => 'reports/index',
                 'reports/<action:\w+>' => 'reports/<action>',
-                
+
 
                 // Google Calendar routes
                 'google-calendar/auth' => 'google-calendar/auth',
@@ -76,7 +76,7 @@ $config = [
             'identityClass' => 'app\models\User', // ✅ Fixed class name
             'enableAutoLogin' => true,
             'loginUrl' => ['site/login'], // ✅ Avoid redirect loops
-            
+
         ],
 
         /** 🟦 Error Handling **/
@@ -85,18 +85,18 @@ $config = [
         ],
 
         /** 🟦 Mailer (Gmail SMTP) - CORRECTED **/
-           'mailer' => [
-          'class' => 'yii\swiftmailer\Mailer',
-          'useFileTransport' => false,
-          'transport' => [
-              'class' => 'Swift_SmtpTransport',
-              'host' => 'smtp.gmail.com',
-              'username' => 'boardportal79@gmail.com',
-              'password' => 'avkd kjnl jqkt ikil',
-              'port' => 587,
-              'encryption' => 'tls',
-          ],
-],
+        'mailer' => [
+            'class' => 'yii\swiftmailer\Mailer',
+            'useFileTransport' => false,
+            'transport' => [
+                'class' => 'Swift_SmtpTransport',
+                'host' => 'smtp.gmail.com',
+                'username' => 'boardportal79@gmail.com',
+                'password' => 'avkd kjnl jqkt ikil',
+                'port' => 587,
+                'encryption' => 'tls',
+            ],
+        ],
 
 
 

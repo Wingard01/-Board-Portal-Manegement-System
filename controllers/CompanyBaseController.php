@@ -2,6 +2,7 @@
 
 namespace app\controllers;
 
+use app\models\Company;
 use Yii;
 use yii\web\Controller;
 
@@ -141,4 +142,24 @@ class CompanyBaseController extends Controller
         
         return Yii::$app->session->get('company_id');
     }
+
+    protected function getAccessibleCompanyIds($companyId)
+{
+    // Superadmin: sees ALL companies
+    if (Yii::$app->user->identity->isSuperAdmin()) {
+        return Company::find()->select('id')->column();
+    }
+
+    // Base company
+    $ids = [$companyId];
+
+    // Add child companies
+    $childCompanies = Company::find()
+        ->select('id')
+        ->where(['parent_id' => $companyId])
+        ->column();
+
+    return array_merge($ids, $childCompanies);
+}
+
 }

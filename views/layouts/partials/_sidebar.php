@@ -213,7 +213,7 @@ $canManageCompanyData = $companyId; // Both super admin and regular users if the
                 <a class="nav-link <?= $currentRoute == 'boards/index' ? 'active' : '' ?>"
                     href="<?= Url::to(['/boards/index', 'company_id' => $companyId]) ?>">
                     <span class="icon-bg"><i class="mdi mdi-account-group menu-icon"></i></span>
-                    <span class="menu-title">The Board</span>
+                    <span class="menu-title">Boards</span>
                 </a>
             </li>
         <?php endif; ?>
