@@ -4,7 +4,7 @@ use app\models\BoardMembers;
 use yii\helpers\Html;
 use yii\widgets\ActiveForm;
 
-$this->title = 'Add Board Member';
+$this->title = 'Add Board Members'; // Changed to plural
 
 ?>
 
@@ -75,6 +75,27 @@ $this->title = 'Add Board Member';
         color: #6c757d !important;
         opacity: 1 !important;
     }
+
+    /* Multiple select styling */
+    .select2-container {
+        width: 100% !important;
+    }
+
+    .select2-selection {
+        min-height: 32px !important;
+        padding: 2px 8px !important;
+    }
+
+    .select2-selection__choice {
+        background-color: #e9ecef !important;
+        border: 1px solid #ced4da !important;
+        border-radius: 3px !important;
+        margin-top: 3px !important;
+    }
+
+    .select2-selection__choice__remove {
+        margin-right: 5px !important;
+    }
 </style>
 
 <div class="board-member-create">
@@ -98,55 +119,57 @@ $this->title = 'Add Board Member';
                 ]); ?>
 
                 <div class="row g-3">
+                    <!-- Board Selection -->
                     <div class="col-md-6">
-                        <?php if (Yii::$app->user->identity->isSuperAdmin()): ?>
-                            <!-- Global user: select board from dropdown -->
-                            <label class="form-label">Board</label>
-                            <?= $form->field($model, 'board_id')->dropDownList(
-                                $boards,
-                                ['prompt' => 'Select Board', 'class' => 'form-select']
-                            )->label(false) ?>
-                        <?php else: ?>
-                            <!-- Company user: auto-selected board, read-only -->
-                            <label class="form-label">Board</label>
-                            <input type="text" class="form-control"
-                                value="<?= Html::encode($boards[$model->board_id] ?? '') ?>"
-                                disabled>
-                            <?= Html::hiddenInput('BoardMember[board_id]', $model->board_id) ?>
-                        <?php endif; ?>
+                        <label class="form-label">Board *</label>
+                        <?= $form->field($model, 'board_id')->dropDownList(
+                            $boards,
+                            [
+                                'prompt' => 'Select Board',
+                                'class' => 'form-select',
+                                'required' => true
+                            ]
+                        )->label(false) ?>
                     </div>
 
-
-
-                    <!-- User field (editable) -->
+                    <!-- Multiple Users Selection -->
                     <div class="col-md-6">
-                        <?= $form->field($model, 'user_id')->dropDownList(
+                        <label class="form-label">Select Users *</label>
+                        <?= Html::dropDownList(
+                            'BoardMembers[user_id][]',
+                            null,
                             $users,
                             [
-                                'prompt' => 'Select User',
-                                'class' => 'form-select'
+                                'id' => 'user-select',
+                                'multiple' => true,
+                                'class' => 'form-control',
+                                'required' => true,
+                                'style' => 'height: auto !important; min-height: 32px;'
                             ]
                         ) ?>
+                        <div class="text-muted small mt-1">
+                            <i class="fa fa-info-circle"></i> Hold Ctrl (Cmd on Mac) to select multiple users
+                        </div>
                     </div>
                 </div>
 
 
+
                 <div class="form-group d-flex mt-3" style="gap: 8px;">
-                    <?= Html::submitButton('<i class="fa fa-save"></i> Save', [
+                    <?= Html::submitButton('Add Member(s)', [
                         'class' => 'btn btn-outline-primary',
                         'style' => 'width:140px;'
                     ]) ?>
 
-                    <?= Html::a(
-                        '<i class="fa fa-times"></i> Cancel',
-                        ['index', 'board_id' => $model->board_id],
-                        [
-                            'class' => 'btn btn-outline-secondary',
-                            'style' => 'width:140px;'
-                        ]
-                    ) ?>
-                </div>
 
+                    <?= Html::a('Cancel', Yii::$app->request->referrer ?: ['index'], [
+                        'class' => 'btn btn-outline-secondary',
+                        'style' => 'width:140px;'
+                    ]) ?>
+
+
+
+                </div>
 
                 <?php ActiveForm::end(); ?>
             <?php endif; ?>
@@ -154,3 +177,46 @@ $this->title = 'Add Board Member';
         </div>
     </div>
 </div>
+
+<?php
+// JavaScript for Select All functionality and better UX
+$this->registerJs(<<<JS
+    // Select All functionality
+    $('#select-all-users').on('change', function() {
+        var selectBox = $('#user-select');
+        if ($(this).is(':checked')) {
+            selectBox.find('option').prop('selected', true);
+        } else {
+            selectBox.find('option').prop('selected', false);
+        }
+        selectBox.trigger('change'); // Trigger change event for any dependent logic
+    });
+
+    // Update Select All checkbox when manual selection changes
+    $('#user-select').on('change', function() {
+        var totalOptions = $(this).find('option').length;
+        var selectedOptions = $(this).find('option:selected').length;
+        $('#select-all-users').prop('checked', selectedOptions === totalOptions && totalOptions > 0);
+    });
+
+    // Form validation for multiple users
+    $('#board-member-form').on('submit', function(e) {
+        var selectedUsers = $('#user-select').val();
+        if (!selectedUsers || selectedUsers.length === 0) {
+            alert('Please select at least one user.');
+            e.preventDefault();
+            return false;
+        }
+        return true;
+    });
+
+    // Optional: Initialize Select2 for better UI (if you have Select2 installed)
+    if (typeof $.fn.select2 !== 'undefined') {
+        $('#user-select').select2({
+            placeholder: 'Select one or more users',
+            allowClear: true,
+            width: '100%'
+        });
+    }
+JS);
+?>

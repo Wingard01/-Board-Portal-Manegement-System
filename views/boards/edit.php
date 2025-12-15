@@ -129,6 +129,7 @@ textarea.form-control {
                 <!-- Render the shared form -->
                 <?= $this->render('_form', [
                     'model' => $model,
+                    'companyList' => $companyList,
                 ]) ?>
 
             </div>
