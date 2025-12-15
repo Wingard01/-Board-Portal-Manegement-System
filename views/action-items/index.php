@@ -721,12 +721,7 @@ if ($meeting) {
                                             <div class="font-weight-medium mb-1">
                                                 <?= Html::encode(mb_strimwidth($item->description, 0, 80, '...')) ?>
                                             </div>
-                                            <?php if ($item->notes): ?>
-                                                <small class="text-muted d-block mt-1">
-                                                    <i class="fas fa-sticky-note fa-xs me-1"></i>
-                                                    <?= Html::encode(mb_strimwidth($item->notes, 0, 50, '...')) ?>
-                                                </small>
-                                            <?php endif; ?>
+                                           
                                         </td>
                                         <td>
                                             <?php

@@ -52,7 +52,7 @@ class Resolutions extends \yii\db\ActiveRecord
 public function rules()
 {
     return [
-        [['agenda_item_id', 'resolution_text', 'status'], 'required'],
+        [['agenda_item_id', 'resolution_text'], 'required'],
         [['agenda_item_id', 'approved_by', 'priority'], 'integer'],
         [['resolution_date'], 'safe'],
         [['status'], 'string', 'max' => 20],
