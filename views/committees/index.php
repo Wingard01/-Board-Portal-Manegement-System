@@ -1,10 +1,11 @@
 <?php
+
 use yii\helpers\Html;
 use yii\grid\GridView;
 use app\models\Committees;
 use Yii;
 
-$this->title = 'Committees';
+$this->title = 'Committees under ' . Html::encode($board->name) . ' Board';
 $this->params['breadcrumbs'][] = $this->title;
 
 $css = <<<CSS
@@ -38,9 +39,30 @@ $css = <<<CSS
     background-color: #155ab6 !important;
     border-color: #155ab6 !important;
 }
-
-/* Ensure button icons are white */
+.committee-index .btn.btn-secondary {
+    background-color: #fff !important;
+    border-color: #1a73e8 !important;
+    color: #1a73e8 !important;
+    font-size: 0.9rem !important;
+    font-weight: 600 !important;
+    padding: 6px 14px !important;
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+}
+.committee-index .btn.btn-secondary:hover {
+    background-color: #1a73e8 !important;
+    color: #fff !important;
+}
+/* Ensure button icons are white for primary */
 .committee-index .btn.btn-primary i {
+    color: #fff !important;
+}
+/* Ensure button icons are blue for secondary */
+.committee-index .btn.btn-secondary i {
+    color: #1a73e8 !important;
+}
+.committee-index .btn.btn-secondary:hover i {
     color: #fff !important;
 }
 
@@ -91,28 +113,34 @@ $this->registerCss($css);
             <h4><i class="fa fa-users-cog"></i>&nbsp;<?= Html::encode($this->title) ?></h4>
         </div>
         <div class="col">
-            <div class="float-right">
-                <?php
-                $companyId = Yii::$app->user->identity->company_id;
-                $committeeExists = Committees::find()->where(['company_id' => $companyId])->exists();
-                ?>
-
-                <?php if (Yii::$app->user->identity->isSuperAdmin()): ?>
-                    <?= Html::a('<i class="fa fa-plus"></i>&nbsp;&nbsp;Add Committee', ['add'], ['class' => 'btn btn-primary']) ?>
-                <?php else: ?>
-                    <?php if (!$committeeExists): ?>
-                        <?= Html::a('<i class="fa fa-plus"></i>&nbsp;&nbsp;Add Committee', ['add'], ['class' => 'btn btn-primary']) ?>
-                    <?php else: ?>
-                        <div class="alert alert-warning mb-0 py-1 px-2 d-inline-block" style="font-size: 0.85rem;">
-                            You already have a committee created.
-                        </div>
-                    <?php endif; ?>
+            <div class="float-right d-flex gap-2">
+                <!-- Back button using referrer -->
+                <?php if (Yii::$app->request->referrer && Yii::$app->request->referrer != Yii::$app->request->url): ?>
+                    <?= Html::a(
+                        '<i class="fa fa-arrow-left"></i> Back', 
+                        Yii::$app->request->referrer, 
+                        ['class' => 'btn btn-secondary']
+                    ) ?>
                 <?php endif; ?>
+                
+                <!-- Add Committee button -->
+                <?= Html::a(
+                    '<i class="fa fa-plus"></i>&nbsp;&nbsp;Add Committee',
+                    ['create', 'board_id' => $board->id],
+                    ['class' => 'btn btn-primary']
+                ) ?>
 
-                <!-- Always visible Add Committee Members button -->
-                <?= Html::a('<i class="fa fa-users"></i>&nbsp;&nbsp;Add Committee Members', ['committee-members/add'], [
-                    'class' => 'btn btn-primary ml-2'
-                ]) ?>
+                <!-- Optional: Uncomment if you want the AD version too -->
+                <!-- 
+                <?= Html::a(
+                    '<i class="fa fa-plus-circle"></i>&nbsp;&nbsp;Quick Add',
+                    ['ad', 'board_id' => $board->id],
+                    [
+                        'class' => 'btn btn-outline-primary',
+                        'title' => 'Quick Add - Return to committees list'
+                    ]
+                ) ?>
+                -->
             </div>
         </div>
     </div>
@@ -134,18 +162,11 @@ $this->registerCss($css);
                     'attribute' => 'company.name',
                     'header' => '<div class="th-flex"><i class="fas fa-building"></i> Company</div>',
                     'headerOptions' => ['style' => 'text-align:left;'],
-                    'value' => function($model) {
+                    'value' => function ($model) {
                         return $model->company ? Html::encode($model->company->name) : '-';
                     }
                 ],
-                [
-                    'attribute' => 'department.name',
-                    'header' => '<div class="th-flex"><i class="fas fa-briefcase"></i> Department</div>',
-                    'headerOptions' => ['style' => 'text-align:left;'],
-                    'value' => function($model) {
-                        return $model->department ? Html::encode($model->department->name) : '-';
-                    }
-                ],
+
                 [
                     'attribute' => 'status',
                     'header' => '<div class="th-flex"><i class="fas fa-toggle-on"></i> Status</div>',
@@ -155,15 +176,21 @@ $this->registerCss($css);
                     'attribute' => 'created_at',
                     'header' => '<div class="th-flex"><i class="fas fa-calendar-alt"></i> Created At</div>',
                     'headerOptions' => ['style' => 'text-align:left;'],
-                    'value' => function($model) {
+                    'value' => function ($model) {
                         return Yii::$app->formatter->asDatetime($model->created_at);
                     }
                 ],
                 [
                     'class' => 'yii\grid\ActionColumn',
-                    'template' => '{update} {delete}',
+                    'template' => '{view} {edit} {delete}',
                     'buttons' => [
-                        'update' => function ($url, $model) {
+                        'view' => function ($url, $model) {
+                            return Html::a('<i class="fas fa-eye"></i>', ['view', 'id' => $model->id], [
+                                'title' => 'View Details',
+                                'class' => 'action-icon',
+                            ]);
+                        },
+                        'edit' => function ($url, $model) {
                             return Html::a('<i class="fas fa-edit"></i>', ['edit', 'id' => $model->id], [
                                 'title' => 'Edit',
                                 'class' => 'action-icon',
@@ -183,6 +210,7 @@ $this->registerCss($css);
                     'header' => '<div class="th-flex"><i class="fas fa-cog"></i> Actions</div>',
                     'headerOptions' => ['style' => 'text-align:left;'],
                 ],
+
             ],
         ]); ?>
     </div>

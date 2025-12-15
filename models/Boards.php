@@ -10,7 +10,6 @@ use yii\db\ActiveRecord;
  *
  * @property int $id
  * @property int|null $company_id
- * @property int|null $group_id
  * @property string $name
  * @property string|null $description
  * @property int|null $created_by
@@ -19,8 +18,8 @@ use yii\db\ActiveRecord;
  * @property string|null $updated_at
  *
  * @property BoardMembers[] $boardMembers
+ * @property Committees[] $committees
  * @property Company $company
- * @property Group $group
  * @property Users $createdBy
  * @property Users $updatedBy
  */
@@ -34,48 +33,18 @@ class Boards extends ActiveRecord
     public function rules()
     {
         return [
-            [['name'], 'required'],
-            [['company_id', 'group_id', 'created_by', 'updated_by'], 'integer'],
+            [['company_id', 'name'], 'required'],
+            [['company_id', 'created_by', 'updated_by'], 'integer'],
             [['description'], 'string'],
             [['created_at', 'updated_at'], 'safe'],
             [['name'], 'string', 'max' => 100],
 
             // Ensure company exists if set
             ['company_id', 'exist', 'skipOnError' => true, 'targetClass' => \app\models\Company::class, 'targetAttribute' => ['company_id' => 'id']],
-            // Ensure group exists if set
-            ['group_id', 'exist', 'skipOnError' => true, 'targetClass' => \app\models\Group::class, 'targetAttribute' => ['group_id' => 'id']],
-            // Ensure created_by exists
+
+            // Ensure created_by/updated_by exist
             ['created_by', 'exist', 'skipOnError' => true, 'targetClass' => \app\models\Users::class, 'targetAttribute' => ['created_by' => 'id']],
             ['updated_by', 'exist', 'skipOnError' => true, 'targetClass' => \app\models\Users::class, 'targetAttribute' => ['updated_by' => 'id']],
-
-            // ✅ Custom rule: one board per company or group, branch blocked
-            ['company_id', function($attribute, $params) {
-                $user = Yii::$app->user->identity;
-
-                // Branches cannot have boards
-                if ($user->isBranch()) {
-                    $this->addError($attribute, 'Branches cannot have boards.');
-                    return;
-                }
-
-                // Company user: check company board
-                if ($user->company_id && !$user->group_id) {
-                    if (Boards::find()->where(['company_id' => $user->company_id])->exists()) {
-                        $this->addError($attribute, 'Your company already has a board.');
-                    }
-                }
-            }],
-
-            ['group_id', function($attribute, $params) {
-                $user = Yii::$app->user->identity;
-
-                // Group user: check group board
-                if ($user->group_id) {
-                    if (Boards::find()->where(['group_id' => $user->group_id])->exists()) {
-                        $this->addError($attribute, 'Your group already has a board.');
-                    }
-                }
-            }],
         ];
     }
 
@@ -84,7 +53,6 @@ class Boards extends ActiveRecord
         return [
             'id' => 'ID',
             'company_id' => 'Company',
-            'group_id' => 'Group',
             'name' => 'Board Name',
             'description' => 'Description',
             'created_by' => 'Created By',
@@ -94,20 +62,23 @@ class Boards extends ActiveRecord
         ];
     }
 
-    // Relationships
+    /* -----------------------------
+     * RELATIONSHIPS
+     * ----------------------------- */
+
     public function getBoardMembers()
     {
         return $this->hasMany(\app\models\BoardMembers::class, ['board_id' => 'id']);
     }
 
+    public function getCommittees()
+    {
+        return $this->hasMany(\app\models\Committees::class, ['board_id' => 'id']);
+    }
+
     public function getCompany()
     {
         return $this->hasOne(\app\models\Company::class, ['id' => 'company_id']);
-    }
-
-    public function getGroup()
-    {
-        return $this->hasOne(\app\models\Group::class, ['id' => 'group_id']);
     }
 
     public function getCreatedBy()
@@ -120,7 +91,10 @@ class Boards extends ActiveRecord
         return $this->hasOne(\app\models\Users::class, ['id' => 'updated_by']);
     }
 
-    // Auto timestamps and user IDs
+    /* -----------------------------
+     * HOOKS
+     * ----------------------------- */
+
     public function beforeSave($insert)
     {
         if (!parent::beforeSave($insert)) {
@@ -128,14 +102,15 @@ class Boards extends ActiveRecord
         }
 
         $now = date('Y-m-d H:i:s');
+        $userId = Yii::$app->user->id ?? null;
 
         if ($insert) {
             $this->created_at = $now;
-            $this->created_by = Yii::$app->user->id;
+            $this->created_by = $userId;
         }
 
         $this->updated_at = $now;
-        $this->updated_by = Yii::$app->user->id;
+        $this->updated_by = $userId;
 
         return true;
     }

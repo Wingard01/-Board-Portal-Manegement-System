@@ -4,48 +4,112 @@ namespace app\controllers;
 
 use Yii;
 use yii\data\ActiveDataProvider;
-use yii\web\Controller;
 use yii\web\NotFoundHttpException;
-use yii\web\ForbiddenHttpException;
 use app\models\Boards;
 use app\models\Users;
 use app\models\BoardMembers;
-use app\models\AuthItem;
-use app\components\UserContextHelper;   // ← ADD THIS
-
+use app\models\Company;
+use yii\db\Transaction;
 
 class BoardMembersController extends CompanyBaseController
 {
-
     /**
-     * List all board members
+     * Get accessible company IDs for current user
      */
-
-
-    public function actionIndex()
+    private function getMyAccessibleCompanyIds()
     {
-        // Base query with board join
-        $query = BoardMembers::find()->joinWith(['board b']);
+        $companyId = $this->getUserCompanyId();
 
-        // Get user context (from ScopedBaseController)
-        $ctx = $this->context;
+        // Super admin sees all
+        if (Yii::$app->user->identity->isSuperAdmin()) {
+            return null;
+        }
 
-        if ($ctx['type'] !== 'superadmin') {
-            if ($ctx['type'] === 'company' || $ctx['type'] === 'branch') {
-                $query->andWhere(['b.company_id' => $ctx['id']]);
-            } elseif ($ctx['type'] === 'group') {
-                $query->andWhere(['b.group_id' => $ctx['id']]);
+        $accessibleCompanyIds = [$companyId];
+
+        if ($companyId) {
+            $userCompany = Company::findOne($companyId);
+            if ($userCompany && method_exists($userCompany, 'getSubsidiaries')) {
+                foreach ($userCompany->subsidiaries as $child) {
+                    $accessibleCompanyIds[] = $child->id;
+                }
             }
         }
 
-        // Get first board ID in the current context to prefill "Add Member"
-        $boardQuery = \app\models\Boards::find();
-        if ($ctx['type'] === 'company' || $ctx['type'] === 'branch') {
-            $boardQuery->andWhere(['company_id' => $ctx['id']]);
-        } elseif ($ctx['type'] === 'group') {
-            $boardQuery->andWhere(['group_id' => $ctx['id']]);
+        return $accessibleCompanyIds;
+    }
+
+    /**
+     * Get boards for dropdown based on user access
+     */
+    private function getAccessibleBoards()
+    {
+        $query = Boards::find();
+        $accessibleCompanyIds = $this->getMyAccessibleCompanyIds();
+
+        if ($accessibleCompanyIds !== null) {
+            $query->where(['company_id' => $accessibleCompanyIds]);
         }
-        $boardId = $boardQuery->select('id')->scalar(); // returns first board ID or null
+
+        return $query->select(['name', 'id'])->indexBy('id')->column();
+    }
+
+    /**
+     * Get users for dropdown based on user access
+     */
+    private function getAccessibleUsers()
+    {
+        $query = Users::find();
+        $accessibleCompanyIds = $this->getMyAccessibleCompanyIds();
+
+        if ($accessibleCompanyIds !== null) {
+            $query->where(['company_id' => $accessibleCompanyIds]);
+        }
+
+        return $query->select(['username', 'id'])->indexBy('id')->column();
+    }
+
+    /**
+     * Check if user can access a specific board
+     */
+    private function checkBoardAccess($boardId)
+    {
+        $user = Yii::$app->user->identity;
+        if ($user->isSuperAdmin()) {
+            return true;
+        }
+
+        $board = Boards::findOne($boardId);
+        if (!$board) {
+            throw new NotFoundHttpException('Board not found.');
+        }
+
+        $accessibleCompanyIds = $this->getMyAccessibleCompanyIds();
+        if (!in_array($board->company_id, $accessibleCompanyIds)) {
+            throw new \yii\web\ForbiddenHttpException('You do not have permission to access this board.');
+        }
+
+        return true;
+    }
+
+    /**
+     * List all board members with optional board filter
+     */
+    public function actionIndex($board_id = null)
+    {
+        $query = BoardMembers::find()->joinWith('board b');
+
+        // Filter by user's accessible companies
+        $accessibleCompanyIds = $this->getMyAccessibleCompanyIds();
+        if ($accessibleCompanyIds !== null) {
+            $query->andWhere(['b.company_id' => $accessibleCompanyIds]);
+        }
+
+        // Filter by specific board if provided
+        if ($board_id) {
+            $this->checkBoardAccess($board_id);
+            $query->andWhere(['b.id' => $board_id]);
+        }
 
         $dataProvider = new ActiveDataProvider([
             'query' => $query,
@@ -55,186 +119,326 @@ class BoardMembersController extends CompanyBaseController
 
         return $this->render('index', [
             'dataProvider' => $dataProvider,
-            'boardId' => $boardId, // pass board ID to view
+            'boardId' => $board_id,
         ]);
     }
 
-
-
     /**
-     * Add a new board member
+     * Smart Add: Add board members with existing members pre-selected
+     * Shows all users with existing members pre-selected
      */
-    public function actionAdd()
+    public function actionAd($board_id = null)
     {
         $model = new BoardMembers();
 
-        // Determine user context
-        $context = UserContextHelper::getCurrentContext();
-        $userCompany = $context['type'] === 'company' ? $context['id'] : null;
-        $userGroup   = $context['type'] === 'group' ? $context['id'] : null;
-
-        // Boards scoped to context
-        $boardsQuery = Boards::find();
-        if ($userCompany) {
-            $boardsQuery->andWhere(['company_id' => $userCompany]);
-        } elseif ($userGroup) {
-            $boardsQuery->andWhere(['group_id' => $userGroup]);
-        }
-        $boards = $boardsQuery->select(['name', 'id'])->indexBy('id')->column();
-
-        // Prefill board_id if only one board exists
-        if (count($boards) === 1) {
-            $model->board_id = key($boards);
+        // Preselect board if provided
+        if ($board_id) {
+            $this->checkBoardAccess($board_id);
+            $model->board_id = $board_id;
         }
 
-        // Users dropdown scoped to context, exclude existing 'bm' role
-        $usersQuery = Users::find();
-        if ($userCompany) {
-            $usersQuery->andWhere(['company_id' => $userCompany]);
-        } elseif ($userGroup) {
-            $usersQuery->andWhere(['group_id' => $userGroup]);
-        }
-        $usersQuery->leftJoin('auth_assignment aa', 'aa.user_id::bigint = users.id')
-            ->andWhere(['or', ['aa.item_name' => null], ['<>', 'aa.item_name', 'bm']]);
-        $users = $usersQuery->select(['username', 'id'])->indexBy('id')->column();
+        $boards = $this->getAccessibleBoards();
+        $allUsers = $this->getAccessibleUsers();
 
-        // Load POST and save
-        if ($model->load(Yii::$app->request->post()) && $model->save()) {
-            Yii::$app->session->setFlash('success', 'Board member added successfully.');
-            return $this->redirect(['index']);
+        // Get existing member IDs for this board (for pre-selection)
+        $selectedUserIds = [];
+        if ($model->board_id) {
+            $selectedUserIds = BoardMembers::find()
+                ->select('user_id')
+                ->where(['board_id' => $model->board_id])
+                ->column();
+        }
+
+        // Handle form submission
+        if (Yii::$app->request->isPost) {
+            $post = Yii::$app->request->post('BoardMembers');
+            $boardId = $post['board_id'] ?? null;
+            $selectedUsers = $post['user_id'] ?? [];
+
+            if (!$boardId) {
+                Yii::$app->session->setFlash('error', 'Please select a board.');
+            } elseif (empty($selectedUsers)) {
+                Yii::$app->session->setFlash('error', 'Please select at least one user.');
+            } else {
+                $newlyAddedCount = 0;
+                $alreadyMemberCount = 0;
+                $errorCount = 0;
+
+                foreach ($selectedUsers as $userId) {
+                    // Check for duplicates
+                    $exists = BoardMembers::find()
+                        ->where(['board_id' => $boardId, 'user_id' => $userId])
+                        ->exists();
+
+                    if (!$exists) {
+                        $bm = new BoardMembers();
+                        $bm->board_id = $boardId;
+                        $bm->user_id = $userId;
+                        $bm->joined_at = date('Y-m-d H:i:s');
+
+                        if ($bm->hasProperty('created_by') || $bm->hasAttribute('created_by')) {
+                            $bm->created_by = Yii::$app->user->id;
+                        }
+
+                        if ($bm->save(false)) {
+                            $newlyAddedCount++;
+                            // NO ROLE ASSIGNMENT - User's existing roles remain intact
+                        } else {
+                            $errorCount++;
+                        }
+                    } else {
+                        $alreadyMemberCount++;
+                    }
+                }
+
+                if ($newlyAddedCount > 0) {
+                    $message = "Successfully added {$newlyAddedCount} new board member(s).";
+                    if ($alreadyMemberCount > 0) {
+                        $message .= " {$alreadyMemberCount} user(s) were already board members.";
+                    }
+                    if ($errorCount > 0) {
+                        $message .= " {$errorCount} failed to add.";
+                    }
+                    Yii::$app->session->setFlash('success', $message);
+
+                    return $this->redirect(['index', 'board_id' => $boardId]);
+                } else {
+                    if ($alreadyMemberCount > 0) {
+                        Yii::$app->session->setFlash('warning', "All selected users are already board members. No new members were added.");
+                    } else {
+                        Yii::$app->session->setFlash('error', 'No new members were added.');
+                    }
+                }
+            }
+        }
+
+        return $this->render('ad', [
+            'model' => $model,
+            'boards' => $boards,
+            'users' => $allUsers,
+            'selectedUserIds' => $selectedUserIds,
+        ]);
+    }
+
+    /**
+     * Add new board members (filtered view - doesn't show existing members)
+     * Part of board setup workflow - redirects to committee creation
+     */
+    public function actionAdd($board_id = null, $next = null)
+    {
+        $model = new BoardMembers();
+
+        // Preselect board if provided
+        if ($board_id) {
+            $this->checkBoardAccess($board_id);
+            $model->board_id = $board_id;
+        }
+
+        $boards = $this->getAccessibleBoards();
+        $allUsers = $this->getAccessibleUsers();
+
+        // Filter out existing members from dropdown
+        $users = $allUsers;
+        if ($model->board_id) {
+            $existingMemberIds = BoardMembers::find()
+                ->select('user_id')
+                ->where(['board_id' => $model->board_id])
+                ->column();
+
+            foreach ($existingMemberIds as $uid) {
+                unset($users[$uid]);
+            }
+        }
+
+        // Handle form submission
+        if (Yii::$app->request->isPost) {
+            $post = Yii::$app->request->post('BoardMembers');
+            $boardId = $post['board_id'] ?? null;
+            $selectedUsers = $post['user_id'] ?? [];
+
+            if (!$boardId) {
+                Yii::$app->session->setFlash('error', 'Please select a board.');
+            } elseif (empty($selectedUsers)) {
+                Yii::$app->session->setFlash('error', 'Please select at least one user.');
+            } else {
+                $successCount = 0;
+                $alreadyMemberCount = 0;
+                $errorCount = 0;
+
+                foreach ($selectedUsers as $userId) {
+                    // Check for duplicates
+                    $exists = BoardMembers::find()
+                        ->where(['board_id' => $boardId, 'user_id' => $userId])
+                        ->exists();
+
+                    if (!$exists) {
+                        $bm = new BoardMembers();
+                        $bm->board_id = $boardId;
+                        $bm->user_id = $userId;
+                        $bm->joined_at = date('Y-m-d H:i:s');
+                        
+                        if ($bm->hasProperty('created_by') || $bm->hasAttribute('created_by')) {
+                            $bm->created_by = Yii::$app->user->id;
+                        }
+
+                        if ($bm->save(false)) {
+                            $successCount++;
+                            // NO ROLE ASSIGNMENT - User's existing roles remain intact
+                        } else {
+                            $errorCount++;
+                        }
+                    } else {
+                        $alreadyMemberCount++;
+                    }
+                }
+
+                if ($successCount > 0) {
+                    $message = "Successfully added {$successCount} board member(s).";
+                    if ($alreadyMemberCount > 0) {
+                        $message .= " {$alreadyMemberCount} user(s) were already board members.";
+                    }
+                    if ($errorCount > 0) {
+                        $message .= " {$errorCount} failed to add.";
+                    }
+                    Yii::$app->session->setFlash('success', $message);
+
+                    // Handle next step redirect
+                    if ($next === 'committee') {
+                        return $this->redirect([
+                            'committees/create',
+                            'board_id' => $boardId,
+                            'next' => 'committee-members'
+                        ]);
+                    }
+
+                    return $this->redirect(['committees/create', 'board_id' => $boardId]);
+                } else {
+                    if ($alreadyMemberCount > 0) {
+                        Yii::$app->session->setFlash('warning', "All selected users are already board members. No new members were added.");
+                    } else {
+                        Yii::$app->session->setFlash('error', 'No new members were added.');
+                    }
+                }
+            }
         }
 
         return $this->render('add', [
             'model' => $model,
             'boards' => $boards,
             'users' => $users,
+            'next' => $next,
         ]);
     }
 
-
-
-
-    public function actionGetUserRole($id)
-    {
-        Yii::$app->response->format = \yii\web\Response::FORMAT_RAW;
-        $user = \app\models\User::findOne($id);
-        return $user ? $user->role_name : '';
-    }
-
-
-
-
-
     /**
-     * Edit a board member
+     * Edit ALL board members for a board (batch update)
      */
     public function actionEdit($id)
     {
-        $model = $this->findModel($id);
-        $user = Yii::$app->user->identity;
+        // Get the board from the board member ID
+        $boardMember = $this->findModel($id);
+        $boardId = $boardMember->board_id;
     
-        // Get context from ScopedBaseController
-        $ctx = $this->context;
+        // Check access
+        $this->checkBoardAccess($boardId);
     
-        // Determine company_id from context
-        $companyId = null;
-        if ($ctx['type'] === 'company' || $ctx['type'] === 'branch') {
-            $companyId = $ctx['id'];
-        } elseif ($ctx['type'] === 'group') {
-            $companyId = $ctx['id'];
-        }
+        $boards = $this->getAccessibleBoards();
+        $allUsers = $this->getAccessibleUsers();
     
-        // SuperAdmin can edit anything; others restricted
-        if (!$user->isSuperAdmin()) {
-            if ($model->board->company_id != $companyId) {
-                throw new ForbiddenHttpException('You are not allowed to edit this board member.');
-            }
-        }
-    
-        if ($model->load(Yii::$app->request->post()) && $model->save()) {
-    
-            // Update role if needed
-            if (!empty($model->role)) {
-                Yii::$app->authManager->revokeAll($model->user_id);
-                $role = Yii::$app->authManager->getRole($model->role);
-                if ($role) {
-                    Yii::$app->authManager->assign($role, $model->user_id);
-                }
-            }
-    
-            Yii::$app->session->setFlash('success', 'Board member updated successfully.');
-            return $this->redirect(['index']);
-        }
-    
-        // Dropdowns
-        if ($user->isSuperAdmin()) {
-            $boards = Boards::find()->select(['name', 'id'])->indexBy('id')->column();
-            $users = Users::find()->select(['username', 'id'])->indexBy('id')->column();
-        } else {
-            $boards = Boards::find()
-                ->where(['company_id' => $companyId])
-                ->select(['name', 'id'])->indexBy('id')->column();
-    
-            $users = Users::find()
-                ->where(['company_id' => $companyId])
-                ->select(['username', 'id'])->indexBy('id')->column();
-        }
-    
-        $roles = AuthItem::find()
-            ->where(['type' => 1])
-            ->select(['name', 'name'])
-            ->indexBy('name')
+        // Get existing member IDs for this board
+        $selectedUserIds = BoardMembers::find()
+            ->select('user_id')
+            ->where(['board_id' => $boardId])
             ->column();
     
+        // Handle form submission (batch update)
+        if (Yii::$app->request->isPost) {
+            $post = Yii::$app->request->post();
+            $newUserIds = $post['BoardMembers']['user_id'] ?? [];
+    
+            if (empty($newUserIds)) {
+                Yii::$app->session->setFlash('error', 'Please select at least one user.');
+                return $this->refresh();
+            }
+    
+            /** @var Transaction $transaction */
+            $transaction = Yii::$app->db->beginTransaction();
+            try {
+                // Delete all existing members for this board
+                BoardMembers::deleteAll(['board_id' => $boardId]);
+    
+                // Add all selected users
+                foreach ($newUserIds as $userId) {
+                    // Verify user is accessible
+                    if (!isset($allUsers[$userId])) {
+                        throw new \Exception("Unauthorized user selection.");
+                    }
+    
+                    $bm = new BoardMembers();
+                    $bm->board_id = $boardId;
+                    $bm->user_id = $userId;
+                    $bm->joined_at = date('Y-m-d H:i:s');
+    
+                    // Set created_by if the field exists
+                    if ($bm->hasProperty('created_by') || $bm->hasAttribute('created_by')) {
+                        $bm->created_by = Yii::$app->user->id;
+                    }
+    
+                    if (!$bm->save()) {
+                        throw new \Exception("Failed to save board member: " . json_encode($bm->errors));
+                    }
+                    
+                    // NO ROLE ASSIGNMENT - User's existing roles remain intact
+                }
+    
+                $transaction->commit();
+    
+                Yii::$app->session->setFlash(
+                    'success',
+                    'Board members updated successfully. ' . count($newUserIds) . ' member(s) assigned.'
+                );
+    
+                return $this->redirect(['index', 'board_id' => $boardId]);
+            } catch (\Exception $e) {
+                $transaction->rollBack();
+                Yii::$app->session->setFlash('error', 'Failed to update board members: ' . $e->getMessage());
+                return $this->refresh();
+            }
+        }
+    
         return $this->render('edit', [
-            'model' => $model,
+            'model' => $boardMember,
             'boards' => $boards,
-            'users' => $users,
-            'roles' => $roles,
+            'users' => $allUsers,
+            'selectedUserIds' => $selectedUserIds,
         ]);
     }
-    
 
+    /**
+     * View a board member
+     */
     public function actionView($id)
     {
         $model = $this->findModel($id);
-    
-        // Permission check based on ScopedBaseController context
-        $ctx = $this->context;
-    
-        // Non-superadmin users must only view board members in their scope
-        if ($ctx['type'] !== 'superadmin') {
-    
-            $allowedCompany = null;
-    
-            if ($ctx['type'] === 'company' || $ctx['type'] === 'branch') {
-                $allowedCompany = $ctx['id'];
-            } elseif ($ctx['type'] === 'group') {
-                $allowedCompany = $ctx['id'];
-            }
-    
-            // block access if outside their company/group/branch
-            if (
-                $model->board &&
-                $model->board->company_id != $allowedCompany &&
-                $model->board->group_id != $allowedCompany
-            ) {
-                throw new ForbiddenHttpException('You are not allowed to view this board member.');
-            }
-        }
-    
-        return $this->render('view', [
-            'model' => $model,
-        ]);
+        $this->checkBoardAccess($model->board_id);
+
+        return $this->render('view', ['model' => $model]);
     }
-    
+
     /**
      * Delete a board member
      */
     public function actionDelete($id)
     {
-        $this->findModel($id)->delete();
-        return $this->redirect(['index']);
+        $model = $this->findModel($id);
+        $this->checkBoardAccess($model->board_id);
+
+        // Simply delete the board membership record
+        // NO role revocation - user's existing roles remain intact
+        $model->delete();
+
+        Yii::$app->session->setFlash('success', 'Board member removed successfully.');
+        return $this->redirect(['index', 'board_id' => $model->board_id]);
     }
 
     /**
@@ -246,5 +450,13 @@ class BoardMembersController extends CompanyBaseController
             return $model;
         }
         throw new NotFoundHttpException('Board member not found.');
+    }
+
+    /**
+     * Legacy method - redirects to index
+     */
+    public function actionAllBoardMembers()
+    {
+        return $this->redirect(['index']);
     }
 }
