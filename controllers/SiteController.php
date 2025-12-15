@@ -192,10 +192,11 @@ class SiteController extends Controller
             'active' => $activeBoardsCount,
         ];
         
-        // Department Statistics
-        $departmentStats = [
-            'active' => Departments::find()->where(['status' => 'active'])->orWhere(['status' => 1])->count(),
-        ];
+      $departmentStats = [
+    'total' => Departments::find()
+        ->where($companyId ? ['company_id' => $companyId] : [])
+        ->count(),
+      ];
         
         // Upcoming Meetings (next 7 days)
         $upcomingMeetingsQuery = Meetings::find()
