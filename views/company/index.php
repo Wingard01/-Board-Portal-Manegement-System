@@ -209,14 +209,14 @@ $this->registerCss($css);
 
                 [
                     'class' => 'yii\grid\ActionColumn',
-                    'template' => '{dashboard} {view} {update} {delete}',
+                    'template' => '{view} {update} {delete}',
                     'buttons' => [
-                        'dashboard' => function ($url, $model) {
-                            return Html::a('<i class="fas fa-chart-line"></i>', ['dashboard', 'id' => $model->id], [
-                                'title' => 'Dashboard',
-                                'class' => 'action-icon',
-                            ]);
-                        },
+                        // 'dashboard' => function ($url, $model) {
+                        //     return Html::a('<i class="fas fa-chart-line"></i>', ['dashboard', 'id' => $model->id], [
+                        //         'title' => 'Dashboard',
+                        //         'class' => 'action-icon',
+                        //     ]);
+                        // },
                     ],
                     'header' => '<div class="th-flex"><i class="fas fa-cog"></i> Actions</div>',
                 ],
