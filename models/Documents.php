@@ -385,7 +385,7 @@ class Documents extends \yii\db\ActiveRecord
     public function incrementViewCount()
     {
         $this->updateCounters(['view_count' => 1]);
-        $this->updateAttributes(['last_accessed_at' => new Expression('NOW()')]);
+    
         $this->logAction('viewed');
     }
 
@@ -395,7 +395,7 @@ class Documents extends \yii\db\ActiveRecord
     public function incrementDownloadCount()
     {
         $this->updateCounters(['download_count' => 1]);
-        $this->updateAttributes(['last_accessed_at' => new Expression('NOW()')]);
+    
         $this->logAction('downloaded');
     }
 
@@ -405,7 +405,6 @@ class Documents extends \yii\db\ActiveRecord
     public function publish($userId)
     {
         $this->is_published = true;
-        $this->published_at = new Expression('NOW()');
         $this->published_by = $userId;
         $this->status = self::STATUS_PUBLISHED;
         
@@ -423,7 +422,6 @@ class Documents extends \yii\db\ActiveRecord
     {
         $this->approval_status = self::APPROVAL_APPROVED;
         $this->approved_by = $userId;
-        $this->approved_at = new Expression('NOW()');
         $this->status = self::STATUS_APPROVED;
         if ($notes) {
             $this->version_notes = $notes;
@@ -443,7 +441,6 @@ class Documents extends \yii\db\ActiveRecord
     {
         $this->approval_status = self::APPROVAL_REJECTED;
         $this->approved_by = $userId;
-        $this->approved_at = new Expression('NOW()');
         $this->rejection_reason = $reason;
         
         if ($this->save(false)) {
@@ -459,7 +456,6 @@ class Documents extends \yii\db\ActiveRecord
     public function archive($userId)
     {
         $this->is_archived = true;
-        $this->archived_at = new Expression('NOW()');
         $this->archived_by = $userId;
         $this->status = self::STATUS_ARCHIVED;
         
@@ -494,20 +490,19 @@ class Documents extends \yii\db\ActiveRecord
     /**
      * Before save
      */
-    public function beforeSave($insert)
-    {
-        if (parent::beforeSave($insert)) {
-            if ($insert) {
-                if (empty($this->document_number)) {
-                    $this->document_number = $this->generateDocumentNumber();
-                }
-                $this->created_at = new Expression('NOW()');
-            }
-            $this->updated_at = new Expression('NOW()');
-            return true;
-        }
+public function beforeSave($insert)
+{
+    if (!parent::beforeSave($insert)) {
         return false;
     }
+
+    if ($insert && empty($this->document_number)) {
+        $this->document_number = $this->generateDocumentNumber();
+    }
+
+    return true;
+}
+
 
     /**
      * After save
