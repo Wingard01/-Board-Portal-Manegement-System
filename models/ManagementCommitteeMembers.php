@@ -25,23 +25,24 @@ class ManagementCommitteeMembers extends \yii\db\ActiveRecord
         return 'management_committee_members';
     }
 
-    public function rules()
-    {
-        return [
-            [['committee_id', 'user_id', 'role'], 'required'],
-            [['committee_id', 'user_id'], 'integer'],
-            [['date_joined',  'created_at', 'updated_at'], 'safe'],
-            [['role'], 'string', 'max' => 50],
-            [['committee_id'], 'exist', 'skipOnError' => true,
-                'targetClass' => ManagementCommittee::class,
-                'targetAttribute' => ['committee_id' => 'id']
-            ],
-            [['user_id'], 'exist', 'skipOnError' => true,
-                'targetClass' => Users::class,
-                'targetAttribute' => ['user_id' => 'id']
-            ],
-        ];
-    }
+   public function rules()
+{
+    return [
+        [['committee_id', 'user_id', 'role', 'company_id'], 'required'],
+        [['committee_id', 'user_id', 'company_id'], 'integer'],
+        [['date_joined', 'created_at', 'updated_at'], 'safe'],
+        [['role'], 'string', 'max' => 50],
+        [['committee_id'], 'exist', 'skipOnError' => true,
+            'targetClass' => ManagementCommittee::class,
+            'targetAttribute' => ['committee_id' => 'id']
+        ],
+        [['user_id'], 'exist', 'skipOnError' => true,
+            'targetClass' => Users::class,
+            'targetAttribute' => ['user_id' => 'id']
+        ],
+    ];
+}
+
 
     public function attributeLabels()
     {

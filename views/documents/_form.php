@@ -326,7 +326,7 @@ dropArea.on('drop', function(e) {
             $model->isNewRecord ? 'Upload Document' : 'Update Document',
             ['class' => 'btn btn-primary']
         ) ?>
-        <?= Html::a('Cancel', ['index'], ['class' => 'btn btn-secondary']) ?>
+        <?= Html::a('Cancel', ['index'], ['class' => 'btn btn-danger']) ?>
     </div>
 
     <?php ActiveForm::end(); ?>

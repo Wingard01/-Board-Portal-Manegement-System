@@ -343,7 +343,7 @@ class NotificationService
      * @param int|null $uploaderId
      * @return void
      */
-    public static function notifyDocumentUploaded($document, $meeting = null, $uploaderId = null)
+   public static function notifyDocumentUploaded($document, $meeting = null, $uploaderId = null)
     {
         try {
             $uploader = $uploaderId ? Users::findOne($uploaderId) : null;
@@ -392,11 +392,44 @@ class NotificationService
                 }
             }
 
-            Yii::info("Sent {$successCount} document upload notifications", __METHOD__);
+  Yii::info("Sent {$successCount} document upload notifications", __METHOD__);
+            // ================= EMAIL NOTIFICATION =================
+
+$emailSubject = 'New Document Uploaded';
+
+$emailBody = "
+    <p>Hello,</p>
+    <p><strong>{$uploaderName}</strong> uploaded a new document.</p>
+    <ul>
+        <li><strong>File:</strong> {$document->file_name}</li>
+    </ul>
+    <p>
+        <a href='" . Yii::$app->urlManager->createAbsoluteUrl([
+            'documents/view',
+            'id' => $document->id
+        ]) . "'>
+            View Document
+        </a>
+    </p>
+    <br>
+    <p>Regards,<br>" . Yii::$app->name . "</p>
+";
+
+// exclude uploader from email (recommended)
+$emailUsers = array_filter($companyUsers, function ($user) use ($uploaderId) {
+    return $user->id != $uploaderId;
+});
+
+// send emails
+ Yii::$app->notificationMailer
+            ->sendDocumentUpdatedNotification($document, $meeting, $uploader);
+
         } catch (\Exception $e) {
             Yii::error("Error in notifyDocumentUploaded: " . $e->getMessage(), __METHOD__);
         }
     }
+
+    
 
     /**
      * 📑 Document Updated
@@ -406,57 +439,90 @@ class NotificationService
      * @param int|null $updaterId
      * @return void
      */
-    public static function notifyDocumentUpdated($document, $meeting = null, $updaterId = null)
-    {
-        try {
-            $updater = $updaterId ? Users::findOne($updaterId) : null;
-            $updaterName = $updater ? $updater->username : 'A user';
 
-            $companyUsers = Users::find()
-                ->where(['company_id' => $document->company_id])
-                ->andWhere(['OR',
-                    ['status' => 10],
-                    ['status' => 'active'],
-                    ['status' => '10']
-                ])
-                ->all();
+      public static function notifyDocumentUpdated($document, $meeting = null, $updaterId = null)
+     {
+    try {
+        $updater = $updaterId ? Users::findOne($updaterId) : null;
+        $updaterName = $updater ? $updater->username : 'A user';
 
-            $successCount = 0;
-            foreach ($companyUsers as $user) {
-                $isUpdater = ($user->id == $updaterId);
-                
-                $message = $updaterName . ' updated "' . $document->file_name . '"';
-                
-                if ($isUpdater) {
-                    $title = '✓ Document Updated Successfully';
-                    $message = 'Your changes to "' . $document->file_name . '" have been saved.';
-                } else {
-                    $title = 'Document Updated';
-                }
+        $companyUsers = Users::find()
+            ->where(['company_id' => $document->company_id])
+            ->andWhere(['OR',
+                ['status' => 10],
+                ['status' => 'active'],
+                ['status' => '10']
+            ])
+            ->all();
 
-                if ($meeting) {
-                    $message .= ' for the meeting "' . $meeting->title . '"';
-                }
+        $successCount = 0;
+        foreach ($companyUsers as $user) {
+            $isUpdater = ($user->id == $updaterId);
 
-                if (self::createNotification([
-                    'user_id' => $user->id,
-                    'type' => Notification::TYPE_DOCUMENT,
-                    'title' => $title,
-                    'message' => $message,
-                    'link' => '/documents/view?id=' . $document->id,
-                    'related_id' => $document->id,
-                    'company_id' => $document->company_id,
-                    'created_by' => $updaterId,
-                ])) {
-                    $successCount++;
-                }
+            $message = $updaterName . ' updated "' . $document->file_name . '"';
+
+            if ($isUpdater) {
+                $title = '✓ Document Updated Successfully';
+                $message = 'Your changes to "' . $document->file_name . '" have been saved.';
+            } else {
+                $title = 'Document Updated';
             }
 
-            Yii::info("Sent {$successCount} document update notifications", __METHOD__);
-        } catch (\Exception $e) {
-            Yii::error("Error in notifyDocumentUpdated: " . $e->getMessage(), __METHOD__);
+            if ($meeting) {
+                $message .= ' for the meeting "' . $meeting->title . '"';
+            }
+
+            if (self::createNotification([
+                'user_id' => $user->id,
+                'type' => Notification::TYPE_DOCUMENT,
+                'title' => $title,
+                'message' => $message,
+                'link' => '/documents/view?id=' . $document->id,
+                'related_id' => $document->id,
+                'company_id' => $document->company_id,
+                'created_by' => $updaterId,
+            ])) {
+                $successCount++;
+            }
         }
+
+        Yii::info("Sent {$successCount} document update notifications", __METHOD__);
+
+        // --------- EMAIL NOTIFICATION --------------------
+
+        $emailSubject = 'Document Updated';
+
+        $emailBody = "
+            <p>Hello,</p>
+            <p><strong>{$updaterName}</strong> updated a document.</p>
+            <ul>
+                <li><strong>File:</strong> {$document->file_name}</li>
+            </ul>
+            " . ($meeting ? "<p><strong>Meeting:</strong> {$meeting->title}</p>" : "") . "
+            <p>
+                <a href='" . Yii::$app->urlManager->createAbsoluteUrl([
+                    'documents/view',
+                    'id' => $document->id
+                ]) . "'>
+                    View Document
+                </a>
+            </p>
+            <br>
+            <p>Regards,<br>" . Yii::$app->name . "</p>
+        ";
+
+        // exclude updater from email
+        $emailUsers = array_filter($companyUsers, function ($user) use ($updaterId) {
+            return $user->id != $updaterId;
+        });
+  Yii::$app->notificationMailer
+            ->sendDocumentUpdatedNotification($document, $meeting, $uploader);
+
+    } catch (\Exception $e) {
+        Yii::error("Error in notifyDocumentUpdated: " . $e->getMessage(), __METHOD__);
     }
+}
+
 
     /**
      * 📑 Board Papers Uploaded
@@ -768,4 +834,36 @@ class NotificationService
         }
         return $successCount;
     }
+
+    /**
+ * 📧 Send email notification to users
+ *
+ * @param Users[] $users
+ * @param string $subject
+ * @param string $htmlBody
+ * @return void
+ */
+private static function sendEmail(array $users, string $subject, string $htmlBody)
+{
+    foreach ($users as $user) {
+        if (empty($user->email)) {
+            continue;
+        }
+
+        try {
+            Yii::$app->mailer->compose()
+                ->setTo($user->email)
+                ->setFrom([Yii::$app->params['supportEmail'] => Yii::$app->name])
+                ->setSubject($subject)
+                ->setHtmlBody($htmlBody)
+                ->send();
+        } catch (\Exception $e) {
+            Yii::error(
+                "Email failed for {$user->email}: " . $e->getMessage(),
+                __METHOD__
+            );
+        }
+    }
+}
+
 }

@@ -208,4 +208,110 @@ class Mailer extends Component
             </html>
         ";
     }
+        /**
+     * Send document updated email notification
+     */
+    public function sendDocumentUpdatedNotification($document, $meeting = null, $updater = null)
+    {
+        $users = \app\models\Users::find()
+            ->where(['company_id' => $document->company_id])
+            ->andWhere(['OR',
+                ['status' => 10],
+                ['status' => 'active'],
+                ['status' => '10']
+            ])
+            ->all();
+
+        if (empty($users)) {
+            Yii::warning('No users found for document email notification');
+            return false;
+        }
+
+        $sentCount = 0;
+        foreach ($users as $user) {
+            // skip updater
+            if ($updater && $user->id == $updater->id) {
+                continue;
+            }
+
+            if (empty($user->email)) {
+                continue;
+            }
+
+            if ($this->sendSingleDocumentUpdatedEmail($user->email, $document, $meeting, $updater)) {
+                $sentCount++;
+            }
+        }
+
+        Yii::info("Sent {$sentCount} document update emails", __METHOD__);
+        return $sentCount > 0;
+    }
+
+    /**
+     * Send document update email to one user
+     */
+    private function sendSingleDocumentUpdatedEmail($email, $document, $meeting, $updater)
+    {
+        try {
+            $subject = 'Document Uploaded: ' . $document->file_name;
+            $htmlBody = $this->renderDocumentUpdatedTemplate($document, $meeting, $updater);
+
+            return Yii::$app->mailer->compose()
+                ->setTo($email)
+                ->setFrom([Yii::$app->params['senderEmail'] => Yii::$app->params['senderName']])
+                ->setSubject($subject)
+                ->setHtmlBody($htmlBody)
+                ->send();
+
+        } catch (\Exception $e) {
+            Yii::error("Document email error to {$email}: " . $e->getMessage(), __METHOD__);
+            return false;
+        }
+    }
+
+    /**
+     * Render document updated email template
+     */
+    private function renderDocumentUpdatedTemplate($document, $meeting, $updater)
+    {
+        $updaterName = $updater ? $updater->username : 'A user';
+        $documentUrl = Yii::$app->urlManager->createAbsoluteUrl([
+            'documents/view',
+            'id' => $document->id
+        ]);
+
+        return "
+        <!DOCTYPE html>
+        <html>
+        <head>
+            <meta charset='utf-8'>
+            <style>
+                body { font-family: Arial, sans-serif; background:#f4f6f8; padding:20px; }
+                .card { background:#fff; padding:20px; border-radius:6px; max-width:600px; margin:auto; }
+                .header { font-size:20px; color:#0d6efd; margin-bottom:10px; }
+                .btn { display:inline-block; padding:10px 15px; background:#0d6efd; color:#fff; text-decoration:none; border-radius:4px; }
+                .footer { margin-top:20px; font-size:12px; color:#777; }
+            </style>
+        </head>
+        <body>
+            <div class='card'>
+                <div class='header'>📄 Document Uploaded</div>
+
+                <p><strong>{$updaterName}</strong> upLoaded a document.</p>
+
+                <p><strong>File:</strong> {$document->file_name}</p>
+                " . ($meeting ? "<p><strong>Meeting:</strong> {$meeting->title}</p>" : "") . "
+
+                <p>
+                    <a href='{$documentUrl}' class='btn'> Login into Board portal to  view the  uploaded document</a>
+                </p>
+
+                <div class='footer'>
+                    This is an automated notification from " . Yii::$app->params['senderName'] . ".
+                </div>
+            </div>
+        </body>
+        </html>";
+    }
+
 }
