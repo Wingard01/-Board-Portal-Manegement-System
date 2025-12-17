@@ -116,30 +116,32 @@ $this->params['breadcrumbs'][] = $this->title;
 
 <?php
 $this->registerJs(<<<JS
-    // Mark all as read button
-    $('#mark-all-read-btn').on('click', function(e) {
-        e.preventDefault();
-        
-        if (!confirm('Mark all notifications as read?')) {
-            return;
-        }
-        
-        $.ajax({
-            url: $(this).attr('href'),
-            type: 'POST',
-            data: {
-                _csrf: yii.getCsrfToken()
-            },
-            success: function(response) {
-                if (response.success) {
-                    location.reload();
-                }
-            },
-            error: function() {
-                alert('Failed to mark notifications as read');
+$('#mark-all-read-btn').on('click', function (e) {
+    e.preventDefault();
+
+    if (!confirm('Mark all notifications as read?')) {
+        return false;
+    }
+
+    $.ajax({
+        url: $(this).data('url'),
+        type: 'POST',
+        dataType: 'json',
+        data: {
+            _csrf: yii.getCsrfToken()
+        },
+        success: function (response) {
+            if (response.success) {
+                location.reload(); // or update badge dynamically
             }
-        });
+        },
+        error: function () {
+            alert('Failed to mark notifications as read');
+        }
     });
-JS
-);
+
+    return false;
+});
+JS);
+
 ?>
