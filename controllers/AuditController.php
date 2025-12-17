@@ -49,51 +49,48 @@ class AuditController extends CompanyBaseController
      * Lists all AuditLog models for the current company.
      * @return mixed
      */
-   public function actionIndex()
+public function actionIndex()
 {
     $companyId = Yii::$app->request->get('company_id');
     $currentUser = Yii::$app->user->identity;
-    
-    // If user is super admin and company_id is provided, use it
-    // Otherwise, use the user's company
+
     if (!$companyId || !$currentUser->isSuperAdmin()) {
         $companyId = $currentUser->company_id;
     }
-    
+
     $searchModel = new AuditLogSearch();
     $dataProvider = $searchModel->search(Yii::$app->request->queryParams);
-    
-    // Debug: Check what filters are being applied
-    Yii::debug('Search params: ' . print_r(Yii::$app->request->queryParams, true), 'audit');
-    Yii::debug('Company ID: ' . $companyId, 'audit');
-    Yii::debug('SQL Query: ' . $dataProvider->query->createCommand()->rawSql, 'audit');
-    
-    // Filter by company
+
+    // Company filter
     $dataProvider->query->andWhere(['company_id' => $companyId]);
-    
-    // Order by latest first
+
+    // Sorting
     $dataProvider->sort->defaultOrder = ['created_at' => SORT_DESC];
-    
-    // Get filter data
+
+    // ✅ Pagination (Corporate default)
+    $dataProvider->pagination = [
+        'pageSize' => Yii::$app->request->get('per-page', 10),
+        'pageSizeLimit' => [10, 20, 50, 100],
+    ];
+
     $actions = AuditLog::getActionLabels();
     $entityTypes = AuditLog::getEntityTypeLabels();
-    
-    // Get unique users for this company
+
     $users = AuditLog::find()
         ->select(['user_id', 'user_name'])
         ->where(['company_id' => $companyId])
         ->distinct()
         ->indexBy('user_id')
         ->column();
-    
-    return $this->render('index', [
-        'searchModel' => $searchModel,
-        'dataProvider' => $dataProvider,
-        'companyId' => $companyId,
-        'actions' => $actions,
-        'entityTypes' => $entityTypes,
-        'users' => $users,
-    ]);
+
+    return $this->render('index', compact(
+        'searchModel',
+        'dataProvider',
+        'companyId',
+        'actions',
+        'entityTypes',
+        'users'
+    ));
 }
 
     /**

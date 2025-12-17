@@ -668,4 +668,6 @@ class AuditLog extends ActiveRecord
             'top_entities' => $topEntities,
         ];
     }
+
+    
 }

@@ -4,6 +4,7 @@ namespace app\models;
 
 use Yii;
 use yii\db\ActiveRecord;
+use yii\rbac\Role;
 use yii\web\IdentityInterface;
 use yii\web\UploadedFile;
 
@@ -388,5 +389,9 @@ public function isBranch(): bool
     $company = \app\models\Company::findOne($this->company_id);
     return $company && $company->parent_id !== null;
 }
+
+
+
+
 
 }
