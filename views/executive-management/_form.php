@@ -32,10 +32,40 @@ $departmentsList = ArrayHelper::map(
     'id',
     'name'
 );
+
+// Fetch RBAC roles - Direct database query approach
+$rolesList = [];
+
+// Check if you're using DbManager for RBAC
+if (Yii::$app->authManager instanceof \yii\rbac\DbManager) {
+    // Query directly from auth_item table
+    $roles = (new \yii\db\Query())
+        ->select(['name', 'description'])
+        ->from('{{%auth_item}}')
+        ->where(['type' => 1]) // type 1 = role, type 2 = permission
+        ->orderBy(['name' => SORT_ASC])
+        ->all();
+    
+    // Create roles list
+    foreach ($roles as $role) {
+        $rolesList[$role['name']] = !empty($role['description']) ? $role['description'] : $role['name'];
+    }
+} else {
+    // Fallback to authManager method
+    $authManager = Yii::$app->authManager;
+    $roles = $authManager->getRoles();
+    
+    foreach ($roles as $role) {
+        $rolesList[$role->name] = !empty($role->description) ? $role->description : $role->name;
+    }
+}
+
+// Debug: Uncomment to see what roles are being fetched
+// echo '<pre>'; print_r($rolesList); echo '</pre>'; die();
+
 ?>
 
 <div class="executive-management-form">
-
     <?php $form = ActiveForm::begin(); ?>
 
     <div class="row">
@@ -45,8 +75,12 @@ $departmentsList = ArrayHelper::map(
                 ['prompt' => 'Select Executive', 'class' => 'form-control']
             ) ?>
         </div>
+
         <div class="col-md-6">
-            <?= $form->field($model, 'role')->textInput(['maxlength' => true]) ?>
+            <?= $form->field($model, 'role')->dropDownList(
+                $rolesList,
+                ['prompt' => 'Select Role', 'class' => 'form-control']
+            ) ?>
         </div>
     </div>
 
@@ -57,16 +91,19 @@ $departmentsList = ArrayHelper::map(
                 ['prompt' => 'Select Department', 'class' => 'form-control']
             ) ?>
         </div>
+
         <div class="col-md-6">
             <?= $form->field($model, 'start_date')->input('date') ?>
         </div>
     </div>
 
     <div class="form-group d-flex">
-        <?= Html::submitButton($model->isNewRecord ? '<i class="fa fa-plus"></i> Create' : '<i class="fa fa-edit"></i> Update', ['class' => 'btn btn-primary']) ?>
+        <?= Html::submitButton(
+            $model->isNewRecord ? '<i class="fa fa-plus"></i> Create' : '<i class="fa fa-edit"></i> Update',
+            ['class' => 'btn btn-primary']
+        ) ?>
         <?= Html::a('Cancel', ['index'], ['class' => 'btn btn-outline-secondary']) ?>
     </div>
 
     <?php ActiveForm::end(); ?>
-
 </div>

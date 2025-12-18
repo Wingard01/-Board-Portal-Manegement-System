@@ -2,6 +2,7 @@
 use yii\helpers\Html;
 use yii\helpers\Url;
 use yii\widgets\DetailView;
+use app\models\Documents;
 
 /** @var $this \yii\web\View */
 /** @var $model \app\models\Meetings */
@@ -36,6 +37,10 @@ $agendaItems = $model->agendaItems ?: [];
 $minutes = $model->minutes;
 $resolutions = $model->resolutions;
 $actionItems = $model->actionItems ?: [];
+$documents = Documents::find()
+    ->where(['meeting_id' => $model->id])
+    ->orderBy(['created_at' => SORT_DESC])
+    ->all();
 
 // Check if all sections have data
 $hasAllData = hasItems($participants) && hasItems($agendaItems) && 
@@ -519,6 +524,118 @@ label {
     padding-left: 0 !important;
     padding-right: 0 !important;
 }
+
+/* Documents section styles - Separate from tabs */
+.documents-section {
+    margin-top: 2rem;
+    border-top: 1px solid #dee2e6;
+    padding-top: 1.5rem;
+}
+
+.section-header {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    margin-bottom: 1.5rem;
+}
+
+.section-title {
+    font-size: 1.1rem;
+    font-weight: 600;
+    color: #495057;
+    margin: 0;
+    display: flex;
+    align-items: center;
+    gap: 10px;
+}
+
+.section-title i {
+    color: #1a73e8;
+}
+
+.documents-container {
+    background: #fff;
+    border: 1px solid #e5e7eb;
+    border-radius: 0.5rem;
+    padding: 1.5rem;
+    box-shadow: 0 1px 3px rgba(0,0,0,0.05);
+}
+
+.document-item {
+    border: 1px solid #e5e7eb;
+    border-radius: 8px;
+    padding: 15px;
+    margin-bottom: 12px;
+    background-color: #fff;
+    transition: all 0.3s;
+}
+.document-item:hover {
+    box-shadow: 0 2px 8px rgba(0,0,0,0.1);
+    border-color: #1a73e8;
+}
+.document-icon {
+    width: 40px;
+    height: 40px;
+    background-color: #e3f2fd;
+    border-radius: 6px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    color: #1a73e8;
+    font-size: 1.2rem;
+}
+.document-title {
+    font-weight: 600;
+    color: #0a0c0e;
+    margin-bottom: 4px;
+}
+.document-meta {
+    font-size: 0.85rem;
+    color: #6b7280;
+}
+.status-badge {
+    padding: 4px 10px;
+    border-radius: 12px;
+    font-size: 0.75rem;
+    font-weight: 600;
+}
+.status-published {
+    background-color: #d1fae5;
+    color: #065f46;
+}
+.status-draft {
+    background-color: #fef3c7;
+    color: #92400e;
+}
+.btn-sm-custom {
+    font-size: 0.8rem;
+    padding: 4px 10px;
+    border-radius: 4px;
+}
+.no-documents {
+    text-align: center;
+    padding: 40px 20px;
+    color: #6c757d;
+}
+.no-documents i {
+    font-size: 3rem;
+    margin-bottom: 15px;
+    color: #dee2e6;
+}
+.documents-grid {
+    display: grid;
+    gap: 15px;
+}
+.document-actions {
+    display: flex;
+    gap: 8px;
+    flex-wrap: wrap;
+}
+@media (min-width: 992px) {
+    .documents-grid {
+        grid-template-columns: repeat(2, 1fr);
+    }
+}
 CSS;
 $this->registerCss($css);
 ?>
@@ -671,31 +788,196 @@ $this->registerCss($css);
                     ]) ?>
                 </div>
             </div>
+        </div>
+    </div>
 
-            <!-- Email Preview Modal -->
-            <div class="modal fade" id="emailPreviewModal" tabindex="-1" role="dialog" aria-hidden="true">
-                <div class="modal-dialog modal-lg" role="document">
-                    <div class="modal-content">
-                        <div class="modal-header bg-primary text-white">
-                            <h5 class="modal-title">
-                                <i class="fas fa-envelope mr-2"></i>
-                                Email Preview
-                            </h5>
-                            <button type="button" class="close text-white" data-dismiss="modal" aria-label="Close">
-                                <span aria-hidden="true">&times;</span>
-                            </button>
-                        </div>
-                        <div class="modal-body">
-                            <div id="emailPreviewContent"></div>
-                        </div>
-                        <div class="modal-footer">
-                            <button type="button" class="btn btn-secondary" data-dismiss="modal">Close</button>
-                            <button type="button" class="btn btn-primary" id="confirmSendBtn">
-                                <i class="fas fa-paper-plane mr-2"></i>
-                                Confirm & Send All
-                            </button>
-                        </div>
+    <!-- Documents Section  -->
+    <div class="documents-section">
+        <div class="card shadow-sm border-0">
+            <div class="card-body p-4">
+                <!-- Section Header -->
+                <div class="section-header">
+                    <h3 class="section-title">
+                        <i class="fas fa-file-alt"></i>
+                        Meeting Documents
+                        <span class="badge bg-primary"><?= count($documents) ?></span>
+                    </h3>
+                    <div>
+                        <?= Html::a(
+                            '<i class="fas fa-plus-circle mr-1"></i> Upload Document',
+                            ['documents/create', 'meeting_id' => $model->id],
+                            ['class' => 'btn btn-primary btn-sm']
+                        ) ?>
+                        <?= Html::a(
+                            '<i class="fas fa-external-link-alt mr-1"></i> Manage All',
+                            ['documents/index', 'meeting_id' => $model->id],
+                            ['class' => 'btn btn-outline-secondary btn-sm']
+                        ) ?>
                     </div>
+                </div>
+
+                <!-- Documents Container -->
+                <div class="documents-container">
+                    <?php if (empty($documents)): ?>
+                        <div class="no-documents">
+                            <i class="fas fa-file-alt"></i>
+                            <h5>No documents uploaded for this meeting yet</h5>
+                            <p class="text-muted">Upload meeting-related documents like agendas, minutes, presentations, or reports</p>
+                            <?= Html::a(
+                                '<i class="fas fa-plus-circle mr-1"></i> Upload First Document',
+                                ['documents/create', 'meeting_id' => $model->id],
+                                ['class' => 'btn btn-primary']
+                            ) ?>
+                        </div>
+                    <?php else: ?>
+                        <div class="documents-grid">
+                            <?php foreach ($documents as $doc): ?>
+                                <div class="document-item">
+                                    <div class="d-flex gap-3 align-items-start">
+                                        <div class="document-icon">
+                                            <?php 
+                                            // Determine icon based on file type
+                                            $fileExt = pathinfo($doc->file_name ?? '', PATHINFO_EXTENSION);
+                                            $icon = 'fa-file';
+                                            if (in_array(strtolower($fileExt), ['pdf'])) {
+                                                $icon = 'fa-file-pdf';
+                                            } elseif (in_array(strtolower($fileExt), ['doc', 'docx'])) {
+                                                $icon = 'fa-file-word';
+                                            } elseif (in_array(strtolower($fileExt), ['xls', 'xlsx'])) {
+                                                $icon = 'fa-file-excel';
+                                            } elseif (in_array(strtolower($fileExt), ['ppt', 'pptx'])) {
+                                                $icon = 'fa-file-powerpoint';
+                                            } elseif (in_array(strtolower($fileExt), ['jpg', 'jpeg', 'png', 'gif'])) {
+                                                $icon = 'fa-file-image';
+                                            } elseif (in_array(strtolower($fileExt), ['zip', 'rar', 'tar', 'gz'])) {
+                                                $icon = 'fa-file-archive';
+                                            }
+                                            ?>
+                                            <i class="fas <?= $icon ?>"></i>
+                                        </div>
+                                        <div class="flex-grow-1">
+                                            <div class="document-title">
+                                                <?= Html::encode($doc->title) ?>
+                                                <?php if ($doc->status): ?>
+                                                    <span class="status-badge status-<?= strtolower($doc->status) ?> ms-2">
+                                                        <?= Html::encode(ucfirst($doc->status)) ?>
+                                                    </span>
+                                                <?php endif; ?>
+                                            </div>
+                                            <div class="document-meta">
+                                                <span><i class="fas fa-calendar mr-1"></i><?= Yii::$app->formatter->asDate($doc->created_at) ?></span>
+                                                <span class="mx-3"><i class="fas fa-user mr-1"></i><?= Html::encode($doc->uploadedBy->username ?? 'Unknown') ?></span>
+                                                <?php if ($doc->file_size): ?>
+                                                    <span><i class="fas fa-file mr-1"></i><?= Yii::$app->formatter->asShortSize($doc->file_size) ?></span>
+                                                <?php endif; ?>
+                                            </div>
+                                            <?php if ($doc->description): ?>
+                                                <div class="text-muted small mt-1">
+                                                    <?= Html::encode(mb_substr($doc->description, 0, 120)) ?>
+                                                    <?= mb_strlen($doc->description) > 120 ? '...' : '' ?>
+                                                </div>
+                                            <?php endif; ?>
+                                        </div>
+                                    </div>
+                                    <div class="document-actions mt-3">
+                                        <?= Html::a(
+                                            '<i class="fas fa-eye mr-1"></i> View',
+                                            ['documents/view', 'id' => $doc->id],
+                                            ['class' => 'btn btn-outline-primary btn-sm', 'target' => '_blank']
+                                        ) ?>
+                                        <?= Html::a(
+                                            '<i class="fas fa-download mr-1"></i> Download',
+                                            ['documents/download', 'id' => $doc->id],
+                                            ['class' => 'btn btn-outline-success btn-sm']
+                                        ) ?>
+                                        <?= Html::a(
+                                            '<i class="fas fa-edit mr-1"></i> Edit',
+                                            ['documents/update', 'id' => $doc->id],
+                                            ['class' => 'btn btn-outline-warning btn-sm']
+                                        ) ?>
+                                        <?= Html::a(
+                                            '<i class="fas fa-trash mr-1"></i> Delete',
+                                            ['documents/delete', 'id' => $doc->id],
+                                            [
+                                                'class' => 'btn btn-outline-danger btn-sm',
+                                                'data' => [
+                                                    'confirm' => 'Are you sure you want to delete this document?',
+                                                    'method' => 'post',
+                                                ]
+                                            ]
+                                        ) ?>
+                                    </div>
+                                </div>
+                            <?php endforeach; ?>
+                        </div>
+                        
+                        <!-- Document Statistics -->
+                        <div class="mt-4 pt-3 border-top">
+                            <div class="row">
+                                <div class="col-md-4">
+                                    <div class="text-center">
+                                        <h6 class="text-muted mb-1">Total Files</h6>
+                                        <h4 class="text-primary"><?= count($documents) ?></h4>
+                                    </div>
+                                </div>
+                                <div class="col-md-4">
+                                    <div class="text-center">
+                                        <h6 class="text-muted mb-1">Total Size</h6>
+                                        <h4 class="text-primary">
+                                            <?php
+                                            $totalSize = 0;
+                                            foreach ($documents as $doc) {
+                                                $totalSize += $doc->file_size ?? 0;
+                                            }
+                                            echo Yii::$app->formatter->asShortSize($totalSize);
+                                            ?>
+                                        </h4>
+                                    </div>
+                                </div>
+                                <div class="col-md-4">
+                                    <div class="text-center">
+                                        <h6 class="text-muted mb-1">Last Upload</h6>
+                                        <h4 class="text-primary">
+                                            <?php 
+                                            if (!empty($documents)) {
+                                                echo Yii::$app->formatter->asDate($documents[0]->created_at);
+                                            } else {
+                                                echo 'Never';
+                                            }
+                                            ?>
+                                        </h4>
+                                    </div>
+                                </div>
+                            </div>
+                        </div>
+                    <?php endif; ?>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Email Preview Modal -->
+    <div class="modal fade" id="emailPreviewModal" tabindex="-1" role="dialog" aria-hidden="true">
+        <div class="modal-dialog modal-lg" role="document">
+            <div class="modal-content">
+                <div class="modal-header bg-primary text-white">
+                    <h5 class="modal-title">
+                        <i class="fas fa-envelope mr-2"></i>
+                        Email Preview
+                    </h5>
+                    <button type="button" class="close text-white" data-dismiss="modal" aria-label="Close">
+                        <span aria-hidden="true">&times;</span>
+                    </button>
+                </div>
+                <div class="modal-body">
+                    <div id="emailPreviewContent"></div>
+                </div>
+                <div class="modal-footer">
+                    <button type="button" class="btn btn-secondary" data-dismiss="modal">Close</button>
+                    <button type="button" class="btn btn-primary" id="confirmSendBtn">
+                        <i class="fas fa-paper-plane mr-2"></i>
+                        Confirm & Send All
+                    </button>
                 </div>
             </div>
         </div>
@@ -710,6 +992,9 @@ $(document).ready(function() {
     $('#meetingTabs a').on('click', function (e) {
         e.preventDefault();
         $(this).tab('show');
+        
+        // Update completion status when tab changes
+        updateCompletionStatus();
     });
 
     // Show sync loading function
@@ -734,10 +1019,10 @@ $(document).ready(function() {
     });
 
     function updateCompletionStatus() {
-        // Check if all sections have data
+        // Check if all required sections have data
         var allComplete = true;
         
-        // Check each section
+        // Check each required section
         if ($('#participants-tab').text().includes('(0)')) {
             allComplete = false;
             $('#participants-tab').removeClass('has-data');
@@ -788,6 +1073,9 @@ $(document).ready(function() {
             alert.alert('close');
         }, 5000);
     };
+    
+    // Initialize tooltips
+    $('[data-toggle="tooltip"]').tooltip();
 });
 JS
 );

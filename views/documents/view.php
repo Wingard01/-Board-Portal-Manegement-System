@@ -27,7 +27,6 @@ $css = <<<CSS
     font-size: 0.9rem;
 }
 
-/* Double line under header */
 .double-line {
     border: 0;
     border-top: 2px solid #1a73e8;
@@ -45,7 +44,6 @@ $css = <<<CSS
     left: 0;
 }
 
-/* Button styles */
 .btn-custom {
     font-size: 0.90rem;
     font-weight: 600;
@@ -114,7 +112,6 @@ $css = <<<CSS
     color: #fff;
 }
 
-/* Table styling */
 .detail-table {
     width: 100%;
     border-collapse: collapse;
@@ -146,7 +143,6 @@ CSS;
 
 $this->registerCss($css);
 
-// Get status badge color
 function getStatusBadgeClass($status) {
     $badges = [
         Documents::STATUS_DRAFT => 'badge-secondary',
@@ -309,23 +305,6 @@ function getConfidentialityBadgeClass($level) {
             <td class="label">Uploaded By:</td>
             <td class="value"><?= $model->uploader ? Html::encode($model->uploader->username) : '-' ?></td>
         </tr>
-        <?php if ($model->responsible_person): ?>
-        <tr>
-            <td class="label">Responsible Person:</td>
-            <td class="value"><?= $model->responsiblePerson ? Html::encode($model->responsiblePerson->username) : '-' ?></td>
-        </tr>
-        <?php endif; ?>
-        <?php if ($model->expiry_date): ?>
-        <tr>
-            <td class="label">Expiry Date:</td>
-            <td class="value">
-                <?= Yii::$app->formatter->asDate($model->expiry_date, 'php:Y-m-d') ?>
-                <?php if ($model->isExpired()): ?>
-                    <span class="badge badge-danger ml-2">Expired</span>
-                <?php endif; ?>
-            </td>
-        </tr>
-        <?php endif; ?>
         <tr>
             <td class="label">Views / Downloads:</td>
             <td class="value"><?= $model->view_count ?> views / <?= $model->download_count ?> downloads</td>
