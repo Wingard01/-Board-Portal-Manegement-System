@@ -461,32 +461,32 @@ class DocumentsController extends Controller
     }
 
 
-    public function actionDelete($id)
-{
-    try {
+   public function actionDelete($id)
+    {
         $model = $this->findModel($id);
-        
-        // Optional: Store document info before deletion if needed for logging
-        $documentName = $model->document_name ?? $model->name;
-        
-        // If documents are stored as files, delete the physical file
-        if ($model->file_path && file_exists($model->file_path)) {
-            unlink($model->file_path);
-        }
-        
-        // Delete the database record
-        $model->delete();
+        $path = Yii::getAlias('@webroot/uploads/documents/');
 
-      
-        Yii::$app->session->setFlash('success', 'Document deleted successfully.');
-    } catch (NotFoundHttpException $e) {
-        Yii::$app->session->setFlash('error', 'Document not found.');
-    } catch (\Exception $e) {
-        Yii::$app->session->setFlash('error', 'Error deleting document: ' . $e->getMessage());
+        // Delete all versions if this is a parent document
+        if ($model->versions) {
+            foreach ($model->versions as $version) {
+                if ($version->file_path && file_exists($path . $version->file_path)) {
+                    unlink($path . $version->file_path);
+                }
+                $version->delete();
+            }
+        }
+
+        // Delete the file
+        if ($model->file_path && file_exists($path . $model->file_path)) {
+            unlink($path . $model->file_path);
+        }
+
+        $model->delete();
+        Yii::$app->session->setFlash('success', 'Document deleted.');
+
+        return $this->redirect(['index']);
     }
 
-    return $this->redirect(['index']);
-}
 
     /**
      * Download document with access check
