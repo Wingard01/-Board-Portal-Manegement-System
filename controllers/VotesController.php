@@ -12,6 +12,7 @@ use yii\web\NotFoundHttpException;
 use yii\filters\VerbFilter;
 use yii\filters\AccessControl;
 use yii\helpers\ArrayHelper;
+use app\components\UserComponent; // import it
 
 class VotesController extends CompanyBaseController
 {
@@ -29,7 +30,7 @@ class VotesController extends CompanyBaseController
                         'actions' => ['index', 'view'],
                         'roles' => ['@'],
                         'matchCallback' => function ($rule, $action) {
-                            return Yii::$app->user->can('votes.view') || Yii::$app->user->identity->isSuperAdmin();
+                            return Yii::$app->user->can('votes.view') || UserComponent::isSuperAdmin();
                         },
                     ],
                     [
@@ -37,7 +38,7 @@ class VotesController extends CompanyBaseController
                         'actions' => ['index', 'view','create'],
                         'roles' => ['@'],
                         'matchCallback' => function ($rule, $action) {
-                            return Yii::$app->user->can('votes.save') || Yii::$app->user->identity->isSuperAdmin();
+                            return Yii::$app->user->can('votes.save') || UserComponent::isSuperAdmin();
                         },
                     ],
                     [
@@ -45,7 +46,7 @@ class VotesController extends CompanyBaseController
                         'actions' => ['create'],
                         'roles' => ['@'],
                         'matchCallback' => function ($rule, $action) {
-                            return Yii::$app->user->can('votes.create') || Yii::$app->user->identity->isSuperAdmin();
+                            return Yii::$app->user->can('votes.create') || UserComponent::isSuperAdmin();
                         },
                     ],
                     [
@@ -53,7 +54,7 @@ class VotesController extends CompanyBaseController
                         'actions' => ['update'],
                         'roles' => ['@'],
                         'matchCallback' => function ($rule, $action) {
-                            return Yii::$app->user->can('votes.update') || Yii::$app->user->identity->isSuperAdmin();
+                            return Yii::$app->user->can('votes.update') || UserComponent::isSuperAdmin();
                         },
                     ],
                     [
@@ -61,7 +62,7 @@ class VotesController extends CompanyBaseController
                         'actions' => ['delete'],
                         'roles' => ['@'],
                         'matchCallback' => function ($rule, $action) {
-                            return Yii::$app->user->can('votes.delete') || Yii::$app->user->identity->isSuperAdmin();
+                            return Yii::$app->user->can('votes.delete') || UserComponent::isSuperAdmin();
                         },
                     ],
                 ],

@@ -504,21 +504,22 @@ $companyList = \yii\helpers\ArrayHelper::map($companies, 'id', 'name');
                         ])->dropDownList($companyList, ['prompt' => 'Select a company']) ?>
                     </div> -->
 
-                <?= $form->field($model, 'username', [
-                    'template' => '
-                            {label}
-                            <div class="input-wrapper">
-                                <span class="icon"><i class="fas fa-user"></i></span>
-                                {input}
-                            </div>
-                            {error}
-                        ',
-                    'inputOptions' => [
-                        'placeholder' => 'Enter your username or email',
-                        'autocomplete' => 'username',
-                        'id' => 'loginform-username'
-                    ]
-                ])->label('Username') ?>
+                <?= $form->field($model, 'email', [
+    'template' => '
+        {label}
+        <div class="input-wrapper">
+            <span class="icon"><i class="fas fa-envelope"></i></span>
+            {input}
+        </div>
+        {error}
+    ',
+    'inputOptions' => [
+        'placeholder' => 'Enter your email',
+        'autocomplete' => 'email',
+        'id' => 'loginform-email'
+    ]
+])->label('Email') ?>
+
 
                 <?= $form->field($model, 'password', [
                     'template' => '
@@ -568,105 +569,106 @@ $companyList = \yii\helpers\ArrayHelper::map($companies, 'id', 'name');
     </div>
 
     <script src="https://code.jquery.com/jquery-3.6.0.min.js"></script>
-    <script>
-        $(document).ready(function () {
-            // Toggle password visibility
-            $("#toggleBtn").click(function () {
-                const passwordField = $("#password-field");
-                const toggleIcon = $("#toggleBtn i");
+   <script>
+$(document).ready(function () {
+    // Toggle password visibility
+    $("#toggleBtn").click(function () {
+        const passwordField = $("#password-field");
+        const toggleIcon = $("#toggleBtn i");
 
-                if (passwordField.attr('type') === 'password') {
-                    passwordField.attr('type', 'text');
-                    toggleIcon.removeClass('fa-eye').addClass('fa-eye-slash');
-                } else {
-                    passwordField.attr('type', 'password');
-                    toggleIcon.removeClass('fa-eye-slash').addClass('fa-eye');
+        if (passwordField.attr('type') === 'password') {
+            passwordField.attr('type', 'text');
+            toggleIcon.removeClass('fa-eye').addClass('fa-eye-slash');
+        } else {
+            passwordField.attr('type', 'password');
+            toggleIcon.removeClass('fa-eye-slash').addClass('fa-eye');
+        }
+    });
+
+    // Check if user is super admin via AJAX using email
+    $('#loginform-email').on('input', function () {
+        const email = $(this).val().trim();
+        if (email.length > 2) {
+            $.ajax({
+                url: '<?= \yii\helpers\Url::to(['site/check-super-admin']) ?>',
+                data: { email: email },
+                success: function (response) {
+                    if (response.isSuperAdmin) {
+                        $('#company-field').hide();
+                        $('#loginform-company_id').val(''); // Clear company selection
+                    } else {
+                        $('#company-field').show();
+                    }
                 }
             });
+        } else {
+            $('#company-field').show();
+        }
+    });
 
-            // Check if user is super admin via AJAX
-            $('#loginform-username').on('input', function () {
-                const username = $(this).val().trim();
-                if (username.length > 2) {
-                    $.ajax({
-                        url: '<?= \yii\helpers\Url::to(['site/check-super-admin']) ?>',
-                        data: { username: username },
-                        success: function (response) {
-                            if (response.isSuperAdmin) {
-                                $('#company-field').hide();
-                                $('#loginform-company_id').val(''); // Clear company selection
-                            } else {
-                                $('#company-field').show();
-                            }
-                        }
-                    });
-                } else {
-                    $('#company-field').show();
-                }
-            });
+    // Form validation and loading state
+    $('#login-form').on('submit', function (e) {
+        let isValid = true;
 
-            // Form validation and loading state
-            $('#login-form').on('submit', function (e) {
-                let isValid = true;
+        // Clear previous errors
+        $('.help-block').text('');
+        $('.form-group').removeClass('has-error');
 
-                // Clear previous errors
-                $('.help-block').text('');
-                $('.form-group').removeClass('has-error');
+        // Check if company is selected (only for non-super admins)
+        const companyId = $('#loginform-company_id').val();
+        if ($('#company-field').is(':visible') && !companyId) {
+            isValid = false;
+            $('#loginform-company_id').closest('.form-group').addClass('has-error')
+                .find('.help-block').text('Please select a company.');
+        }
 
-                // Check if company is selected (only for non-super admins)
-                const companyId = $('#loginform-company_id').val();
-                if ($('#company-field').is(':visible') && !companyId) {
-                    isValid = false;
-                    $('#loginform-company_id').closest('.form-group').addClass('has-error')
-                        .find('.help-block').text('Please select a company.');
-                }
+        // Check if email is filled
+        const email = $('#loginform-email').val().trim();
+        if (email === '') {
+            isValid = false;
+            $('#loginform-email').closest('.form-group').addClass('has-error')
+                .find('.help-block').text('Email is required.');
+        }
 
-                // Check if username is filled
-                const username = $('#loginform-username').val().trim();
-                if (username === '') {
-                    isValid = false;
-                    $('#loginform-username').closest('.form-group').addClass('has-error')
-                        .find('.help-block').text('Username is required.');
-                }
+        // Check if password is filled
+        const password = $('#password-field').val().trim();
+        if (password === '') {
+            isValid = false;
+            $('#password-field').closest('.form-group').addClass('has-error')
+                .find('.help-block').text('Password is required.');
+        }
 
-                // Check if password is filled
-                const password = $('#password-field').val().trim();
-                if (password === '') {
-                    isValid = false;
-                    $('#password-field').closest('.form-group').addClass('has-error')
-                        .find('.help-block').text('Password is required.');
-                }
+        if (isValid) {
+            // Show loading state
+            $('#login-button').addClass('btn-loading').prop('disabled', true);
+            $('.btn-text').text('Authenticating...');
+        } else {
+            e.preventDefault();
+        }
+    });
 
-                if (isValid) {
-                    // Show loading state
-                    $('#login-button').addClass('btn-loading').prop('disabled', true);
-                    $('.btn-text').text('Authenticating...');
-                } else {
-                    e.preventDefault();
-                }
-            });
+    // Real-time validation
+    $('#loginform-company_id, #loginform-email, #password-field').on('input change', function () {
+        const field = $(this);
+        const value = field.val();
 
-            // Real-time validation
-            $('#loginform-company_id, #loginform-username, #password-field').on('input change', function () {
-                const field = $(this);
-                const value = field.val();
+        if ($(this).is('#loginform-company_id') && !$('#company-field').is(':visible')) {
+            return; // Skip validation for company field if hidden
+        }
 
-                if ($(this).is('#loginform-company_id') && !$('#company-field').is(':visible')) {
-                    return; // Skip validation for company field if hidden
-                }
+        if (!value) {
+            field.closest('.form-group').addClass('has-error');
+        } else {
+            field.closest('.form-group').removeClass('has-error')
+                .find('.help-block').text('');
+        }
+    });
 
-                if (!value) {
-                    field.closest('.form-group').addClass('has-error');
-                } else {
-                    field.closest('.form-group').removeClass('has-error')
-                        .find('.help-block').text('');
-                }
-            });
+    // Auto-focus on email field
+    $('#loginform-email').focus();
+});
+</script>
 
-            // Auto-focus on username field
-            $('#loginform-username').focus();
-        });
-    </script>
 </body>
 
 </html>

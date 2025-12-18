@@ -2,6 +2,7 @@
 use yii\helpers\Html;
 use yii\helpers\Url;
 use app\models\CompanyReport;
+use yii\widgets\LinkPager;
 
 $this->title = 'Reports Dashboard';
 $this->params['breadcrumbs'][] = $this->title;
@@ -130,10 +131,6 @@ $this->params['breadcrumbs'][] = $this->title;
             <div class="list-group quick-actions">
                 <?= Html::a('<i class="fa fa-upload"></i> Submit Report', ['submit', 'company_id' => $companyId], ['class' => 'list-group-item list-group-item-action']) ?>
                 <?= Html::a('<i class="fa fa-list"></i> View All Submissions', ['submissions', 'company_id' => $companyId], ['class' => 'list-group-item list-group-item-action']) ?>
-                <?= Html::a('<i class="fa fa-calendar-check"></i> Attendance Reports', ['attendance', 'company_id' => $companyId], ['class' => 'list-group-item list-group-item-action']) ?>
-                <?= Html::a('<i class="fa fa-chart-line"></i> Performance Reports', ['performance', 'company_id' => $companyId], ['class' => 'list-group-item list-group-item-action']) ?>
-                <?= Html::a('<i class="fa fa-gavel"></i> Resolutions Reports', ['resolutions', 'company_id' => $companyId], ['class' => 'list-group-item list-group-item-action']) ?>
-                
             </div>
         </div>
     </div>
@@ -179,18 +176,25 @@ $this->params['breadcrumbs'][] = $this->title;
                                     <?= CompanyReport::getStatusOptions()[$report->status] ?>
                                 </span>
                             </td>
-                          <td>
-    <?= Html::a('<i class="fa fa-eye"></i>', ['view', 'id' => $report->id], ['class' => 'btn btn-primary btn-sm btn-modern']) ?>
-    <?php if ($report->file_path): ?>
-        <?= Html::a('<i class="fa fa-download"></i>', ['download', 'id' => $report->id], ['class' => 'btn btn-primary btn-sm btn-modern']) ?>
-    <?php endif; ?>
-    <?= Html::a('<i class="fa fa-edit"></i>', ['update-status', 'id' => $report->id], ['class' => 'btn btn-primary btn-sm btn-modern']) ?>
-</td>
-
+                            <td>
+                                <?= Html::a('<i class="fa fa-eye"></i>', ['view', 'id' => $report->id], ['class' => 'btn btn-primary btn-sm btn-modern']) ?>
+                                <?php if ($report->file_path): ?>
+                                    <?= Html::a('<i class="fa fa-download"></i>', ['download', 'id' => $report->id], ['class' => 'btn btn-primary btn-sm btn-modern']) ?>
+                                <?php endif; ?>
+                                <?= Html::a('<i class="fa fa-edit"></i>', ['update-status', 'id' => $report->id], ['class' => 'btn btn-primary btn-sm btn-modern']) ?>
+                            </td>
                         </tr>
                     <?php endforeach; ?>
                 <?php endif; ?>
             </tbody>
         </table>
+    </div>
+
+    <!-- Pagination -->
+    <div class="mt-3">
+        <?= LinkPager::widget([
+            'pagination' => $pagination,
+            'options' => ['class' => 'pagination justify-content-center'],
+        ]) ?>
     </div>
 </div>

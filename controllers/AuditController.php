@@ -2,6 +2,7 @@
 
 namespace app\controllers;
 
+use app\components\UserComponent;
 use Yii;
 use app\models\AuditLog;
 use app\models\AuditLogSearch;
@@ -31,7 +32,7 @@ class AuditController extends CompanyBaseController
                         'matchCallback' => function ($rule, $action) {
                             // Check if user has permission to view audit logs
                             return Yii::$app->user->can('audit.view') || 
-                                   (Yii::$app->user->identity && Yii::$app->user->identity->isSuperAdmin());
+                                   (Yii::$app->user->identity && UserComponent::isSuperAdmin());
                         }
                     ],
                 ],
@@ -54,7 +55,7 @@ public function actionIndex()
     $companyId = Yii::$app->request->get('company_id');
     $currentUser = Yii::$app->user->identity;
 
-    if (!$companyId || !$currentUser->isSuperAdmin()) {
+    if (!$companyId || !UserComponent::isSuperAdmin()) {
         $companyId = $currentUser->company_id;
     }
 
@@ -125,7 +126,7 @@ public function actionIndex()
         $model = $this->findModel($id);
         
         // Only super admins can delete audit logs
-        if (!Yii::$app->user->identity->isSuperAdmin()) {
+        if (!UserComponent::isSuperAdmin()) {
             Yii::$app->session->setFlash('error', 'You do not have permission to delete audit logs.');
             return $this->redirect(['index']);
         }
@@ -232,7 +233,7 @@ public function actionIndex()
         $user = Yii::$app->user->identity;
         
         // Super admins have access to all companies
-        if ($user->isSuperAdmin()) {
+        if (UserComponent::isSuperAdmin()) {
             return true;
         }
         

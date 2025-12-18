@@ -67,7 +67,7 @@ class User extends ActiveRecord implements IdentityInterface
             [['username', 'email'], 'required'],
             [['username', 'password_hash', 'auth_key', 'email'], 'string', 'max' => 255],
             [['username', 'email'], 'unique'],
-            [['role_id', 'company_id', 'branch_id'], 'integer'],
+            [['role_id', 'company_id'], 'integer'],
             
             // Profile fields
             [['first_name', 'last_name', 'phone', 'profile_picture'], 'string', 'max' => 255],
@@ -296,10 +296,11 @@ class User extends ActiveRecord implements IdentityInterface
     {
         return $this->company ? $this->company->name : null;
     }
-    public function setPassword($password)
+  public function setPassword($password)
 {
-    $this->password = Yii::$app->security->generatePasswordHash($password);
+    $this->password_hash = Yii::$app->security->generatePasswordHash($password);
 }
+
 public function generatePasswordResetToken()
 {
     $this->password_reset_token = Yii::$app->security->generateRandomString() . '_' . time();

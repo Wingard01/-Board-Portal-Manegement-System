@@ -6,6 +6,9 @@ use app\models\Company;
 use Yii;
 use yii\web\Controller;
 use app\components\AuditLogTrait;
+/** @var \app\models\Users $user */
+$user = Yii::$app->user->identity;
+
 
 /**
  * CompanyBaseController
@@ -21,24 +24,28 @@ class CompanyBaseController extends Controller
     /**
      * @inheritdoc
      */
-    public function beforeAction($action)
-    {
-        if (!parent::beforeAction($action)) {
-            return false;
-        }
-
-        // For non-superadmin users, ensure they only access their company data
-        if (!Yii::$app->user->isGuest && !Yii::$app->user->identity->isSuperAdmin()) {
-            $companyId = Yii::$app->session->get('company_id');
-            
-            // Automatically add company_id to all queries for regular users
-            if ($companyId) {
-                Yii::$app->user->setReturnUrl(['/' . $this->route, 'company_id' => $companyId]);
-            }
-        }
-
-        return true;
+   public function beforeAction($action)
+{
+    if (!parent::beforeAction($action)) {
+        return false;
     }
+
+    /** @var \app\models\User|null $user */
+    $user = Yii::$app->user->identity;
+
+    // For non-superadmin users, ensure they only access their company data
+    if ($user && !$user->isSuperAdmin()) {
+        $companyId = Yii::$app->session->get('company_id');
+
+        // Automatically add company_id to all queries for regular users
+        if ($companyId) {
+            Yii::$app->user->setReturnUrl(['/' . $this->route, 'company_id' => $companyId]);
+        }
+    }
+
+    return true;
+}
+
 
     /**
      * Override the logAction method from trait to use company-specific logic
@@ -78,30 +85,25 @@ class CompanyBaseController extends Controller
      * Regular users use their company ID
      */
     protected function getAuditLogCompanyId()
-    {
-        $user = Yii::$app->user->identity;
-        
-        if ($user->isSuperAdmin()) {
-            // Super admin: Get company ID from session or request
-            $companyId = Yii::$app->session->get('company_id');
-            
-            // If no session company, try to get from request
-            if (!$companyId && Yii::$app->request->get('company_id')) {
-                $companyId = Yii::$app->request->get('company_id');
-            }
-            
-            // If still no company, use user's company (if any)
-            if (!$companyId && $user->company_id) {
-                $companyId = $user->company_id;
-            }
-            
-            return $companyId;
-        } else {
-            // Regular user: Use their company
-            return Yii::$app->session->get('company_id') ?? $user->company_id ?? null;
-        }
+{
+    /** @var \app\models\User|null $user */
+    $user = Yii::$app->user->identity;
+
+    if (!$user) {
+        return null;
     }
-    
+
+    if ($user->isSuperAdmin()) {
+        // Super admin: get company from session, request, or user
+        return Yii::$app->session->get('company_id')
+            ?? Yii::$app->request->get('company_id')
+            ?? $user->company_id;
+    }
+
+    // Regular user: use their company
+    return Yii::$app->session->get('company_id') ?? $user->company_id ?? null;
+}
+
     /**
      * Enhanced logging for company-specific operations
      */
@@ -216,52 +218,60 @@ class CompanyBaseController extends Controller
      * @param string $modelClass The model class name
      * @return \yii\db\ActiveQuery
      */
-    protected function getCompanyQuery($modelClass)
-    {
-        $query = $modelClass::find();
-        
-        // Only filter by company for regular users
-        if (!Yii::$app->user->isGuest && !Yii::$app->user->identity->isSuperAdmin()) {
-            $companyId = Yii::$app->session->get('company_id');
-            if ($companyId) {
-                $query->andWhere(['company_id' => $companyId]);
-            }
+  protected function getCompanyQuery($modelClass)
+{
+    $query = $modelClass::find();
+    
+    /** @var \app\models\User|null $user */
+    $user = Yii::$app->user->identity;
+
+    // Only filter by company for regular users
+    if ($user && !$user->isSuperAdmin()) {
+        $companyId = Yii::$app->session->get('company_id');
+        if ($companyId) {
+            $query->andWhere(['company_id' => $companyId]);
         }
-        
-        return $query;
     }
+    
+    return $query;
+}
+
 
     /**
      * Check if user can access company data
      */
     protected function canAccessCompany($companyId)
-    {
-        if (Yii::$app->user->isGuest) {
-            return false;
-        }
-        
-        // Super admin can access any company
-        if (Yii::$app->user->identity->isSuperAdmin()) {
-            return true;
-        }
-        
-        // Regular users can access their company + its subsidiaries
-        $userCompanyId = Yii::$app->session->get('company_id');
-        $userCompany = \app\models\Company::findOne($userCompanyId);
-    
-        if (!$userCompany) {
-            return false;
-        }
-    
-        // IDs the user can access
-        $accessibleIds = [$userCompany->id];
-        
-        foreach ($userCompany->subsidiaries as $child) {
-            $accessibleIds[] = $child->id;
-        }
-    
-        return in_array($companyId, $accessibleIds);
+{
+    /** @var \app\models\User|null $user */
+    $user = Yii::$app->user->identity;
+
+    if (!$user) {
+        return false; // guest or invalid user
     }
+
+    // Super admin can access any company
+    if ($user->isSuperAdmin()) {
+        return true;
+    }
+
+    // Regular users can access their company + its subsidiaries
+    $userCompanyId = Yii::$app->session->get('company_id');
+    $userCompany = \app\models\Company::findOne($userCompanyId);
+
+    if (!$userCompany) {
+        return false;
+    }
+
+    // IDs the user can access
+    $accessibleIds = [$userCompany->id];
+
+    foreach ($userCompany->subsidiaries as $child) {
+        $accessibleIds[] = $child->id;
+    }
+
+    return in_array($companyId, $accessibleIds);
+}
+
     
     /**
      * Ensure user has access to the requested company data
@@ -283,23 +293,28 @@ class CompanyBaseController extends Controller
      * 
      * @return int|null
      */
-    protected function getUserCompanyId()
-    {
-        if (Yii::$app->user->isGuest) {
-            return null;
-        }
-        
-        if (Yii::$app->user->identity->isSuperAdmin()) {
-            return null; // Super admin doesn't have a fixed company
-        }
-        
-        return Yii::$app->session->get('company_id');
+   protected function getUserCompanyId()
+{
+    /** @var \app\models\User|null $user */
+    $user = Yii::$app->user->identity;
+
+    if (!$user) {
+        return null; // guest
     }
 
-    protected function getAccessibleCompanyIds($companyId)
+    if ($user->isSuperAdmin()) {
+        return null; // Super admin doesn't have a fixed company
+    }
+
+    return Yii::$app->session->get('company_id');
+}
+   protected function getAccessibleCompanyIds($companyId)
 {
+    /** @var \app\models\User|null $user */
+    $user = Yii::$app->user->identity;
+
     // Superadmin: sees ALL companies
-    if (Yii::$app->user->identity->isSuperAdmin()) {
+    if ($user && $user->isSuperAdmin()) {
         return Company::find()->select('id')->column();
     }
 
@@ -314,5 +329,7 @@ class CompanyBaseController extends Controller
 
     return array_merge($ids, $childCompanies);
 }
+
+
 
 }

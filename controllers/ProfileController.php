@@ -74,32 +74,40 @@ class ProfileController extends Controller
             'model' => $model,
         ]);
     }
+public function actionChangePassword()
+{
+    $model = $this->findModel(Yii::$app->user->id);
+    $model->scenario = 'changePassword';
 
-    public function actionChangePassword()
-    {
-        $model = $this->findModel(Yii::$app->user->id);
-        $model->scenario = 'changePassword';
+    if ($model->load(Yii::$app->request->post()) && $model->validate()) {
+        // Hash the new password correctly
+        $model->setPassword($model->new_password);
 
-        if ($model->load(Yii::$app->request->post())) {
-            if ($model->validate()) {
-                $model->setPassword($model->new_password);
-                if ($model->save(false)) {
-                    Yii::$app->session->setFlash('success', 'Password changed successfully.');
-                    return $this->redirect(['index']);
-                }
-            }
+        // Regenerate auth key
+        $model->generateAuthKey();
+
+        if ($model->save(false)) {
+            Yii::$app->session->setFlash('success', 'Password changed successfully.');
+            return $this->redirect(['index']);
+        } else {
+            Yii::$app->session->setFlash('error', 'Failed to change password.');
         }
-
-        return $this->render('change-password', [
-            'model' => $model,
-        ]);
     }
 
-    protected function findModel($id)
-    {
-        if (($model = User::findOne($id)) !== null) {
-            return $model;
-        }
-        throw new NotFoundHttpException('The requested page does not exist.');
+    return $this->render('change-password', [
+        'model' => $model,
+    ]);
+}
+
+
+
+// Make sure your findModel method is present
+protected function findModel($id)
+{
+    if (($model = User::findOne($id)) !== null) {
+        return $model;
     }
+    throw new NotFoundHttpException('The requested page does not exist.');
+}
+
 }
