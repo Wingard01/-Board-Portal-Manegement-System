@@ -10,6 +10,7 @@ use yii\filters\VerbFilter;
 use yii\filters\AccessControl;
 use yii\data\ActiveDataProvider;
 use yii\helpers\Html;
+use yii\helpers\ArrayHelper;
 use app\models\{
     Meetings,
     MeetingParticipants,
@@ -19,7 +20,9 @@ use app\models\{
     ActionItems,
     CustomNotificationForm,
     Users,
-    Documents
+    Documents,
+    Committees,
+    Departments
 };
 use app\components\{
     EmailService,
@@ -54,6 +57,8 @@ class MeetingsController extends CompanyBaseController
                     'send-invitations' => ['POST'],
                     'download-ics' => ['GET'],
                     'get-users' => ['GET'],
+                    'get-committees' => ['GET'],
+                    'get-departments' => ['GET'],
                 ],
             ],
         ];
@@ -112,7 +117,11 @@ class MeetingsController extends CompanyBaseController
             Yii::$app->session->setFlash('error', 'Failed to create meeting. Please check the form.');
         }
 
-        return $this->render('create', ['model' => $model]);
+        return $this->render('create', [
+            'model' => $model,
+            'committees' => $this->getCommitteesList(),
+            'departments' => $this->getDepartmentsList(),
+        ]);
     }
 
     public function actionUpdate($id)
@@ -133,7 +142,11 @@ class MeetingsController extends CompanyBaseController
             Yii::$app->session->setFlash('error', 'Failed to update meeting. Please check the form.');
         }
 
-        return $this->render('update', ['model' => $model]);
+        return $this->render('update', [
+            'model' => $model,
+            'committees' => $this->getCommitteesList(),
+            'departments' => $this->getDepartmentsList(),
+        ]);
     }
 
     public function actionDelete($id)
@@ -155,9 +168,9 @@ class MeetingsController extends CompanyBaseController
 
     public function actionCalendar()
     {
-        $meetings = Meetings::find()
-            ->where(['>=', 'meeting_date', date('Y-m-d')])
-            ->orderBy(['meeting_date' => SORT_ASC])
+        $meetings = $this->getCompanyQuery(Meetings::class)
+            ->where(['>=', 'start_time', date('Y-m-d')])
+            ->orderBy(['start_time' => SORT_ASC])
             ->all();
 
         return $this->render('calendar', ['meetings' => $meetings]);
@@ -249,7 +262,7 @@ class MeetingsController extends CompanyBaseController
     {
         Yii::$app->response->format = Response::FORMAT_JSON;
 
-        try {/*  */
+        try {
             $meeting = $this->findModel($id);
             $participantCount = MeetingParticipants::find()->where(['meeting_id' => $meeting->id])->count();
 
@@ -311,7 +324,67 @@ class MeetingsController extends CompanyBaseController
         return $output ?: '<p class="text-muted">No users found.</p>';
     }
 
+    // ================== AJAX ACTIONS FOR DROPDOWNS ==================
+
+    public function actionGetCommittees()
+    {
+        Yii::$app->response->format = Response::FORMAT_JSON;
+        
+        $companyId = Yii::$app->session->get('company_id');
+        
+        $committees = Committees::find()
+            ->where(['company_id' => $companyId])
+            ->select(['id', 'name'])
+            ->asArray()
+            ->all();
+
+        return ['committees' => $committees];
+    }
+
+    public function actionGetDepartments()
+    {
+        Yii::$app->response->format = Response::FORMAT_JSON;
+        
+        $companyId = Yii::$app->session->get('company_id');
+        
+        $departments = Departments::find()
+            ->where(['company_id' => $companyId])
+            ->select(['id', 'name'])
+            ->asArray()
+            ->all();
+
+        return ['departments' => $departments];
+    }
+
     // ================== HELPERS ==================
+
+    private function getCommitteesList()
+    {
+        $companyId = Yii::$app->session->get('company_id');
+        
+        return ArrayHelper::map(
+            Committees::find()
+                ->where(['company_id' => $companyId])
+                ->orderBy(['name' => SORT_ASC])
+                ->all(),
+            'id',
+            'name'
+        );
+    }
+
+    private function getDepartmentsList()
+    {
+        $companyId = Yii::$app->session->get('company_id');
+        
+        return ArrayHelper::map(
+            Departments::find()
+                ->where(['company_id' => $companyId])
+                ->orderBy(['name' => SORT_ASC])
+                ->all(),
+            'id',
+            'name'
+        );
+    }
 
     private function generateGoogleCalendarUrl($meeting): string
     {
