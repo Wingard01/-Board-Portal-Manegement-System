@@ -805,7 +805,7 @@ $this->registerCss($css);
                     <div>
                         <?= Html::a(
                             '<i class="fas fa-plus-circle mr-1"></i> Upload Document',
-                            ['documents/upload-for-meeting', 'meeting_id' => $model->id],
+                            ['documents/create', 'meeting_id' => $model->id],
                             ['class' => 'btn btn-primary btn-sm']
                         ) ?>
                         <?= Html::a(

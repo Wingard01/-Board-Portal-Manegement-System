@@ -56,57 +56,17 @@ class DocumentsController extends Controller
     /**
      * Documents list - filtered by access rights
      */
- public function actionIndex()
-{
-    $searchModel = new DocumentsSearch();
-    $dataProvider = $searchModel->searchWithAccessControl(Yii::$app->request->queryParams);
-    
-    // Configure sort explicitly
-    $dataProvider->sort->attributes = [
-        'created_at' => [
-            'asc' => ['documents.created_at' => SORT_ASC],
-            'desc' => ['documents.created_at' => SORT_DESC],
-        ],
-        'document_number' => [
-            'asc' => ['documents.document_number' => SORT_ASC],
-            'desc' => ['documents.document_number' => SORT_DESC],
-        ],
-        'title' => [
-            'asc' => ['documents.title' => SORT_ASC],
-            'desc' => ['documents.title' => SORT_DESC],
-        ],
-        'status' => [
-            'asc' => ['documents.status' => SORT_ASC],
-            'desc' => ['documents.status' => SORT_DESC],
-        ],
-    ];
-    
-    // Get filter options for the view
-    $filterOptions = DocumentsSearch::getFilterOptions();
-    
-    // Get meetings list directly
-    $user = Yii::$app->user->identity;
-    $meetingsQuery = Meetings::find()->orderBy(['start_time' => SORT_DESC]);
-    
-    if ($user && $user->company_id && $user->role !== 'superadmin') {
-        $meetingsQuery->where(['company_id' => $user->company_id]);
+  /**
+     * Documents list
+     */
+    public function actionIndex()
+    {
+        $searchModel = new DocumentsSearch();
+        $dataProvider = $searchModel->search(Yii::$app->request->queryParams);
+
+        return $this->render('index', compact('searchModel', 'dataProvider'));
     }
     
-    $meetingsList = ArrayHelper::map(
-        $meetingsQuery->all(),
-        'id',
-        function($model) {
-            return $model->title . ' (' . date('d/m/Y', strtotime($model->start_time)) . ')';
-        }
-    );
-    
-    return $this->render('index', [
-        'searchModel' => $searchModel,
-        'dataProvider' => $dataProvider,
-        'filterOptions' => $filterOptions,
-        'meetingsList' => $meetingsList,
-    ]);
-}
     /**
      * View single document with access control
      */
@@ -205,67 +165,6 @@ class DocumentsController extends Controller
             'usersList' => $usersList,
             'assignedUsers' => $assignedUsers,
             'meetingList' => $meetingList,
-        ]);
-    }
-
-    /**
-     * UPLOAD DOCUMENT FOR SPECIFIC MEETING - SIMPLIFIED FORM
-     */
-    public function actionUploadForMeeting($meeting_id)
-    {
-        $meeting = Meetings::findOne($meeting_id);
-        if (!$meeting) {
-            throw new NotFoundHttpException('Meeting not found.');
-        }
-
-        $user = Yii::$app->user->identity;
-        
-        // Check if user has access to upload to this meeting
-        //if (!$this->canUploadToMeeting($meeting, $user)) {
-          //  throw new ForbiddenHttpException('You do not have permission to upload documents to this meeting.');
-        //}
-
-        $model = new Documents();
-        $model->scenario = Documents::SCENARIO_CREATE;
-        
-        // Auto-fill meeting-related fields
-        $model->meeting_id = $meeting_id;
-        $model->company_id = $meeting->company_id;
-        $model->title = "Document for " . $meeting->title;
-        $model->category = 'Meeting Documents';
-        $model->document_type = 'Meeting Related';
-        $model->status = Documents::STATUS_DRAFT;
-        $model->approval_status = Documents::APPROVAL_PENDING;
-        $model->visibility = Documents::VISIBILITY_COMPANY;
-        $model->uploaded_by = $user->id;
-
-        if ($model->load(Yii::$app->request->post())) {
-            // Ensure meeting association is preserved
-            $model->meeting_id = $meeting_id;
-            
-            // Handle file upload
-            $model->file = UploadedFile::getInstance($model, 'file');
-            
-            if ($model->file && $this->uploadFile($model)) {
-                if ($model->save()) {
-                    $this->sendDocumentNotifications($model, 'created');
-                    Yii::$app->session->setFlash('success', 'Document uploaded successfully and linked to meeting.');
-                    return $this->redirect(['meetings/view', 'id' => $meeting_id]);
-                } else {
-                    Yii::$app->session->setFlash('error', 'Failed to save document: ' . json_encode($model->errors));
-                }
-            } else {
-                if (!$model->file) {
-                    Yii::$app->session->setFlash('error', 'Please upload a file.');
-                } else {
-                    Yii::$app->session->setFlash('error', 'File upload failed.');
-                }
-            }
-        }
-
-        return $this->render('upload-for-meeting', [
-            'model' => $model,
-            'meeting' => $meeting,
         ]);
     }
 
