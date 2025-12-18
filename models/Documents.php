@@ -4,11 +4,12 @@ namespace app\models;
 use Yii;
 use yii\web\UploadedFile;
 use yii\db\Expression;
+use yii\db\ActiveRecord;
 
 /**
  * Enhanced Documents Model with Access Control
  */
-class Documents extends \yii\db\ActiveRecord
+class Documents extends ActiveRecord
 {
     public $file; // For file uploads
 
@@ -17,6 +18,7 @@ class Documents extends \yii\db\ActiveRecord
     const VISIBILITY_BOARD = 'board';
     const VISIBILITY_COMMITTEE = 'committee';
     const VISIBILITY_SPECIFIC_USERS = 'specific_users';
+    const VISIBILITY_MEETING = 'meeting'; // New constant for meeting visibility
 
     // Confidentiality levels
     const CONFIDENTIALITY_PUBLIC = 'public';
@@ -40,6 +42,7 @@ class Documents extends \yii\db\ActiveRecord
     const SCENARIO_CREATE = 'create';
     const SCENARIO_UPDATE = 'update';
     const SCENARIO_CREATE_VERSION = 'create_version';
+    const SCENARIO_MEETING_UPLOAD = 'meeting_upload'; // New scenario
 
     public static function tableName()
     {
@@ -52,13 +55,13 @@ class Documents extends \yii\db\ActiveRecord
             [['title', 'category', 'uploaded_by', 'visibility'], 'required'],
             [['file_name', 'file_path'], 'required', 'on' => [self::SCENARIO_UPDATE]],
             
-            ['file', 'required', 'on' => [self::SCENARIO_CREATE, self::SCENARIO_CREATE_VERSION]],
+            ['file', 'required', 'on' => [self::SCENARIO_CREATE, self::SCENARIO_CREATE_VERSION, self::SCENARIO_MEETING_UPLOAD]],
             ['file', 'file', 
                 'skipOnEmpty' => true,
                 'extensions' => 'pdf, doc, docx, xlsx, xls, ppt, pptx, jpg, png, jpeg',
                 'checkExtensionByMimeType' => false,
                 'maxSize' => 100 * 1024 * 1024,
-                'on' => [self::SCENARIO_CREATE, self::SCENARIO_UPDATE, self::SCENARIO_CREATE_VERSION]
+                'on' => [self::SCENARIO_CREATE, self::SCENARIO_UPDATE, self::SCENARIO_CREATE_VERSION, self::SCENARIO_MEETING_UPLOAD]
             ],
             
             [['meeting_id', 'agenda_item_id', 'company_id', 'file_size', 'uploaded_by', 
@@ -85,7 +88,8 @@ class Documents extends \yii\db\ActiveRecord
                 self::VISIBILITY_COMPANY,
                 self::VISIBILITY_BOARD,
                 self::VISIBILITY_COMMITTEE,
-                self::VISIBILITY_SPECIFIC_USERS
+                self::VISIBILITY_SPECIFIC_USERS,
+                self::VISIBILITY_MEETING
             ]],
             
             [['confidentiality_level'], 'default', 'value' => self::CONFIDENTIALITY_CONFIDENTIAL],
@@ -107,6 +111,20 @@ class Documents extends \yii\db\ActiveRecord
             ['committee_id', 'required', 'when' => function($model) {
                 return $model->visibility === self::VISIBILITY_COMMITTEE;
             }, 'message' => 'Committee is required when visibility is set to Committee'],
+            
+            // Validate meeting_id when visibility = meeting or when meeting_id is provided
+            ['meeting_id', 'required', 'when' => function($model) {
+                return $model->visibility === self::VISIBILITY_MEETING;
+            }, 'message' => 'Meeting is required when visibility is set to Meeting'],
+            
+            // Auto-fill company_id from meeting if not provided
+            ['company_id', 'default', 'value' => function($model) {
+                if ($model->meeting_id) {
+                    $meeting = Meetings::findOne($model->meeting_id);
+                    return $meeting ? $meeting->company_id : null;
+                }
+                return null;
+            }],
         ];
     }
 
@@ -156,6 +174,21 @@ class Documents extends \yii\db\ActiveRecord
             'updated_at' => 'Updated At',
             'file' => 'Upload File',
         ];
+    }
+
+    // Scenarios
+    public function scenarios()
+    {
+        $scenarios = parent::scenarios();
+        
+        // Meeting upload scenario - simplified validation
+        $scenarios[self::SCENARIO_MEETING_UPLOAD] = [
+            'title', 'description', 'file', 'category', 'sub_category', 
+            'document_type', 'visibility', 'confidentiality_level',
+            'meeting_id', 'company_id'
+        ];
+        
+        return $scenarios;
     }
 
     // Relations
@@ -240,6 +273,7 @@ class Documents extends \yii\db\ActiveRecord
             self::VISIBILITY_BOARD => 'Board Members Only',
             self::VISIBILITY_COMMITTEE => 'Committee Members Only',
             self::VISIBILITY_SPECIFIC_USERS => 'Specific Users',
+            self::VISIBILITY_MEETING => 'Meeting Participants', // New option
         ];
     }
 
@@ -270,6 +304,38 @@ class Documents extends \yii\db\ActiveRecord
             self::APPROVAL_PENDING => 'Pending',
             self::APPROVAL_APPROVED => 'Approved',
             self::APPROVAL_REJECTED => 'Rejected',
+        ];
+    }
+
+    // Static methods for categories
+    public static function getCategoryOptions()
+    {
+        return [
+            'Board Documents' => 'Board Documents',
+            'Meeting Documents' => 'Meeting Documents',
+            'Minutes' => 'Minutes',
+            'Agenda' => 'Agenda',
+            'Reports' => 'Reports',
+            'Financial Statements' => 'Financial Statements',
+            'Policies' => 'Policies',
+            'Resolutions' => 'Resolutions',
+            'Presentations' => 'Presentations',
+            'Other' => 'Other'
+        ];
+    }
+
+    // Static methods for document types
+    public static function getDocumentTypeOptions()
+    {
+        return [
+            'Meeting Related' => 'Meeting Related',
+            'Financial Report' => 'Financial Report',
+            'Policy Document' => 'Policy Document',
+            'Minutes' => 'Minutes',
+            'Agenda' => 'Agenda',
+            'Presentation' => 'Presentation',
+            'Report' => 'Report',
+            'Other' => 'Other'
         ];
     }
 
@@ -355,9 +421,79 @@ class Documents extends \yii\db\ActiveRecord
                     ->where(['document_id' => $this->id, 'user_id' => $userId])
                     ->exists();
 
+            case self::VISIBILITY_MEETING:
+                if (!$this->meeting_id) return false;
+                
+                // Check if user is a participant in the meeting
+                $isParticipant = $this->meeting->getParticipants()
+                    ->where(['user_id' => $userId])
+                    ->exists();
+                
+                // Admin, secretary, and board_chair can also access meeting documents
+                if (in_array($user->role, ['admin', 'secretary', 'board_chair'])) {
+                    return true;
+                }
+                
+                return $isParticipant;
+
             default:
                 return false;
         }
+    }
+
+    /**
+     * Check if document is related to a meeting
+     */
+    public function isMeetingDocument()
+    {
+        return !empty($this->meeting_id);
+    }
+
+    /**
+     * Get meeting participants who can access this document
+     */
+    public function getMeetingParticipants()
+    {
+        if (!$this->meeting_id) {
+            return [];
+        }
+
+        return $this->meeting->participants;
+    }
+
+    /**
+     * Auto-fill meeting-related fields
+     */
+    public function autoFillFromMeeting($meetingId)
+    {
+        $meeting = Meetings::findOne($meetingId);
+        if (!$meeting) {
+            return false;
+        }
+
+        $this->meeting_id = $meetingId;
+        $this->company_id = $meeting->company_id;
+        
+        // Auto-generate title if not set
+        if (empty($this->title)) {
+            $this->title = "Document for " . $meeting->title;
+        }
+        
+        // Set default category and type for meeting documents
+        if (empty($this->category)) {
+            $this->category = 'Meeting Documents';
+        }
+        
+        if (empty($this->document_type)) {
+            $this->document_type = 'Meeting Related';
+        }
+        
+        // Set visibility to meeting participants
+        if (empty($this->visibility)) {
+            $this->visibility = self::VISIBILITY_MEETING;
+        }
+        
+        return true;
     }
 
     /**
@@ -385,7 +521,9 @@ class Documents extends \yii\db\ActiveRecord
     public function incrementViewCount()
     {
         $this->updateCounters(['view_count' => 1]);
-    
+        $this->last_accessed_at = date('Y-m-d H:i:s');
+        $this->save(false);
+        
         $this->logAction('viewed');
     }
 
@@ -395,7 +533,9 @@ class Documents extends \yii\db\ActiveRecord
     public function incrementDownloadCount()
     {
         $this->updateCounters(['download_count' => 1]);
-    
+        $this->last_accessed_at = date('Y-m-d H:i:s');
+        $this->save(false);
+        
         $this->logAction('downloaded');
     }
 
@@ -406,6 +546,7 @@ class Documents extends \yii\db\ActiveRecord
     {
         $this->is_published = true;
         $this->published_by = $userId;
+        $this->published_at = date('Y-m-d H:i:s');
         $this->status = self::STATUS_PUBLISHED;
         
         if ($this->save(false)) {
@@ -422,6 +563,7 @@ class Documents extends \yii\db\ActiveRecord
     {
         $this->approval_status = self::APPROVAL_APPROVED;
         $this->approved_by = $userId;
+        $this->approved_at = date('Y-m-d H:i:s');
         $this->status = self::STATUS_APPROVED;
         if ($notes) {
             $this->version_notes = $notes;
@@ -457,6 +599,7 @@ class Documents extends \yii\db\ActiveRecord
     {
         $this->is_archived = true;
         $this->archived_by = $userId;
+        $this->archived_at = date('Y-m-d H:i:s');
         $this->status = self::STATUS_ARCHIVED;
         
         if ($this->save(false)) {
@@ -467,19 +610,30 @@ class Documents extends \yii\db\ActiveRecord
     }
 
     /**
-     * Generate document number
+     * Generate document number with meeting context
      */
     public function generateDocumentNumber()
     {
         $prefix = 'DOC';
         $year = date('Y');
+        
+        // If document is for a meeting, include meeting reference
+        if ($this->meeting_id) {
+            $meeting = Meetings::findOne($this->meeting_id);
+            if ($meeting) {
+                // Use meeting ID directly since meeting_number doesn't exist
+                // Format: DOC-MTG-{meeting_id}-YYYY-XXXX
+                $prefix = "DOC-MTG-{$meeting->id}";
+            }
+        }
+        
         $lastDoc = self::find()
             ->where(['like', 'document_number', "$prefix-$year-", false])
             ->orderBy(['id' => SORT_DESC])
             ->one();
 
-        if ($lastDoc && preg_match('/DOC-\d{4}-(\d+)/', $lastDoc->document_number, $matches)) {
-            $nextNumber = intval($matches[1]) + 1;
+        if ($lastDoc && preg_match('/' . preg_quote($prefix, '/') . '-(\d{4})-(\d+)/', $lastDoc->document_number, $matches)) {
+            $nextNumber = intval($matches[2]) + 1;
         } else {
             $nextNumber = 1;
         }
@@ -490,19 +644,42 @@ class Documents extends \yii\db\ActiveRecord
     /**
      * Before save
      */
-public function beforeSave($insert)
-{
-    if (!parent::beforeSave($insert)) {
-        return false;
+    public function beforeSave($insert)
+    {
+        if (!parent::beforeSave($insert)) {
+            return false;
+        }
+
+        if ($insert) {
+            // Generate document number if not set
+            if (empty($this->document_number)) {
+                $this->document_number = $this->generateDocumentNumber();
+            }
+            
+            // Set created_at if not set
+            if (empty($this->created_at)) {
+                $this->created_at = date('Y-m-d H:i:s');
+            }
+            
+            // Set uploaded_by from current user if not set
+            if (empty($this->uploaded_by) && Yii::$app->user->id) {
+                $this->uploaded_by = Yii::$app->user->id;
+            }
+            
+            // Auto-set company_id from meeting if not set
+            if (empty($this->company_id) && $this->meeting_id) {
+                $meeting = Meetings::findOne($this->meeting_id);
+                if ($meeting) {
+                    $this->company_id = $meeting->company_id;
+                }
+            }
+        } else {
+            // Set updated_at
+            $this->updated_at = date('Y-m-d H:i:s');
+        }
+
+        return true;
     }
-
-    if ($insert && empty($this->document_number)) {
-        $this->document_number = $this->generateDocumentNumber();
-    }
-
-    return true;
-}
-
 
     /**
      * After save
@@ -516,5 +693,113 @@ public function beforeSave($insert)
         } else {
             $this->logAction('updated', ['changed' => array_keys($changedAttributes)]);
         }
+    }
+
+    /**
+     * Upload file and set file properties
+     */
+    public function uploadFile($fileInstance)
+    {
+        if ($fileInstance) {
+            // Generate unique filename
+            $fileName = time() . '_' . Yii::$app->security->generateRandomString(8) . '_' . $fileInstance->name;
+            $uploadPath = Yii::getAlias('@webroot/uploads/documents/');
+            
+            // Create directory if it doesn't exist
+            if (!file_exists($uploadPath)) {
+                mkdir($uploadPath, 0777, true);
+            }
+            
+            $filePath = $uploadPath . $fileName;
+            
+            if ($fileInstance->saveAs($filePath)) {
+                $this->file_name = $fileInstance->name;
+                $this->file_path = $fileName;
+                $this->file_size = $fileInstance->size;
+                $this->file_type = $fileInstance->extension;
+                $this->file_hash = hash_file('sha256', $filePath);
+                
+                return true;
+            }
+        }
+        
+        return false;
+    }
+
+    /**
+     * Get file display name
+     */
+    public function getDisplayName()
+    {
+        return $this->title ?: $this->file_name;
+    }
+
+    /**
+     * Get formatted file size
+     */
+    public function getFormattedFileSize()
+    {
+        if ($this->file_size >= 1073741824) {
+            return number_format($this->file_size / 1073741824, 2) . ' GB';
+        } elseif ($this->file_size >= 1048576) {
+            return number_format($this->file_size / 1048576, 2) . ' MB';
+        } elseif ($this->file_size >= 1024) {
+            return number_format($this->file_size / 1024, 2) . ' KB';
+        } else {
+            return $this->file_size . ' bytes';
+        }
+    }
+
+    /**
+     * Get icon based on file type
+     */
+    public function getFileIcon()
+    {
+        $extension = strtolower($this->file_type);
+        
+        switch ($extension) {
+            case 'pdf':
+                return 'fas fa-file-pdf text-danger';
+            case 'doc':
+            case 'docx':
+                return 'fas fa-file-word text-primary';
+            case 'xls':
+            case 'xlsx':
+                return 'fas fa-file-excel text-success';
+            case 'ppt':
+            case 'pptx':
+                return 'fas fa-file-powerpoint text-warning';
+            case 'jpg':
+            case 'jpeg':
+            case 'png':
+            case 'gif':
+                return 'fas fa-file-image text-info';
+            default:
+                return 'fas fa-file text-secondary';
+        }
+    }
+
+    /**
+     * Check if document can be downloaded by user
+     */
+    public function canDownload($userId = null)
+    {
+        return $this->canAccess($userId) && !$this->is_archived;
+    }
+
+    /**
+     * Get file download URL
+     */
+    public function getDownloadUrl()
+    {
+        return Yii::$app->urlManager->createUrl(['documents/download', 'id' => $this->id]);
+    }
+
+    /**
+     * Get file view URL
+     */
+    public function getViewUrl()
+    {
+        return Yii::$app->urlManager->createUrl(['documents/view', 'id' => $this->id]);
     }
 }

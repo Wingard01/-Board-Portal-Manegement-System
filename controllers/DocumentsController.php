@@ -17,13 +17,13 @@ use app\models\Documents;
 use app\models\DocumentsSearch;
 use app\models\DocumentAccess;
 use app\models\DocumentAuditLog;
-use app\models\Meetings;
 use app\models\AgendaItems;
 use app\models\Company;
 use app\models\Users;
 use app\models\Boards;
 use app\models\Committees;
 use app\models\BoardMembers;
+use app\models\Meetings;
 use app\models\CommitteeMembers;
 use app\components\NotificationService;
 
@@ -56,86 +56,57 @@ class DocumentsController extends Controller
     /**
      * Documents list - filtered by access rights
      */
-    public function actionIndex()
-    {
-        $user = Yii::$app->user->identity;
-        $searchModel = new DocumentsSearch();
-        
-        // Build query with access control
-        $query = Documents::find();
-
-        // Super admin sees all
-        if ($user->role !== 'superadmin') {
-            // Build complex OR condition for access
-            $query->where(['or',
-                // Company-wide documents
-                [
-                    'and',
-                    ['visibility' => Documents::VISIBILITY_COMPANY],
-                    ['company_id' => $user->company_id],
-                    ['is_published' => true]
-                ],
-                // Board documents where user is a member
-                [
-                    'and',
-                    ['visibility' => Documents::VISIBILITY_BOARD],
-                    ['in', 'board_id', 
-                        BoardMembers::find()
-                            ->select('board_id')
-                            ->where(['user_id' => $user->id])
-                    ],
-                    ['is_published' => true]
-                ],
-                // Committee documents where user is a member
-                [
-                    'and',
-                    ['visibility' => Documents::VISIBILITY_COMMITTEE],
-                    ['in', 'committee_id', 
-                        CommitteeMembers::find()
-                            ->select('committee_id')
-                            ->where(['user_id' => $user->id])
-                    ],
-                    ['is_published' => true]
-                ],
-                // Specific user access
-                [
-                    'and',
-                    ['visibility' => Documents::VISIBILITY_SPECIFIC_USERS],
-                    ['in', 'id', 
-                        DocumentAccess::find()
-                            ->select('document_id')
-                            ->where(['user_id' => $user->id])
-                    ],
-                    ['is_published' => true]
-                ],
-                // User's own documents (even if not published)
-                ['uploaded_by' => $user->id]
-            ]);
-
-            // Secretary and admin can see all documents in their company
-            if (in_array($user->role, ['admin', 'secretary'])) {
-                $query->orWhere(['company_id' => $user->company_id]);
-            }
-        }
-
-        // Exclude archived unless explicitly requested
-        if (!Yii::$app->request->get('show_archived')) {
-            $query->andWhere(['is_archived' => false]);
-        }
-
-        $dataProvider = new ActiveDataProvider([
-            'query' => $query,
-            'sort' => [
-                'defaultOrder' => ['created_at' => SORT_DESC]
-            ],
-            'pagination' => [
-                'pageSize' => 20,
-            ],
-        ]);
-
-        return $this->render('index', compact('searchModel', 'dataProvider'));
+ public function actionIndex()
+{
+    $searchModel = new DocumentsSearch();
+    $dataProvider = $searchModel->searchWithAccessControl(Yii::$app->request->queryParams);
+    
+    // Configure sort explicitly
+    $dataProvider->sort->attributes = [
+        'created_at' => [
+            'asc' => ['documents.created_at' => SORT_ASC],
+            'desc' => ['documents.created_at' => SORT_DESC],
+        ],
+        'document_number' => [
+            'asc' => ['documents.document_number' => SORT_ASC],
+            'desc' => ['documents.document_number' => SORT_DESC],
+        ],
+        'title' => [
+            'asc' => ['documents.title' => SORT_ASC],
+            'desc' => ['documents.title' => SORT_DESC],
+        ],
+        'status' => [
+            'asc' => ['documents.status' => SORT_ASC],
+            'desc' => ['documents.status' => SORT_DESC],
+        ],
+    ];
+    
+    // Get filter options for the view
+    $filterOptions = DocumentsSearch::getFilterOptions();
+    
+    // Get meetings list directly
+    $user = Yii::$app->user->identity;
+    $meetingsQuery = Meetings::find()->orderBy(['start_time' => SORT_DESC]);
+    
+    if ($user && $user->company_id && $user->role !== 'superadmin') {
+        $meetingsQuery->where(['company_id' => $user->company_id]);
     }
-
+    
+    $meetingsList = ArrayHelper::map(
+        $meetingsQuery->all(),
+        'id',
+        function($model) {
+            return $model->title . ' (' . date('d/m/Y', strtotime($model->start_time)) . ')';
+        }
+    );
+    
+    return $this->render('index', [
+        'searchModel' => $searchModel,
+        'dataProvider' => $dataProvider,
+        'filterOptions' => $filterOptions,
+        'meetingsList' => $meetingsList,
+    ]);
+}
     /**
      * View single document with access control
      */
@@ -186,6 +157,9 @@ class DocumentsController extends Controller
         $usersList = $this->getUsersList($user);
         $assignedUsers = []; // Empty for create
 
+        // Get meetings list - CORRECTED VERSION
+        $meetingList = $this->getMeetingList($user);
+
         if ($model->load(Yii::$app->request->post())) {
             // Auto-assign company for non-superadmin
             if ($user->role !== 'superadmin') {
@@ -205,6 +179,11 @@ class DocumentsController extends Controller
 
                     $this->sendDocumentNotifications($model, 'created');
                     Yii::$app->session->setFlash('success', 'Document created successfully.');
+                    
+                    // Redirect based on context
+                    if ($model->meeting_id) {
+                        return $this->redirect(['meetings/view', 'id' => $model->meeting_id]);
+                    }
                     return $this->redirect(['view', 'id' => $model->id]);
                 } else {
                     Yii::$app->session->setFlash('error', 'Failed to save document: ' . json_encode($model->errors));
@@ -225,6 +204,68 @@ class DocumentsController extends Controller
             'committeeList' => $committeeList,
             'usersList' => $usersList,
             'assignedUsers' => $assignedUsers,
+            'meetingList' => $meetingList,
+        ]);
+    }
+
+    /**
+     * UPLOAD DOCUMENT FOR SPECIFIC MEETING - SIMPLIFIED FORM
+     */
+    public function actionUploadForMeeting($meeting_id)
+    {
+        $meeting = Meetings::findOne($meeting_id);
+        if (!$meeting) {
+            throw new NotFoundHttpException('Meeting not found.');
+        }
+
+        $user = Yii::$app->user->identity;
+        
+        // Check if user has access to upload to this meeting
+        //if (!$this->canUploadToMeeting($meeting, $user)) {
+          //  throw new ForbiddenHttpException('You do not have permission to upload documents to this meeting.');
+        //}
+
+        $model = new Documents();
+        $model->scenario = Documents::SCENARIO_CREATE;
+        
+        // Auto-fill meeting-related fields
+        $model->meeting_id = $meeting_id;
+        $model->company_id = $meeting->company_id;
+        $model->title = "Document for " . $meeting->title;
+        $model->category = 'Meeting Documents';
+        $model->document_type = 'Meeting Related';
+        $model->status = Documents::STATUS_DRAFT;
+        $model->approval_status = Documents::APPROVAL_PENDING;
+        $model->visibility = Documents::VISIBILITY_COMPANY;
+        $model->uploaded_by = $user->id;
+
+        if ($model->load(Yii::$app->request->post())) {
+            // Ensure meeting association is preserved
+            $model->meeting_id = $meeting_id;
+            
+            // Handle file upload
+            $model->file = UploadedFile::getInstance($model, 'file');
+            
+            if ($model->file && $this->uploadFile($model)) {
+                if ($model->save()) {
+                    $this->sendDocumentNotifications($model, 'created');
+                    Yii::$app->session->setFlash('success', 'Document uploaded successfully and linked to meeting.');
+                    return $this->redirect(['meetings/view', 'id' => $meeting_id]);
+                } else {
+                    Yii::$app->session->setFlash('error', 'Failed to save document: ' . json_encode($model->errors));
+                }
+            } else {
+                if (!$model->file) {
+                    Yii::$app->session->setFlash('error', 'Please upload a file.');
+                } else {
+                    Yii::$app->session->setFlash('error', 'File upload failed.');
+                }
+            }
+        }
+
+        return $this->render('upload-for-meeting', [
+            'model' => $model,
+            'meeting' => $meeting,
         ]);
     }
 
@@ -247,6 +288,7 @@ class DocumentsController extends Controller
         $boardList = $this->getBoardList($user);
         $committeeList = $this->getCommitteeList($user);
         $usersList = $this->getUsersList($user);
+        $meetingList = $this->getMeetingList($user);
 
         // Get currently assigned users
         $assignedUsers = ArrayHelper::map($model->accessUsers, 'id', 'id');
@@ -274,6 +316,11 @@ class DocumentsController extends Controller
 
                 $this->sendDocumentNotifications($model, 'updated');
                 Yii::$app->session->setFlash('success', 'Document updated successfully.');
+                
+                // Redirect based on context
+                if ($model->meeting_id) {
+                    return $this->redirect(['meetings/view', 'id' => $model->meeting_id]);
+                }
                 return $this->redirect(['view', 'id' => $model->id]);
             }
 
@@ -287,6 +334,7 @@ class DocumentsController extends Controller
             'committeeList' => $committeeList,
             'usersList' => $usersList,
             'assignedUsers' => $assignedUsers,
+            'meetingList' => $meetingList,
         ]);
     }
 
@@ -411,6 +459,34 @@ class DocumentsController extends Controller
 
         return $this->redirect(['view', 'id' => $model->id]);
     }
+
+
+    public function actionDelete($id)
+{
+    try {
+        $model = $this->findModel($id);
+        
+        // Optional: Store document info before deletion if needed for logging
+        $documentName = $model->document_name ?? $model->name;
+        
+        // If documents are stored as files, delete the physical file
+        if ($model->file_path && file_exists($model->file_path)) {
+            unlink($model->file_path);
+        }
+        
+        // Delete the database record
+        $model->delete();
+
+      
+        Yii::$app->session->setFlash('success', 'Document deleted successfully.');
+    } catch (NotFoundHttpException $e) {
+        Yii::$app->session->setFlash('error', 'Document not found.');
+    } catch (\Exception $e) {
+        Yii::$app->session->setFlash('error', 'Error deleting document: ' . $e->getMessage());
+    }
+
+    return $this->redirect(['index']);
+}
 
     /**
      * Download document with access check
@@ -544,6 +620,34 @@ class DocumentsController extends Controller
     }
 
     /**
+     * Helper: Check if user can upload to meeting
+     */
+    protected function canUploadToMeeting($meeting, $user)
+    {
+        // Super admin can do anything
+        if ($user->role === 'superadmin') {
+            return true;
+        }
+
+        // Check company access
+        if ($meeting->company_id != $user->company_id) {
+            return false;
+        }
+
+        // Admin, secretary, and board_chair can upload
+        if (in_array($user->role, ['admin', 'secretary', 'board_chair'])) {
+            return true;
+        }
+
+        // Check if user is a participant in the meeting
+        $isParticipant = $meeting->getParticipants()
+            ->where(['user_id' => $user->id])
+            ->exists();
+
+        return $isParticipant;
+    }
+
+    /**
      * Helper: Get company list for dropdown
      */
     protected function getCompanyList($user)
@@ -596,6 +700,28 @@ class DocumentsController extends Controller
     }
 
     /**
+     * Helper: Get meeting list for dropdown - CORRECTED VERSION
+     */
+    protected function getMeetingList($user)
+    {
+        $query = Meetings::find()->orderBy(['start_time' => SORT_DESC]);
+
+        if ($user->role !== 'superadmin') {
+            $query->where(['company_id' => $user->company_id]);
+        }
+
+        $meetings = $query->all();
+
+        return ArrayHelper::map(
+            $meetings,
+            'id',
+            function ($meeting) {
+               return $meeting->title . ' (' . date('d M Y H:i', strtotime($meeting->start_time)) . ')';
+            }
+        );
+    }
+
+    /**
      * Helper: Send notifications
      */
     protected function sendDocumentNotifications($document, $action)
@@ -612,6 +738,9 @@ class DocumentsController extends Controller
                             break;
                         case 'updated':
                             NotificationService::notifyPapersUpdated($meeting, $userId);
+                            break;
+                        case 'published':
+                            NotificationService::notifyPapersPublished($meeting, $userId);
                             break;
                     }
                     return;

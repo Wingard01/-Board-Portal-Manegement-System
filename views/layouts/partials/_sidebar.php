@@ -407,7 +407,7 @@ $canManageCompanyData = $companyId; // Both super admin and regular users if the
             <?php endif; ?>
 
             <!-- Documents (Company Specific) -->
-      <?php if (canAccessAny(['documents.view', 'documents.create'], $isSuperAdmin)): ?>
+      <?php if (canAccessAny(['documents.view',  'documents.upload-for-meeting', 'documents.create'], $isSuperAdmin)): ?>
     <li class="nav-item">
     <a class="nav-link <?= $currentRoute == 'documents/index' ? 'active' : '' ?>" 
        href="<?= Url::to(['/documents/index', 'company_id' => $companyId]) ?>">
@@ -719,7 +719,7 @@ $canManageCompanyData = $companyId; // Both super admin and regular users if the
             <?php endif; ?>
 
             <!-- Global Documents (Super Admin - All Documents) -->
-     <?php if (canAccessAny(['documents.view', 'documents.create'], $isSuperAdmin)): ?>
+     <?php if (canAccessAny(['documents.view', 'documents.upload-for-meeting', 'documents.create'], $isSuperAdmin)): ?>
               <li class="nav-item">
        <a class="nav-link <?= $currentRoute == 'documents/index' ? 'active' : '' ?>" 
        href="<?= Url::to(['/documents/index']) ?>">

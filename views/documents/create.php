@@ -127,14 +127,16 @@ textarea.form-control {
                 <hr class="double-line">
 
                 <!-- Render the form -->
-                <?= $this->render('_form', [
-                    'model' => $model,
-                    'companyList' => $companyList,
-                    'boardList' => $boardList,
-                    'committeeList' => $committeeList,
-                    'usersList' => $usersList,
-                    'assignedUsers' => $assignedUsers,
-                ]) ?>
+  <?= $this->render('_form', [
+    'model' => $model,
+    'companyList' => $companyList,
+    'boardList' => $boardList,
+    'committeeList' => $committeeList,
+    'usersList' => $usersList,
+    'assignedUsers' => $assignedUsers,
+    'meetingList' => $meetingList, // ✅ ADD THIS LINE
+]) ?>
+
             </div>
         </div>
     </div>

@@ -277,13 +277,12 @@ dropArea.on('drop', function(e) {
                     )->label('Status') ?>
                 </div>
 
-                <!-- Related Meeting (Optional) -->
-                <div class="form-group">
-                    <?= $form->field($model, 'meeting_id')->dropDownList(
-                        [], // Will be populated via AJAX
-                        ['prompt' => 'None']
-                    )->label('Related Meeting') ?>
-                </div>
+               <div class="form-group">
+           <?= $form->field($model, 'meeting_id')->dropDownList(
+        $meetingList,
+        ['prompt' => 'None']
+    )->label('Related Meeting (Optional)') ?>
+</div>
 
                 <!-- Company (for superadmin only) -->
                 <?php if ($user->role === 'superadmin'): ?>
