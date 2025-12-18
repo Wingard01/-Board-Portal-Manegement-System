@@ -13,18 +13,22 @@ class AuditLogSearch extends AuditLog
 {
     public $date_from;
     public $date_to;
+    public $role_name; 
     
     /**
      * {@inheritdoc}
      */
-    public function rules()
-    {
-        return [
-            [['id', 'company_id', 'user_id', 'entity_id'], 'integer'],
-            [['user_name', 'user_role', 'action', 'entity_type', 'entity_name', 'ip_address', 'status', 'created_at'], 'safe'],
-            [['date_from', 'date_to'], 'safe'],
-        ];
-    }
+  
+        public function rules()
+{
+    return [
+        [['id', 'company_id', 'user_id', 'entity_id'], 'integer'],
+        [['user_name', 'user_role', 'action', 'entity_type', 'entity_name', 'ip_address', 'status', 'created_at', 'role_name'], 'safe'],
+        [['date_from', 'date_to'], 'safe'],
+    ];
+}
+
+    
 
     /**
      * {@inheritdoc}

@@ -13,6 +13,7 @@ use app\models\CompanyReport;
 use app\models\Company;
 use app\models\CompanyReportSearch;
 use yii\web\ForbiddenHttpException;
+use yii\data\Pagination;
 
 /**
  * ReportsController handles all report-related actions
@@ -41,39 +42,48 @@ class ReportsController extends CompanyBaseController
      * Reports Dashboard
      */
     public function actionIndex($company_id = null)
-    {
-        $companyId = $company_id ?: Yii::$app->user->identity->company_id;
-        
-        // Log report dashboard view
-        $this->logAction(
-            \app\models\AuditLog::ACTION_VIEW,
-            \app\models\AuditLog::ENTITY_DASHBOARD,
-            null,
-            'Reports Dashboard'
-        );
-        
-        // Get recent submissions
-        $recentReports = CompanyReport::find()
-            ->where(['company_id' => $companyId])
-            ->orderBy(['upload_date' => SORT_DESC])
-            ->limit(10)
-            ->all();
-        
-        // Get report counts by type
-        $reportCounts = CompanyReport::find()
-            ->select(['report_type', 'COUNT(*) as count'])
-            ->where(['company_id' => $companyId])
-            ->groupBy(['report_type'])
-            ->asArray()
-            ->all();
-        
-        return $this->render('index', [
-            'companyId' => $companyId,
-            'recentReports' => $recentReports,
-            'reportCounts' => $reportCounts,
-        ]);
-    }
+{
+    $companyId = $company_id ?: Yii::$app->user->identity->company_id;
 
+    // Log report dashboard view
+    $this->logAction(
+        \app\models\AuditLog::ACTION_VIEW,
+        \app\models\AuditLog::ENTITY_DASHBOARD,
+        null,
+        'Reports Dashboard'
+    );
+
+    // Query for recent submissions
+    $query = CompanyReport::find()
+        ->where(['company_id' => $companyId])
+        ->orderBy(['upload_date' => SORT_DESC]);
+
+    // Create pagination
+    $pagination = new Pagination([
+        'totalCount' => $query->count(),
+        'pageSize' => 10,
+        'pageParam' => 'page', // optional
+    ]);
+
+    // Get reports for current page
+    $recentReports = $query->offset($pagination->offset)
+        ->limit($pagination->limit)
+        ->all();
+
+    // Get report counts by type
+    $reportCounts = CompanyReport::find()
+        ->select(['report_type', 'COUNT(*) as count'])
+        ->where(['company_id' => $companyId])
+        ->groupBy(['report_type'])
+        ->asArray()
+        ->all();
+
+    return $this->render('index', [
+        'companyId' => $companyId,
+        'recentReports' => $recentReports,
+        'reportCounts' => $reportCounts,
+        'pagination' => $pagination, // pass pagination to view
+    ]);}
     /**
      * Submit a new report
      */
@@ -106,21 +116,21 @@ class ReportsController extends CompanyBaseController
         
         // Check if Department model exists
         if (class_exists('app\models\Department')) {
-            $departments = \app\models\Department::find()
+            $departments = \app\models\Departments::find()
                 ->where(['company_id' => $model->company_id])
                 ->all();
         }
         
         // Check if Committee model exists
         if (class_exists('app\models\Committee')) {
-            $committees = \app\models\Committee::find()
+            $committees = \app\models\Committees::find()
                 ->where(['company_id' => $model->company_id])
                 ->all();
         }
         
         // Check if Board model exists
         if (class_exists('app\models\Board')) {
-            $boards = \app\models\Board::find()
+            $boards = \app\models\Boards::find()
                 ->where(['company_id' => $model->company_id])
                 ->all();
         }

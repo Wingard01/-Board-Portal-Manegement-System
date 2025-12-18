@@ -2,6 +2,7 @@
 
 namespace app\controllers;
 
+use app\components\UserComponent;
 use app\models\Company;
 use Yii;
 use app\models\Users;
@@ -61,7 +62,7 @@ class UsersController extends CompanyBaseController
         // Get list of company IDs the user is allowed to manage
         $allowedCompanies = $this->getUserAccessibleCompanies($currentUser);
 
-        if (!$currentUser->isSuperAdmin()) {
+        if (!UserComponent::isSuperAdmin()) {
             // Parent company can see its own users + child companies' users
             $companyIds = Company::find()
                 ->where(['id' => $currentUser->company_id])
@@ -120,7 +121,7 @@ class UsersController extends CompanyBaseController
         $currentUser = Yii::$app->user->identity;
 
         // Only superadmins should access this, but add safety filter
-        if (!$currentUser->isSuperAdmin() && $currentUser->company_id) {
+        if (!UserComponent::isSuperAdmin() && $currentUser->company_id) {
             $query->andWhere(['company_id' => $currentUser->company_id]);
         }
 
@@ -141,7 +142,7 @@ class UsersController extends CompanyBaseController
         $currentUser = Yii::$app->user->identity;
 
         // Security check: Company admins can only view users in their company
-        if (!$currentUser->isSuperAdmin() && $model->company_id != $currentUser->company_id) {
+        if (!UserComponent::isSuperAdmin() && $model->company_id != $currentUser->company_id) {
             throw new \yii\web\ForbiddenHttpException('You can only view users in your company.');
         }
 
@@ -180,7 +181,7 @@ class UsersController extends CompanyBaseController
         );
 
         // Allow superadmin everything
-        if ($currentUser->isSuperAdmin()) {
+        if (UserComponent::isSuperAdmin()) {
             return $this->render('view', [
                 'model' => $model,
                 'currentUser' => $currentUser,
@@ -207,128 +208,157 @@ class UsersController extends CompanyBaseController
     /**
      * ACTION FOR COMPANY ADMINS - Create users for their company only
      */
-    public function actionCreate()
-    {
-        $model = new Users();
-        $currentUser = Yii::$app->user->identity;
+   public function actionCreate()
+{
+    $model = new Users();
+    $currentUser = Yii::$app->user->identity;
 
-        // Load allowed companies depending on user role
-        if ($currentUser->isSuperAdmin()) {
-            // SuperAdmin → See ALL companies
-            $allowedCompanies = Company::find()->select(['id', 'name'])->indexBy('id')->column();
-        } else {
-            // Normal user → Only their company + its subsidiaries
-            $data = Company::find()
-                ->select(['id', 'name'])
-                ->where(['id' => $currentUser->company_id])
-                ->orWhere(['parent_id' => $currentUser->company_id])
-                ->asArray()
-                ->all();
-
-            $allowedCompanies = ArrayHelper::map($data, 'id', 'name');
-        }
-        
-        // Load roles for dropdown
-        $roles = $this->getFilteredRoles();
-
-        if ($model->load(Yii::$app->request->post())) {
-            // Security: Prevent injection
-            if (!$currentUser->isSuperAdmin()) {
-                // Override company but allow child companies
-                if (!array_key_exists($model->company_id, $allowedCompanies)) {
-                    Yii::$app->session->setFlash('error', 'You are not allowed to assign users to this company.');
-                    return $this->redirect(['index']);
-                }
-            }
-
-            if ($model->save()) {
-                // Assign RBAC role
-                if ($model->role_name) {
-                    $auth = Yii::$app->authManager;
-                    $role = $auth->getRole($model->role_name);
-                    if ($role) {
-                        $auth->assign($role, $model->id);
-                    }
-                }
-
-                // AUDIT LOG: User created successfully
-                $this->logCrudOperation('CREATE', $model);
-                
-                Yii::$app->session->setFlash('success', 'User created successfully.');
-                return $this->redirect(['index']);
-            } else {
-                // AUDIT LOG: User creation failed
-                $this->logFailedAction(
-                    \app\models\AuditLog::ACTION_CREATE,
-                    \app\models\AuditLog::ENTITY_USER,
-                    null,
-                    'New User: ' . ($model->username ?? 'unknown'),
-                    'Validation failed: ' . json_encode($model->errors)
-                );
-            }
-        }
-
-        // reset password fields
-        $model->password = '';
-        $model->password_confirmation = '';
-
-        return $this->render('create', [
-            'model' => $model,
-            'roles' => $roles,
-            'allowedCompanies' => $allowedCompanies,
-            'currentUser' => $currentUser,
-        ]);
+    // Load allowed companies depending on user role
+    if (UserComponent::isSuperAdmin()) {
+        $allowedCompanies = Company::find()->select(['id', 'name'])->indexBy('id')->column();
+    } else {
+        $data = Company::find()
+            ->select(['id', 'name'])
+            ->where(['id' => $currentUser->company_id])
+            ->orWhere(['parent_id' => $currentUser->company_id])
+            ->asArray()
+            ->all();
+        $allowedCompanies = ArrayHelper::map($data, 'id', 'name');
     }
+
+    // Load roles for dropdown
+    $roles = $this->getFilteredRoles();
+
+    if ($model->load(Yii::$app->request->post())) {
+        // Security: Prevent injection
+        if (!UserComponent::isSuperAdmin()) {
+            if (!array_key_exists($model->company_id, $allowedCompanies)) {
+                Yii::$app->session->setFlash('error', 'You are not allowed to assign users to this company.');
+                return $this->redirect(['index']);
+            }
+        }
+
+        // Hash the password
+        if (!empty($model->password)) {
+            $model->password_hash = Yii::$app->security->generatePasswordHash($model->password);
+        }
+
+        if ($model->save()) {
+            // Assign RBAC role
+            if ($model->role_name) {
+                $auth = Yii::$app->authManager;
+                $role = $auth->getRole($model->role_name);
+                if ($role) {
+                    $auth->assign($role, $model->id);
+                }
+            }
+
+            // Send email to user
+            Yii::$app->mailer->compose('newUser', [
+                    'user' => $model,
+                    'password' => $model->password, // the password from form
+                ])
+                ->setFrom(['boardportal79@gmail.com' => 'Service COPS Board Portal'])
+                ->setTo($model->email)
+                ->setSubject('Your Service COPS Account is Ready')
+                ->send();
+
+            // AUDIT LOG
+            $this->logCrudOperation('CREATE', $model);
+
+            Yii::$app->session->setFlash('success', 'User created successfully and email sent.');
+            return $this->redirect(['index']);
+        } else {
+            // AUDIT LOG for failed creation
+            $this->logFailedAction(
+                \app\models\AuditLog::ACTION_CREATE,
+                \app\models\AuditLog::ENTITY_USER,
+                null,
+                'New User: ' . ($model->username ?? 'unknown'),
+                'Validation failed: ' . json_encode($model->errors)
+            );
+        }
+    }
+
+    // Reset password fields
+    $model->password = '';
+    $model->password_confirmation = '';
+
+    return $this->render('create', [
+        'model' => $model,
+        'roles' => $roles,
+        'allowedCompanies' => $allowedCompanies,
+        'currentUser' => $currentUser,
+    ]);
+}
+
 
     /**
      * ACTION FOR SUPER ADMINS - Add users with company selection
      */
-    public function actionAddUser()
-    {
-        $currentUser = Yii::$app->user->identity;
+  public function actionAddUser()
+{
+    $currentUser = Yii::$app->user->identity;
 
-        if (!Yii::$app->user->can('superadmin')) {
-            throw new \yii\web\ForbiddenHttpException('Only superadmins can access this page.');
-        }
-
-        $model = new Users();
-        $auth = Yii::$app->authManager;
-        $roles = $auth->getRoles(); // All roles for superadmin
-
-        if ($model->load(Yii::$app->request->post())) {
-            if ($model->save(false)) {
-                // Assign role
-                $selectedRole = $model->role_name;
-                if (!empty($selectedRole)) {
-                    $role = $auth->getRole($selectedRole);
-                    if ($role) {
-                        $auth->assign($role, $model->id);
-                    }
-                }
-
-                // AUDIT LOG: User created by superadmin
-                $this->logCrudOperation('CREATE', $model);
-                
-                Yii::$app->session->setFlash('success', 'User created successfully.');
-                return $this->redirect(['all-users']);
-            } else {
-                // AUDIT LOG: User creation failed by superadmin
-                $this->logFailedAction(
-                    \app\models\AuditLog::ACTION_CREATE,
-                    \app\models\AuditLog::ENTITY_USER,
-                    null,
-                    'New User (Superadmin): ' . ($model->username ?? 'unknown'),
-                    'Save failed: ' . json_encode($model->errors)
-                );
-            }
-        }
-
-        return $this->render('add-user', [
-            'model' => $model,
-            'roles' => $roles,
-            'currentUser' => $currentUser,
-        ]);
+    if (!Yii::$app->user->can('superadmin')) {
+        throw new \yii\web\ForbiddenHttpException('Only superadmins can access this page.');
     }
+
+    $model = new Users();
+    $auth = Yii::$app->authManager;
+    $roles = $auth->getRoles(); // All roles for superadmin
+
+    if ($model->load(Yii::$app->request->post())) {
+        // Hash the password if provided
+        if (!empty($model->password)) {
+            $model->password_hash = Yii::$app->security->generatePasswordHash($model->password);
+        }
+
+        if ($model->save(false)) {
+            // Assign role
+            $selectedRole = $model->role_name;
+            if (!empty($selectedRole)) {
+                $role = $auth->getRole($selectedRole);
+                if ($role) {
+                    $auth->assign($role, $model->id);
+                }
+            }
+
+            // Send email to new user
+            if (!empty($model->email)) {
+                Yii::$app->mailer->compose('newUser', [
+                        'user' => $model,
+                        'password' => $model->password, // the password entered
+                    ])
+                    ->setFrom(['boardportal79@gmail.com' => 'Service COPS Board Portal'])
+                    ->setTo($model->email)
+                    ->setSubject('Your Service COPS Account is Ready')
+                    ->send();
+            }
+
+            // AUDIT LOG: User created by superadmin
+            $this->logCrudOperation('CREATE', $model);
+
+            Yii::$app->session->setFlash('success', 'User created successfully and email sent.');
+            return $this->redirect(['all-users']);
+        } else {
+            // AUDIT LOG: User creation failed by superadmin
+            $this->logFailedAction(
+                \app\models\AuditLog::ACTION_CREATE,
+                \app\models\AuditLog::ENTITY_USER,
+                null,
+                'New User (Superadmin): ' . ($model->username ?? 'unknown'),
+                'Save failed: ' . json_encode($model->errors)
+            );
+        }
+    }
+
+    return $this->render('add-user', [
+        'model' => $model,
+        'roles' => $roles,
+        'currentUser' => $currentUser,
+    ]);
+}
 
     public function actionUpdate($id)
     {
@@ -414,7 +444,7 @@ class UsersController extends CompanyBaseController
         $currentUser = Yii::$app->user->identity;
 
         // Security check: Company admins can only delete users in their company
-        if (!$currentUser->isSuperAdmin() && $model->company_id != $currentUser->company_id) {
+        if (!UserComponent::isSuperAdmin() && $model->company_id != $currentUser->company_id) {
             throw new \yii\web\ForbiddenHttpException('You can only delete users in your company.');
         }
 
@@ -446,7 +476,7 @@ class UsersController extends CompanyBaseController
         $currentUser = Yii::$app->user->identity;
 
         // Security check
-        if (!$currentUser->isSuperAdmin() && $model->company_id != $currentUser->company_id) {
+        if (!UserComponent::isSuperAdmin() && $model->company_id != $currentUser->company_id) {
             throw new \yii\web\ForbiddenHttpException('You can only assign roles to users in your company.');
         }
 
@@ -502,7 +532,7 @@ class UsersController extends CompanyBaseController
         $allRoles = Yii::$app->authManager->getRoles();
         $roles = [];
 
-        if (!$currentUser->isSuperAdmin()) {
+        if (!UserComponent::isSuperAdmin()) {
             // Company admins can only assign non-admin roles
             $restrictedRoles = ['superadmin'];
 
@@ -531,7 +561,7 @@ class UsersController extends CompanyBaseController
         /* ---------------------------------------
            LOAD ALLOWED COMPANIES (same as create)
         -----------------------------------------*/
-        if ($currentUser->isSuperAdmin()) {
+        if (UserComponent::isSuperAdmin()) {
             $allowedCompanies = Company::find()
                 ->select(['id', 'name'])
                 ->indexBy('id')
@@ -551,7 +581,7 @@ class UsersController extends CompanyBaseController
            SECURITY CHECK: Restrict access
         -----------------------------------------*/
         if (
-            !$currentUser->isSuperAdmin() &&
+            !UserComponent::isSuperAdmin() &&
             !array_key_exists($model->company_id, $allowedCompanies)
         ) {
             throw new \yii\web\ForbiddenHttpException(
@@ -573,7 +603,7 @@ class UsersController extends CompanyBaseController
         if ($model->load(Yii::$app->request->post())) {
             // ensure user is not assigning outside allowed companies
             if (
-                !$currentUser->isSuperAdmin() &&
+                !UserComponent::isSuperAdmin() &&
                 !array_key_exists($model->company_id, $allowedCompanies)
             ) {
                 Yii::$app->session->setFlash('error', 'You cannot assign a user to that company.');
@@ -639,7 +669,7 @@ class UsersController extends CompanyBaseController
     protected function redirectAfterAction()
     {
         $currentUser = Yii::$app->user->identity;
-        if ($currentUser->isSuperAdmin()) {
+        if (UserComponent::isSuperAdmin()) {
             return $this->redirect(['all-users']); // Superadmin goes to all-users list
         } else {
             return $this->redirect(['index']); // Company admin goes to company users list
