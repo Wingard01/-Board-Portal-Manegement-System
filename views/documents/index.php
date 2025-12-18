@@ -2,628 +2,450 @@
 use yii\helpers\Html;
 use yii\grid\GridView;
 use yii\widgets\Pjax;
-use yii\helpers\ArrayHelper;
 use app\models\Documents;
-use app\models\Meetings;
-
-/* @var $this yii\web\View */
-/* @var $searchModel app\models\DocumentsSearch */
-/* @var $dataProvider yii\data\ActiveDataProvider */
 
 $this->title = 'Documents';
 $this->params['breadcrumbs'][] = $this->title;
 
-// Get meetings for filter dropdown
-// Get meetings for filter dropdown
-$meetingsList = ArrayHelper::map(
-    Meetings::find()->orderBy(['start_time' => SORT_DESC])->all(),
-    'id',
-    function($model) {
-        // Display just the date from start_time
-        return $model->title . ' (' . date('d/m/Y', strtotime($model->start_time)) . ')';
-    }
-);
-
 $css = <<<CSS
-.documents-index .card {
-    border: none;
-    box-shadow: 0 2px 10px rgba(0,0,0,0.05);
-}
-
-.documents-index .card-header {
-    background-color: #fff;
-    border-bottom: 2px solid #f0f2f5;
-    padding: 1.25rem 1.5rem;
-}
-
-.documents-index .header-actions {
+/* Page Title */
+.documents-index h4 {
+    font-size: 1.5rem;
+    font-weight: 600;
+    color: #111827;
+    margin: 0;
+    padding: 0;
     display: flex;
     align-items: center;
-    gap: 15px;
+    gap: 10px;
+}
+.documents-index .fa-file-alt {
+    color: #1a73e8;
+    font-size: 1.4rem;
 }
 
-.documents-index .search-form {
-    flex-grow: 1;
-    max-width: 400px;
-}
-
-.documents-index .search-form .input-group {
+/* Shadow Card Wrapper */
+.shadow-card {
+    background: #fff;
     border-radius: 8px;
-    border: 1px solid #e5e7eb;
-    overflow: hidden;
+    box-shadow: 0 1px 3px rgba(0,0,0,0.1);
+    padding: 1.5rem;
 }
 
-.documents-index .search-form .form-control {
-    border: none;
-    padding: 10px 15px;
+/* Search Wrapper */
+.search-wrapper {
+    position: relative;
+    max-width: 350px;
+}
+.search-wrapper input {
+    width: 100%;
+    height: 42px;
+    padding: 8px 40px 8px 40px;
+    border-radius: 6px;
+    border: 1px solid #d1d5db;
+    font-size: 0.95rem;
+    transition: all 0.2s ease;
+}
+.search-wrapper input:focus {
+    border-color: #1a73e8;
+    box-shadow: 0 0 0 3px rgba(26, 115, 232, 0.1);
+    outline: none;
+}
+.search-wrapper .fa-search {
+    position: absolute;
+    top: 50%;
+    left: 14px;
+    transform: translateY(-50%);
+    color: #9ca3af;
+    pointer-events: none;
     font-size: 0.95rem;
 }
-
-.documents-index .search-form .input-group-text {
-    background-color: #f9fafb;
-    border: none;
-    color: #6b7280;
+.search-wrapper .fa-times {
+    position: absolute;
+    top: 50%;
+    right: 14px;
+    transform: translateY(-50%);
+    color: #9ca3af;
+    cursor: pointer;
+    display: none;
+    font-size: 0.95rem;
+    transition: color 0.2s ease;
+}
+.search-wrapper .fa-times:hover {
+    color: #374151;
+}
+.search-wrapper .fa-times.show {
+    display: block;
+}
+.search-wrapper input::placeholder {
+    color: #9ca3af;
+    opacity: 1;
 }
 
-.documents-index .btn-create {
-    background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+/* Primary Button (Upload) */
+.documents-index .btn-primary {
+    background-color: #1a73e8;
     border: none;
-    padding: 10px 20px;
+    color: #fff;
     font-weight: 600;
+    padding: 10px 20px;
+    border-radius: 6px;
+    font-size: 0.95rem;
     display: inline-flex;
     align-items: center;
     gap: 8px;
-    white-space: nowrap;
+    transition: all 0.2s ease;
+    min-width: 180px;
+    justify-content: center;
+}
+.documents-index .btn-primary:hover {
+    background-color: #1557b0;
+    transform: translateY(-1px);
+    box-shadow: 0 4px 6px rgba(26, 115, 232, 0.2);
+}
+.documents-index .btn-primary i {
+    color: #fff;
+    font-size: 0.9rem;
 }
 
-.documents-index .btn-create:hover {
-    transform: translateY(-2px);
-    box-shadow: 0 4px 12px rgba(102, 126, 234, 0.3);
+/* Table Styling */
+.table-responsive {
+    border-radius: 6px;
+    overflow: hidden;
+}
+.table {
+    margin-bottom: 0;
+    font-size: 0.9rem;
+}
+.table thead th {
+    background-color: #f9fafb;
+    color: #374151;
+    font-weight: 600;
+    font-size: 0.85rem;
+    text-transform: uppercase;
+    letter-spacing: 0.5px;
+    border-bottom: 2px solid #e5e7eb;
+    padding: 12px 16px;
+}
+.table tbody td {
+    padding: 14px 16px;
+    color: #374151;
+    vertical-align: middle;
+    border-bottom: 1px solid #f3f4f6;
+}
+.table tbody tr {
+    transition: background-color 0.15s ease;
+}
+.table tbody tr:hover {
+    background-color: #f9fafb;
 }
 
-.documents-index .meeting-badge {
-    background-color: #e3f2fd;
-    color: #1a73e8;
-    border-radius: 12px;
-    padding: 2px 8px;
-    font-size: 0.8rem;
-    font-weight: 500;
-    display: inline-flex;
-    align-items: center;
-    gap: 4px;
-}
-
-.documents-index .document-actions {
+/* Table Header Icons */
+.th-flex {
     display: flex;
-    gap: 5px;
-    flex-wrap: nowrap;
+    align-items: center;
+    gap: 6px;
+}
+.th-flex i {
+    color: #6b7280;
+    font-size: 0.8rem;
 }
 
-.documents-index .btn-action {
-    width: 32px;
-    height: 32px;
+/* Action Icons */
+.action-icon {
+    color: #6b7280;
+    font-size: 1.1rem;
+    margin: 0 4px;
+    padding: 4px;
     display: inline-flex;
     align-items: center;
     justify-content: center;
-    border-radius: 6px;
-    font-size: 0.9rem;
     transition: all 0.2s ease;
+    border-radius: 4px;
 }
-
-.documents-index .btn-action:hover {
-    transform: translateY(-1px);
-}
-
-.documents-index .btn-view {
-    background-color: #e8f0fe;
+.action-icon:hover {
     color: #1a73e8;
-    border: 1px solid #d2e3fc;
+    background-color: #f0f7ff;
+}
+.action-icon.text-danger:hover {
+    color: #dc2626 !important;
+    background-color: #fef2f2;
 }
 
-.documents-index .btn-view:hover {
-    background-color: #1a73e8;
-    color: white;
-}
-
-.documents-index .btn-download {
-    background-color: #d1fae5;
-    color: #10b981;
-    border: 1px solid #a7f3d0;
-}
-
-.documents-index .btn-download:hover {
-    background-color: #10b981;
-    color: white;
-}
-
-.documents-index .btn-edit {
-    background-color: #fef3c7;
-    color: #f59e0b;
-    border: 1px solid #fde68a;
-}
-
-.documents-index .btn-edit:hover {
-    background-color: #f59e0b;
-    color: white;
-}
-
-.documents-index .table {
-    margin-bottom: 0;
-}
-
-.documents-index .table thead th {
-    border-bottom: 2px solid #e5e7eb;
-    font-weight: 600;
-    color: #374151;
-    padding: 12px 15px;
-    background-color: #f9fafb;
-    white-space: nowrap;
-}
-
-.documents-index .table tbody td {
-    padding: 12px 15px;
-    vertical-align: middle;
-    border-color: #f3f4f6;
-}
-
-.documents-index .table tbody tr:hover {
-    background-color: #f9fafb;
-}
-
-.documents-index .document-title {
-    font-weight: 500;
-    color: #111827;
-    margin-bottom: 2px;
-}
-
-.documents-index .document-meta {
-    font-size: 0.85rem;
-    color: #6b7280;
-}
-
-.documents-index .document-meta i {
-    width: 16px;
-    text-align: center;
-    margin-right: 2px;
-}
-
-.documents-index .badge {
-    padding: 4px 8px;
+/* Status Badges */
+.badge {
+    padding: 4px 10px;
     font-size: 0.75rem;
     font-weight: 600;
-    border-radius: 6px;
+    border-radius: 4px;
+    letter-spacing: 0.3px;
 }
-
-.documents-index .badge-draft {
+.badge-secondary {
     background-color: #f3f4f6;
-    color: #6b7280;
+    color: #374151;
 }
-
-.documents-index .badge-published {
-    background-color: #d1fae5;
-    color: #065f46;
-}
-
-.documents-index .badge-archived {
-    background-color: #f3e8ff;
-    color: #6b21a8;
-}
-
-.documents-index .badge-approved {
+.badge-info {
     background-color: #dbeafe;
     color: #1e40af;
 }
-
-.documents-index .badge-under-review {
-    background-color: #fef3c7;
-    color: #92400e;
+.badge-success {
+    background-color: #d1fae5;
+    color: #065f46;
+}
+.badge-primary {
+    background-color: #e0f2fe;
+    color: #0c4a6e;
+}
+.badge-dark {
+    background-color: #e5e7eb;
+    color: #1f2937;
 }
 
-.documents-index .empty-state {
-    text-align: center;
-    padding: 60px 20px;
-}
-
-.documents-index .empty-state i {
-    font-size: 4rem;
-    color: #e5e7eb;
-    margin-bottom: 20px;
-}
-
-.documents-index .empty-state h4 {
-    color: #6b7280;
+/* Document Title Link */
+.table a {
+    color: #1a73e8;
+    text-decoration: none;
     font-weight: 500;
-    margin-bottom: 10px;
+    transition: color 0.2s ease;
+}
+.table a:hover {
+    color: #1557b0;
+    text-decoration: underline;
 }
 
-.documents-index .empty-state p {
-    color: #9ca3af;
-    margin-bottom: 30px;
+/* Pagination */
+.pagination {
+    margin-top: 1.5rem;
 }
-
-.documents-index .filters-row {
-    background-color: #f9fafb;
-    padding: 15px;
-    border-radius: 8px;
-    margin-bottom: 20px;
-}
-
-.documents-index .filter-group {
-    display: flex;
-    align-items: center;
-    gap: 10px;
-    margin-bottom: 10px;
-}
-
-.documents-index .filter-label {
-    font-weight: 500;
+.pagination .page-link {
     color: #374151;
-    min-width: 120px;
-}
-
-.documents-index .filter-control {
-    flex: 1;
-    max-width: 300px;
-}
-
-.documents-index .pagination-wrapper {
-    background-color: #fff;
-    padding: 15px;
-    border-top: 1px solid #e5e7eb;
-    display: flex;
-    justify-content: space-between;
-    align-items: center;
-}
-
-.documents-index .summary {
-    color: #6b7280;
-    font-size: 0.9rem;
-}
-
-.documents-index .export-actions {
-    display: flex;
-    gap: 10px;
-}
-
-.documents-index .btn-export {
-    background-color: #fff;
     border: 1px solid #d1d5db;
-    color: #374151;
-    font-size: 0.85rem;
-    padding: 6px 12px;
+    padding: 8px 14px;
+    margin: 0 3px;
     border-radius: 6px;
-    display: inline-flex;
-    align-items: center;
-    gap: 5px;
+    font-weight: 500;
     transition: all 0.2s ease;
 }
-
-.documents-index .btn-export:hover {
+.pagination .page-link:hover {
     background-color: #f9fafb;
-    border-color: #9ca3af;
+    border-color: #1a73e8;
+    color: #1a73e8;
+}
+.pagination .page-item.active .page-link {
+    background-color: #1a73e8;
+    border-color: #1a73e8;
+    color: #fff;
 }
 
+/* Spacing adjustments */
+.mb-3 {
+    margin-bottom: 1.5rem;
+}
+.mb-4 {
+    margin-bottom: 2rem;
+}
+
+/* Responsive adjustments */
 @media (max-width: 768px) {
-    .documents-index .header-actions {
-        flex-direction: column;
-        align-items: stretch;
+    .shadow-card {
+        padding: 1rem;
     }
-    
-    .documents-index .search-form {
+    .documents-index h4 {
+        font-size: 1.25rem;
+    }
+    .search-wrapper {
         max-width: 100%;
+        margin-bottom: 1rem;
     }
-    
-    .documents-index .btn-create {
+    .btn-primary {
         width: 100%;
-        justify-content: center;
-    }
-    
-    .documents-index .filters-row {
-        padding: 10px;
-    }
-    
-    .documents-index .filter-group {
-        flex-direction: column;
-        align-items: stretch;
-    }
-    
-    .documents-index .filter-label {
-        min-width: auto;
-        margin-bottom: 5px;
-    }
-    
-    .documents-index .filter-control {
-        max-width: 100%;
-    }
-    
-    .documents-index .table-responsive {
-        border: 1px solid #e5e7eb;
-        border-radius: 8px;
-    }
-    
-    .documents-index .pagination-wrapper {
-        flex-direction: column;
-        gap: 15px;
-        align-items: stretch;
-    }
-    
-    .documents-index .export-actions {
-        justify-content: center;
     }
 }
 CSS;
-
 $this->registerCss($css);
 ?>
 
-<div class="documents-index">
-    <div class="card">
-        <div class="card-header">
-            <div class="header-actions">
-                <div class="search-form">
-                    <?php echo Html::beginForm(['index'], 'get', ['class' => 'd-flex']); ?>
-                    <div class="input-group">
-                        <?php echo Html::textInput('DocumentsSearch[globalSearch]', 
-                            $searchModel->globalSearch ?? '', 
-                            ['class' => 'form-control', 'placeholder' => 'Search documents...']
-                        ); ?>
-                        <button class="btn btn-outline-secondary" type="submit">
-                            <i class="fas fa-search"></i>
-                        </button>
-                    </div>
-                    <?php echo Html::endForm(); ?>
-                </div>
-                
-                <?= Html::a('<i class="fas fa-plus me-2"></i> Upload Document', ['create'], [
-                    'class' => 'btn btn-create'
-                ]) ?>
-            </div>
-        </div>
-        
-        <div class="card-body">
-            <!-- Filters -->
-            <div class="filters-row">
-                <div class="row">
-                    <div class="col-md-4">
-                        <div class="filter-group">
-                            <label class="filter-label">Meeting:</label>
-                            <div class="filter-control">
-                                <?= Html::dropDownList('meeting_id', Yii::$app->request->get('meeting_id'), 
-                                    ['' => 'All Meetings'] + $meetingsList,
-                                    ['class' => 'form-select form-select-sm', 'id' => 'meeting-filter']
-                                ) ?>
-                            </div>
-                        </div>
-                    </div>
-                    <div class="col-md-4">
-                        <div class="filter-group">
-                            <label class="filter-label">Status:</label>
-                            <div class="filter-control">
-                                <?= Html::dropDownList('status', Yii::$app->request->get('status'), 
-                                    ['' => 'All Statuses'] + Documents::getStatuses(),
-                                    ['class' => 'form-select form-select-sm', 'id' => 'status-filter']
-                                ) ?>
-                            </div>
-                        </div>
-                    </div>
-                    <div class="col-md-4">
-                        <div class="filter-group">
-                            <label class="filter-label">Category:</label>
-                            <div class="filter-control">
-                                <?= Html::dropDownList('category', Yii::$app->request->get('category'), 
-                                    ['' => 'All Categories'] + Documents::getCategoryOptions(),
-                                    ['class' => 'form-select form-select-sm', 'id' => 'category-filter']
-                                ) ?>
-                            </div>
-                        </div>
-                    </div>
-                </div>
-            </div>
+<div class="documents-index shadow-card">
 
-            <?php Pjax::begin(['id' => 'documents-pjax', 'timeout' => 5000]); ?>
-            
-            <?php if ($dataProvider->getTotalCount() > 0): ?>
-                <div class="table-responsive">
-                    <?= GridView::widget([
-                        'dataProvider' => $dataProvider,
-                        'layout' => "{items}\n{pager}",
-                        'tableOptions' => ['class' => 'table table-hover'],
-                        'columns' => [
-                            [
-                                'attribute' => 'document_number',
-                                'header' => 'Doc #',
-                                'headerOptions' => ['width' => '120px'],
-                                'contentOptions' => ['style' => 'font-family: monospace;'],
-                            ],
-                            [
-                                'attribute' => 'title',
-                                'format' => 'raw',
-                                'value' => function($model) {
-                                    $title = Html::tag('div', Html::encode($model->title), [
-                                        'class' => 'document-title'
-                                    ]);
-                                    
-                                    $meta = [];
-                                    
-                                    // Category
-                                    $meta[] = '<i class="fas fa-folder"></i>' . Html::encode($model->category);
-                                    
-                                    // File info
-                                    if ($model->file_type) {
-                                        $meta[] = '<i class="fas fa-file"></i>' . strtoupper($model->file_type);
-                                    }
-                                    
-                                    // Meeting badge if exists
-                                    if ($model->meeting_id) {
-                                        $meetingBadge = Html::a(
-                                            '<i class="fas fa-calendar-alt"></i>' . 
-                                            ($model->meeting->title ?? 'Meeting'),
-                                            ['meetings/view', 'id' => $model->meeting_id],
-                                            ['class' => 'meeting-badge', 'title' => 'View Meeting']
-                                        );
-                                        $meta[] = $meetingBadge;
-                                    }
-                                    
-                                    $metaHtml = Html::tag('div', implode(' · ', $meta), [
-                                        'class' => 'document-meta'
-                                    ]);
-                                    
-                                    return $title . $metaHtml;
-                                }
-                            ],
-                            [
-                                'attribute' => 'status',
-                                'headerOptions' => ['width' => '120px'],
-                                'contentOptions' => ['class' => 'text-center'],
-                                'format' => 'raw',
-                                'value' => function($model) {
-                                    $statusClasses = [
-                                        Documents::STATUS_DRAFT => 'badge-draft',
-                                        Documents::STATUS_PUBLISHED => 'badge-published',
-                                        Documents::STATUS_ARCHIVED => 'badge-archived',
-                                        Documents::STATUS_APPROVED => 'badge-approved',
-                                        Documents::STATUS_UNDER_REVIEW => 'badge-under-review',
-                                    ];
-                                    
-                                    $class = $statusClasses[$model->status] ?? 'badge-secondary';
-                                    
-                                    return Html::tag('span', Html::encode($model->getStatusLabel()), [
-                                        'class' => 'badge ' . $class
-                                    ]);
-                                }
-                            ],
-                            [
-                                'attribute' => 'created_at',
-                                'headerOptions' => ['width' => '150px'],
-                                'format' => 'datetime',
-                                'contentOptions' => ['style' => 'white-space: nowrap;'],
-                            ],
-                            [
-                                'header' => 'Actions',
-                                'headerOptions' => ['width' => '120px', 'class' => 'text-center'],
-                                'contentOptions' => ['class' => 'text-center'],
-                                'format' => 'raw',
-                                'value' => function($model) {
-                                    $actions = [];
-                                    
-                                    // View action
-                                    $actions[] = Html::a('<i class="fas fa-eye"></i>', 
-                                        ['view', 'id' => $model->id], 
-                                        [
-                                            'class' => 'btn btn-action btn-view',
-                                            'title' => 'View Details',
-                                            'data-pjax' => '0'
-                                        ]
-                                    );
-                                    
-                                    // Download action
-                                    if ($model->file_path) {
-                                        $actions[] = Html::a('<i class="fas fa-download"></i>', 
-                                            ['download', 'id' => $model->id], 
-                                            [
-                                                'class' => 'btn btn-action btn-download',
-                                                'title' => 'Download',
-                                                'data-pjax' => '0'
-                                            ]
-                                        );
-                                    }
-                                    
-                                    // Edit action
-                                    if (Yii::$app->user->can('updateDocument', ['document' => $model])) {
-                                        $actions[] = Html::a('<i class="fas fa-edit"></i>', 
-                                            ['update', 'id' => $model->id], 
-                                            [
-                                                'class' => 'btn btn-action btn-edit',
-                                                'title' => 'Edit',
-                                                'data-pjax' => '0'
-                                            ]
-                                        );
-                                    }
-                                    
-                                    return Html::tag('div', implode('', $actions), [
-                                        'class' => 'document-actions'
-                                    ]);
-                                }
-                            ],
-                        ],
-                    ]); ?>
-                </div>
-            <?php else: ?>
-                <div class="empty-state">
-                    <i class="fas fa-file-alt"></i>
-                    <h4>No documents found</h4>
-                    <p>Upload your first document or adjust your search filters</p>
-                    <?= Html::a('<i class="fas fa-plus me-2"></i> Upload Document', ['create'], [
-                        'class' => 'btn btn-create'
-                    ]) ?>
-                </div>
-            <?php endif; ?>
-            
-            <?php Pjax::end(); ?>
-        </div>
-        
-        <?php if ($dataProvider->getTotalCount() > 0): ?>
-        <div class="pagination-wrapper">
-            <div class="summary">
-                Showing <?= $dataProvider->getCount() ?> of <?= $dataProvider->getTotalCount() ?> documents
-            </div>
-            
-            <div class="export-actions">
-                <?= Html::a('<i class="fas fa-file-excel me-1"></i> Excel', 
-                    ['export', 'format' => 'xlsx'] + Yii::$app->request->queryParams, 
-                    ['class' => 'btn btn-export', 'target' => '_blank']
-                ) ?>
-                <?= Html::a('<i class="fas fa-file-pdf me-1"></i> PDF', 
-                    ['export', 'format' => 'pdf'] + Yii::$app->request->queryParams, 
-                    ['class' => 'btn btn-export', 'target' => '_blank']
-                ) ?>
-            </div>
-        </div>
-        <?php endif; ?>
+    <!-- Title -->
+    <div class="mb-4">
+        <h4>
+            <i class="fa fa-file-alt"></i>
+            <?= Html::encode($this->title) ?>
+        </h4>
     </div>
+
+    <!-- Search + Upload row -->
+    <div class="row mb-4 align-items-center">
+        <!-- Search input -->
+        <div class="col-md-6">
+            <div class="search-wrapper">
+                <?php \yii\widgets\ActiveForm::begin([
+                    'method' => 'get',
+                    'action' => ['index'],
+                    'options' => ['data-pjax' => 1, 'id' => 'search-form'],
+                ]); ?>
+                <i class="fas fa-search"></i>
+                <?= Html::activeTextInput($searchModel, 'globalSearch', [
+                    'class' => 'form-control',
+                    'placeholder' => 'Search documents...',
+                    'autocomplete' => 'off',
+                    'id' => 'search-input'
+                ]) ?>
+                <i class="fas fa-times" id="clear-search"></i>
+                <?php \yii\widgets\ActiveForm::end(); ?>
+            </div>
+        </div>
+
+        <!-- Upload button -->
+        <div class="col-md-6 text-right">
+            <?= Html::a('<i class="fa fa-plus"></i> Upload Document', ['create'], ['class' => 'btn btn-primary']) ?>
+        </div>
+    </div>
+
+    <?php Pjax::begin(['id' => 'documents-grid']); ?>
+
+    <div class="table-responsive">
+        <?= GridView::widget([
+            'dataProvider' => $dataProvider,
+            'filterModel' => null,
+            'tableOptions' => ['class' => 'table table-striped'],
+            'summary' => false,
+            'layout' => "{items}\n{pager}",
+            'columns' => [
+                ['class' => 'yii\grid\SerialColumn'],
+                [
+                    'attribute' => 'document_number',
+                    'header' => '<div class="th-flex"><i class="fas fa-hashtag"></i> Doc #</div>',
+                    'encodeLabel' => false,
+                ],
+                [
+                    'attribute' => 'title',
+                    'header' => '<div class="th-flex"><i class="fas fa-file"></i> Title</div>',
+                    'encodeLabel' => false,
+                    'value' => function($model) {
+                        return Html::a(Html::encode($model->title), ['view', 'id' => $model->id]);
+                    },
+                    'format' => 'raw',
+                ],
+                [
+                    'attribute' => 'category',
+                    'header' => '<div class="th-flex"><i class="fas fa-folder"></i> Category</div>',
+                    'encodeLabel' => false,
+                ],
+                [
+                    'attribute' => 'document_type',
+                    'header' => '<div class="th-flex"><i class="fas fa-tag"></i> Type</div>',
+                    'encodeLabel' => false,
+                ],
+                [
+                    'label' => '<div class="th-flex"><i class="fas fa-calendar-alt"></i> Meeting</div>',
+                    'value' => fn($doc) => $doc->meeting ? $doc->meeting->title : '-',
+                    'encodeLabel' => false,
+                ],
+                [
+                    'attribute' => 'status',
+                    'header' => '<div class="th-flex"><i class="fas fa-info-circle"></i> Status</div>',
+                    'encodeLabel' => false,
+                    'value' => function($model) {
+                        $badges = [
+                            Documents::STATUS_DRAFT => 'badge-secondary',
+                            Documents::STATUS_UNDER_REVIEW => 'badge-info',
+                            Documents::STATUS_APPROVED => 'badge-success',
+                            Documents::STATUS_PUBLISHED => 'badge-primary',
+                            Documents::STATUS_ARCHIVED => 'badge-dark',
+                        ];
+                        $class = $badges[$model->status] ?? 'badge-secondary';
+                        return '<span class="badge ' . $class . '">' . Html::encode($model->getStatusLabel()) . '</span>';
+                    },
+                    'format' => 'raw',
+                ],
+                [
+                    'attribute' => 'version',
+                    'header' => '<div class="th-flex"><i class="fas fa-code-branch"></i> Ver</div>',
+                    'encodeLabel' => false,
+                    'value' => function($model) {
+                        $version = Html::encode($model->version);
+                        if ($model->is_latest_version) {
+                            $version .= ' <span class="badge badge-success">Latest</span>';
+                        }
+                        return $version;
+                    },
+                    'format' => 'raw',
+                ],
+                [
+                    'attribute' => 'created_at',
+                    'header' => '<div class="th-flex"><i class="fas fa-clock"></i> Created</div>',
+                    'format' => ['datetime', 'php:Y-m-d H:i'],
+                    'encodeLabel' => false,
+                ],
+                [
+                    'class' => 'yii\grid\ActionColumn',
+                    'template' => '{view} {download} {update} {delete}',
+                    'buttons' => [
+                        'view' => fn($url, $model) => Html::a('<i class="fas fa-eye"></i>', ['view', 'id' => $model->id], [
+                            'class' => 'action-icon',
+                            'title' => 'View'
+                        ]),
+                        'download' => fn($url, $model) => Html::a(
+                            '<i class="fas fa-download"></i>',
+                            ['download', 'id' => $model->id],
+                            [
+                                'class' => 'action-icon',
+                                'title' => 'Download',
+                                'data-pjax' => '0'
+                            ]
+                        ),
+                        'update' => fn($url, $model) => Html::a('<i class="fas fa-edit"></i>', ['update', 'id' => $model->id], [
+                            'class' => 'action-icon',
+                            'title' => 'Edit'
+                        ]),
+                        'delete' => fn($url, $model) => Html::a('<i class="fas fa-trash"></i>', ['delete', 'id' => $model->id], [
+                            'class' => 'action-icon text-danger',
+                            'data' => ['confirm' => 'Are you sure you want to delete this document?', 'method' => 'post'],
+                            'title' => 'Delete'
+                        ]),
+                    ],
+                    'header' => '<div class="th-flex"><i class="fas fa-cog"></i> Actions</div>',
+                    'headerOptions' => ['style' => 'text-align:left;'],
+                ],
+            ],
+        ]); ?>
+    </div>
+
+    <?php Pjax::end(); ?>
 </div>
 
-<?php
-$js = <<<JS
-$(document).ready(function() {
-    // Apply filters when selection changes
-    $('#meeting-filter, #status-filter, #category-filter').on('change', function() {
-        const meetingId = $('#meeting-filter').val();
-        const status = $('#status-filter').val();
-        const category = $('#category-filter').val();
-        
-        const params = {};
-        if (meetingId) params.meeting_id = meetingId;
-        if (status) params.status = status;
-        if (category) params.category = category;
-        
-        // Update URL and reload via PJAX
-        $.pjax.reload({
-            container: '#documents-pjax',
-            url: window.location.pathname + '?' + $.param(params),
-            replace: false
-        });
-    });
+<script>
+const searchInput = document.getElementById('search-input');
+const clearIcon = document.getElementById('clear-search');
 
-    // Clear all filters
-    $('#clear-filters').on('click', function() {
-        $('#meeting-filter, #status-filter, #category-filter').val('');
-        
-        $.pjax.reload({
-            container: '#documents-pjax',
-            url: window.location.pathname,
-            replace: false
-        });
-    });
+function toggleClearIcon() {
+    if (searchInput.value.length > 0) {
+        clearIcon.classList.add('show');
+    } else {
+        clearIcon.classList.remove('show');
+    }
+}
 
-    // Auto-submit search on enter
-    $('input[name="DocumentsSearch[globalSearch]"]').on('keyup', function(e) {
-        if (e.keyCode === 13) {
-            $(this).closest('form').submit();
-        }
-    });
+// Initialize on page load
+toggleClearIcon();
+
+// Show/hide clear icon on input
+searchInput.addEventListener('input', toggleClearIcon);
+
+// Clear search on click
+clearIcon.addEventListener('click', function () {
+    searchInput.value = '';
+    toggleClearIcon();
+    document.getElementById('search-form').submit();
 });
-JS;
 
-$this->registerJs($js);
-?>
+// Submit on Enter key
+searchInput.addEventListener('keypress', function (e) {
+    if (e.key === 'Enter') {
+        e.preventDefault();
+        document.getElementById('search-form').submit();
+    }
+});
+</script>

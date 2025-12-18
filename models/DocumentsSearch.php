@@ -64,23 +64,21 @@ class DocumentsSearch extends Documents
             'query' => $query,
             'pagination' => ['pageSize' => 20],
             'sort' => [
-    'defaultOrder' => ['created_at' => SORT_DESC],
-    'attributes' => [
-        'created_at',
-        'document_number',
-        'title',
-        'status',
-        'category',
-        'file_size',
-        'view_count',
-        'download_count',
-        'meeting_id',
-        'uploaded_by',
-        'company_id',
-    ],
-],
-            
-            
+                'defaultOrder' => ['created_at' => SORT_DESC],
+                'attributes' => [
+                    'created_at',
+                    'document_number',
+                    'title',
+                    'status',
+                    'category',
+                    'file_size',
+                    'view_count',
+                    'download_count',
+                    'meeting_id',
+                    'uploaded_by',
+                    'company_id',
+                ],
+            ],
         ]);
 
         // Load search params
@@ -272,7 +270,7 @@ class DocumentsSearch extends Documents
     }
 
     /**
-     * Apply global search across multiple fields
+     * Apply global search across multiple fields - FIXED
      */
     protected function applyGlobalSearch($query)
     {
@@ -282,7 +280,7 @@ class DocumentsSearch extends Documents
         $searchTerms = preg_split('/\s+/', $search, -1, PREG_SPLIT_NO_EMPTY);
         
         foreach ($searchTerms as $term) {
-            $query->andFilterWhere(['or',
+            $orConditions = [
                 ['ilike', 'documents.title', $term],
                 ['ilike', 'documents.document_number', $term],
                 ['ilike', 'documents.description', $term],
@@ -297,13 +295,40 @@ class DocumentsSearch extends Documents
                 ['ilike', 'company.name', $term],
                 ['ilike', 'boards.name', $term],
                 ['ilike', 'committees.name', $term],
-                ['documents.status' => $this->matchStatus($term)],
-                ['documents.approval_status' => $this->matchApprovalStatus($term)],
-                ['documents.visibility' => $this->matchVisibility($term)],
-                ['documents.confidentiality_level' => $this->matchConfidentiality($term)],
-                // Date search in multiple formats
-                $this->getDateSearchCondition($term),
-            ]);
+            ];
+
+            // Only add status condition if there's a match
+            $statusMatch = $this->matchStatus($term);
+            if ($statusMatch !== null) {
+                $orConditions[] = ['documents.status' => $statusMatch];
+            }
+
+            // Only add approval status condition if there's a match
+            $approvalMatch = $this->matchApprovalStatus($term);
+            if ($approvalMatch !== null) {
+                $orConditions[] = ['documents.approval_status' => $approvalMatch];
+            }
+
+            // Only add visibility condition if there's a match
+            $visibilityMatch = $this->matchVisibility($term);
+            if ($visibilityMatch !== null) {
+                $orConditions[] = ['documents.visibility' => $visibilityMatch];
+            }
+
+            // Only add confidentiality condition if there's a match
+            $confidentialityMatch = $this->matchConfidentiality($term);
+            if ($confidentialityMatch !== null) {
+                $orConditions[] = ['documents.confidentiality_level' => $confidentialityMatch];
+            }
+
+            // Add date search conditions if they exist
+            $dateConditions = $this->getDateSearchCondition($term);
+            if (!empty($dateConditions)) {
+                $orConditions[] = $dateConditions;
+            }
+
+            // Apply all OR conditions together
+            $query->andFilterWhere(['or', ...$orConditions]);
         }
     }
 
@@ -377,7 +402,7 @@ class DocumentsSearch extends Documents
     }
 
     /**
-     * Get date search condition
+     * Get date search condition - FIXED
      */
     protected function getDateSearchCondition($term)
     {
@@ -414,7 +439,8 @@ class DocumentsSearch extends Documents
             ];
         }
         
-        return ['0=1']; // No match
+        // Return null instead of invalid condition - FIXED
+        return null;
     }
 
     /**
@@ -483,7 +509,7 @@ class DocumentsSearch extends Documents
             );
         }
         
-        // Add meeting options - CHANGED: using start_time instead of date
+        // Add meeting options
         $options['meetings'] = [];
         $meetingsQuery = \app\models\Meetings::find()->orderBy(['start_time' => SORT_DESC]);
         if ($user && $user->company_id && $user->role !== 'superadmin') {
@@ -493,7 +519,6 @@ class DocumentsSearch extends Documents
             $meetingsQuery->all(),
             'id',
             function($model) {
-                // Format start_time as date and time
                 return $model->title . ' (' . date('d/m/Y H:i', strtotime($model->start_time)) . ')';
             }
         );
