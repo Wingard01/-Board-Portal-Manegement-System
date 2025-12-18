@@ -12,6 +12,7 @@ use app\models\Documents;
 /* @var $boardList array */
 /* @var $committeeList array */
 /* @var $usersList array */
+/* @var $meetingList array */
 
 $this->registerCss("
     .help-block { color: red; font-weight: 500; margin-top: 2px; }
@@ -48,6 +49,16 @@ $this->registerCss("
         padding: 12px 16px; border-radius: 6px; margin-bottom: 20px;
     }
     .info-banner i { color: #0284c7; margin-right: 8px; }
+    .access-info-box {
+        background: #fef3c7; border-left: 4px solid #f59e0b;
+        padding: 12px 16px; border-radius: 6px; margin-top: 10px;
+        font-size: 0.85rem;
+        display: none;
+    }
+    .access-info-box.show {
+        display: block;
+    }
+    .access-info-box strong { color: #92400e; }
 ");
 
 $user = Yii::$app->user->identity;
@@ -55,6 +66,51 @@ $companyId = $user->role === 'superadmin' ? ($model->company_id ?? null) : $user
 
 // JavaScript for dynamic form behavior
 $this->registerJs("
+// Category to Visibility Mapping
+var categoryAccessMap = {
+    'Board Documents': 'board',
+    'Board Papers': 'board',
+    'Minutes': 'board',
+    'Resolutions': 'board',
+    'Committee Documents': 'committee',
+    'Executive Documents': 'executive',
+    'Shareholder Documents': 'shareholders',
+    'Financial Documents': 'committee',
+    'Legal Documents': 'board',
+    'Compliance Documents': 'committee',
+    'Audit Documents': 'committee',
+    'Governance Documents': 'board',
+    'Strategic Planning Documents': 'executive',
+    'Reports': 'executive',
+    'Correspondence': 'all_company',
+    'Policy': 'all_company',
+    'Other': 'all_company'
+};
+
+// Access info text mapping
+var accessInfoMap = {
+    'board': 'Only Board Members and Company Secretary will have access to this document.',
+    'committee': 'Only Committee Members, CEO, and Company Secretary will have access to this document.',
+    'executive': 'Only Executive Team (CEO, CFO, COO, CTO, CHRO) and Company Secretary will have access.',
+    'shareholders': 'Only Shareholders, Board Members, and Company Secretary will have access.',
+    'all_company': 'All company users will have access to this document.',
+    'specific_users': 'Only the users you select will have access to this document.'
+};
+
+// Handle category change - auto-suggest visibility
+$('#documents-category').change(function() {
+    var category = $(this).val();
+    var suggestedVisibility = categoryAccessMap[category];
+    
+    if (suggestedVisibility) {
+        $('#documents-visibility').val(suggestedVisibility);
+        $('#documents-visibility').trigger('change');
+        
+        // Show a subtle notification
+        showAccessInfo(suggestedVisibility);
+    }
+});
+
 // Handle visibility type changes
 $('#documents-visibility').change(function() {
     var visibility = $(this).val();
@@ -70,7 +126,21 @@ $('#documents-visibility').change(function() {
     } else if (visibility === 'specific_users') {
         $('#users-section').addClass('show');
     }
+    
+    // Show access info
+    showAccessInfo(visibility);
 });
+
+// Show access information
+function showAccessInfo(visibility) {
+    var infoText = accessInfoMap[visibility];
+    if (infoText) {
+        $('#access-info-text').html('<strong>Access:</strong> ' + infoText);
+        $('#access-info-box').addClass('show');
+    } else {
+        $('#access-info-box').removeClass('show');
+    }
+}
 
 // Trigger on page load
 $('#documents-visibility').trigger('change');
@@ -128,11 +198,6 @@ dropArea.on('drop', function(e) {
 
 <div class="document-form">
     
-    <div class="info-banner">
-        <i class="fas fa-info-circle"></i>
-        <strong>Document Visibility:</strong> Choose who can access this document. Documents must be approved and published before becoming visible to selected users.
-    </div>
-
     <?php $form = ActiveForm::begin(['options' => ['enctype' => 'multipart/form-data']]); ?>
 
     <div class="row">
@@ -158,15 +223,24 @@ dropArea.on('drop', function(e) {
                 <div class="col-md-6">
                     <?= $form->field($model, 'category')->dropDownList([
                         '' => 'Select Category',
+                        // Main Categories
                         'Board Documents' => 'Board Documents',
+                        'Committee Documents' => 'Committee Documents',
+                        'Executive Documents' => 'Executive Documents',
+                        'Shareholder Documents' => 'Shareholder Documents',
+                        'Financial Documents' => 'Financial Documents',
+                        'Legal Documents' => 'Legal Documents',
+                        'Compliance Documents' => 'Compliance Documents',
+                        'Audit Documents' => 'Audit Documents',
+                        'Governance Documents' => 'Governance Documents',
+                        'Strategic Planning Documents' => 'Strategic Planning Documents',
+                        // Sub Categories
                         'Board Papers' => 'Board Papers',
                         'Minutes' => 'Minutes',
                         'Resolutions' => 'Resolutions',
-                        'Financial' => 'Financial',
-                        'Legal' => 'Legal',
-                        'Policy' => 'Policy',
                         'Reports' => 'Reports',
                         'Correspondence' => 'Correspondence',
+                        'Policy' => 'Policy',
                         'Other' => 'Other',
                     ])->label('Category <span class="required-marker">*</span>') ?>
                 </div>
@@ -174,7 +248,7 @@ dropArea.on('drop', function(e) {
                     <?= $form->field($model, 'sub_category')->textInput([
                         'maxlength' => true,
                         'placeholder' => 'e.g., Annual Report, Q1 Minutes'
-                    ])->label('Sub-Category') ?>
+                    ])->label('Sub-Category (Optional)') ?>
                 </div>
             </div>
 
@@ -213,9 +287,20 @@ dropArea.on('drop', function(e) {
 
                 <!-- Visibility Type -->
                 <div class="form-group">
-                    <?= $form->field($model, 'visibility')->dropDownList(
-                        Documents::getVisibilityOptions()
-                    )->label('Who can access? <span class="required-marker">*</span>') ?>
+                    <?= $form->field($model, 'visibility')->dropDownList([
+                        '' => 'Select Access Type',
+                        'all_company' => 'All Company Users',
+                        'board' => 'Board Members Only',
+                        'committee' => 'Specific Committee',
+                        'executive' => 'Executive Team',
+                        'shareholders' => 'Shareholders',
+                        'specific_users' => 'Specific Users',
+                    ])->label('Who can access? <span class="required-marker">*</span>') ?>
+                    
+                    <!-- Access Info Box -->
+                    <div id="access-info-box" class="access-info-box">
+                        <span id="access-info-text"></span>
+                    </div>
                 </div>
 
                 <!-- Board Selection (conditional) -->
@@ -224,7 +309,9 @@ dropArea.on('drop', function(e) {
                         $boardList,
                         ['prompt' => 'Select Board']
                     )->label('Board <span class="required-marker">*</span>') ?>
-                    <small class="text-muted">Only board members will have access</small>
+                    <small class="text-muted">
+                        <i class="fas fa-users"></i> Only board members will have access
+                    </small>
                 </div>
 
                 <!-- Committee Selection (conditional) -->
@@ -233,7 +320,9 @@ dropArea.on('drop', function(e) {
                         $committeeList,
                         ['prompt' => 'Select Committee']
                     )->label('Committee <span class="required-marker">*</span>') ?>
-                    <small class="text-muted">Only committee members will have access</small>
+                    <small class="text-muted">
+                        <i class="fas fa-user-tie"></i> Only committee members will have access
+                    </small>
                 </div>
 
                 <!-- Specific Users Selection (conditional) -->
@@ -243,7 +332,7 @@ dropArea.on('drop', function(e) {
                         <div class="user-checkbox-item">
                             <input type="checkbox" id="select-all-users">
                             <label for="select-all-users" style="margin: 0; font-weight: 500;">
-                                Select All
+                                <i class="fas fa-check-double"></i> Select All
                             </label>
                         </div>
                         <?php foreach ($usersList as $userId => $userName): ?>
@@ -260,7 +349,9 @@ dropArea.on('drop', function(e) {
                             </div>
                         <?php endforeach; ?>
                     </div>
-                    <small class="text-muted d-block mt-2">Only selected users will have access</small>
+                    <small class="text-muted d-block mt-2">
+                        <i class="fas fa-user-check"></i> Only selected users will have access
+                    </small>
                 </div>
 
                 <!-- Confidentiality Level -->
@@ -277,12 +368,13 @@ dropArea.on('drop', function(e) {
                     )->label('Status') ?>
                 </div>
 
-               <div class="form-group">
-           <?= $form->field($model, 'meeting_id')->dropDownList(
-        $meetingList,
-        ['prompt' => 'None']
-    )->label('Related Meeting (Optional)') ?>
-</div>
+                <!-- Related Meeting -->
+                <div class="form-group">
+                    <?= $form->field($model, 'meeting_id')->dropDownList(
+                        $meetingList,
+                        ['prompt' => 'None']
+                    )->label('Related Meeting (Optional)') ?>
+                </div>
 
                 <!-- Company (for superadmin only) -->
                 <?php if ($user->role === 'superadmin'): ?>
@@ -305,7 +397,7 @@ dropArea.on('drop', function(e) {
             '<i class="fas fa-save"></i> ' . ($model->isNewRecord ? 'Upload Document' : 'Update Document'),
             ['class' => 'btn btn-primary']
         ) ?>
-        <?= Html::a('Cancel', ['index'], ['class' => 'btn btn-danger']) ?>
+        <?= Html::a('<i class="fas fa-times"></i> Cancel', ['index'], ['class' => 'btn btn-danger']) ?>
     </div>
 
     <?php ActiveForm::end(); ?>

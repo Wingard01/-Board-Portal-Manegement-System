@@ -283,7 +283,7 @@ class Documents extends ActiveRecord
             self::CONFIDENTIALITY_PUBLIC => 'Public',
             self::CONFIDENTIALITY_CONFIDENTIAL => 'Confidential',
             self::CONFIDENTIALITY_RESTRICTED => 'Restricted',
-            self::CONFIDENTIALITY_TOP_SECRET => 'Top Secret',
+            
         ];
     }
 
@@ -292,9 +292,8 @@ class Documents extends ActiveRecord
         return [
             self::STATUS_DRAFT => 'Draft',
             self::STATUS_UNDER_REVIEW => 'Under Review',
-            self::STATUS_APPROVED => 'Approved',
             self::STATUS_PUBLISHED => 'Published',
-            self::STATUS_ARCHIVED => 'Archived',
+
         ];
     }
 

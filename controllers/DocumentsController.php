@@ -667,4 +667,167 @@ class DocumentsController extends Controller
         }
         throw new NotFoundHttpException('Document not found.');
     }
+
+ /*
+ * Preview document in browser
+ */
+public function actionPreview($id)
+{
+    $model = $this->findModel($id);
+    
+    // Increment view count
+    $model->view_count++;
+    $model->last_accessed_at = date('Y-m-d H:i:s');
+    $model->save(false);
+    
+    $filePath = Yii::getAlias('@webroot') . '/' . $model->file_path;
+    
+    if (!file_exists($filePath)) {
+        throw new NotFoundHttpException('The requested file does not exist.');
+    }
+    
+    // Set appropriate content type based on file extension
+    $mimeTypes = [
+        'pdf' => 'application/pdf',
+        'jpg' => 'image/jpeg',
+        'jpeg' => 'image/jpeg',
+        'png' => 'image/png',
+        'gif' => 'image/gif',
+        'txt' => 'text/plain',
+        'html' => 'text/html',
+        'htm' => 'text/html',
+    ];
+    
+    $extension = strtolower($model->file_type);
+    $contentType = $mimeTypes[$extension] ?? 'application/octet-stream';
+    
+    return Yii::$app->response->sendFile($filePath, $model->file_name, [
+        'mimeType' => $contentType,
+        'inline' => true // This makes it display in browser instead of download
+    ]);
+}
+
+/**
+ * Export document metadata as JSON
+ */
+public function actionExportMetadata($id, $format = 'json')
+{
+    $model = $this->findModel($id);
+    
+    $metadata = [
+        'document_number' => $model->document_number,
+        'title' => $model->title,
+        'description' => $model->description,
+        'category' => $model->category,
+        'sub_category' => $model->sub_category,
+        'document_type' => $model->document_type,
+        'status' => $model->getStatusLabel(),
+        'confidentiality_level' => $model->getConfidentialityLevelLabel(),
+        'approval_status' => $model->getApprovalStatusLabel(),
+        'version' => $model->version,
+        'is_latest_version' => $model->is_latest_version,
+        'version_notes' => $model->version_notes,
+        'file_name' => $model->file_name,
+        'file_type' => $model->file_type,
+        'file_size' => $model->file_size,
+        'file_size_formatted' => Yii::$app->formatter->asShortSize($model->file_size),
+        'view_count' => $model->view_count,
+        'download_count' => $model->download_count,
+        'company' => $model->company ? $model->company->name : null,
+        'meeting' => $model->meeting ? $model->meeting->title : null,
+        'agenda_item' => $model->agendaItem ? $model->agendaItem->title : null,
+        'uploaded_by' => $model->uploader ? $model->uploader->username : null,
+        'created_at' => $model->created_at,
+        'updated_at' => $model->updated_at,
+        'published_at' => $model->published_at,
+        'approved_at' => $model->approved_at,
+        'last_accessed_at' => $model->last_accessed_at,
+    ];
+    
+    if ($format === 'json') {
+        Yii::$app->response->format = \yii\web\Response::FORMAT_JSON;
+        Yii::$app->response->headers->set('Content-Type', 'application/json');
+        Yii::$app->response->headers->set('Content-Disposition', 'attachment; filename="' . $model->document_number . '_metadata.json"');
+        return $metadata;
+    }
+    
+    // Add CSV format if needed
+    if ($format === 'csv') {
+        header('Content-Type: text/csv');
+        header('Content-Disposition: attachment; filename="' . $model->document_number . '_metadata.csv"');
+        
+        $output = fopen('php://output', 'w');
+        fputcsv($output, array_keys($metadata));
+        fputcsv($output, array_values($metadata));
+        fclose($output);
+        exit;
+    }
+}
+
+/**
+ * Export document details as PDF
+ */
+public function actionExportPdf($id)
+{
+    $model = $this->findModel($id);
+    
+    // You'll need to install a PDF library like mPDF or TCPDF
+    // Example with mPDF:
+    // composer require mpdf/mpdf
+    
+    $mpdf = new \Mpdf\Mpdf([
+        'mode' => 'utf-8',
+        'format' => 'A4',
+        'margin_left' => 15,
+        'margin_right' => 15,
+        'margin_top' => 20,
+        'margin_bottom' => 20,
+    ]);
+    
+    // Create HTML content for PDF
+    $html = $this->renderPartial('_pdf_export', ['model' => $model]);
+    
+    $mpdf->WriteHTML($html);
+    
+    return $mpdf->Output($model->document_number . '_details.pdf', 'D'); // D for download
+}
+
+/**
+ * Print-friendly view
+ */
+public function actionPrint($id)
+{
+    $model = $this->findModel($id);
+    
+    return $this->render('print', [
+        'model' => $model,
+    ]);
+}
+
+/**
+ * Handle Office documents with Google Docs Viewer or Office Online
+ */
+public function actionOfficePreview($id)
+{
+    $model = $this->findModel($id);
+    
+    // Increment view count
+    $model->view_count++;
+    $model->last_accessed_at = date('Y-m-d H:i:s');
+    $model->save(false);
+    
+    $fileUrl = Yii::$app->request->hostInfo . Yii::$app->request->baseUrl . '/' . $model->file_path;
+    
+    // For Office documents, redirect to Office Online Viewer
+    $officeTypes = ['doc', 'docx', 'xls', 'xlsx', 'ppt', 'pptx'];
+    
+    if (in_array(strtolower($model->file_type), $officeTypes)) {
+        $viewerUrl = 'https://view.officeapps.live.com/op/view.aspx?src=' . urlencode($fileUrl);
+        return $this->redirect($viewerUrl);
+    }
+    
+    // For other documents, use Google Docs Viewer
+    $googleViewerUrl = 'https://docs.google.com/viewer?url=' . urlencode($fileUrl) . '&embedded=true';
+    return $this->redirect($googleViewerUrl);
+}
 }
