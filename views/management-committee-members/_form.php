@@ -7,7 +7,7 @@ use app\models\Users;
 
 $companyId = Yii::$app->session->get('company_id'); // current company ID
 
-// Fetch committees for this company only (optional, if committees are company-specific)
+// Fetch committees for this company only
 $committees = ArrayHelper::map(
     ManagementCommittee::find()
         ->where(['company_id' => $companyId])
@@ -28,10 +28,24 @@ $users = ArrayHelper::map(
         return trim($user->first_name . ' ' . $user->last_name) ?: $user->username;
     }
 );
+
+// Fetch roles from RBAC
+$auth = Yii::$app->authManager;
+$allRoles = $auth->getRoles();
+
+// Option 2: Filter specific committee-related roles only
+$committeeRoles = ['Chairperson', 'Secretary', 'Member', 'Treasurer'];
+$roles = [];
+foreach ($allRoles as $role) {
+  if (in_array($role->name, $committeeRoles)) {
+      $roles[$role->name] = $role->name;
+  }
+}
+
+
 ?>
 
 <div class="management-committee-members-form">
-
     <?php $form = ActiveForm::begin(); ?>
 
     <?= $form->field($model, 'committee_id')->dropDownList(
@@ -44,11 +58,10 @@ $users = ArrayHelper::map(
         ['prompt' => 'Select Member']
     ) ?>
 
-    <?= $form->field($model, 'role')->dropDownList([
-        'Chairperson' => 'Chairperson',
-        'Secretary' => 'Secretary',
-        'Member' => 'Member',
-    ], ['prompt'=>'Select Role']) ?>
+    <?= $form->field($model, 'role')->dropDownList(
+        $roles, 
+        ['prompt' => 'Select Role']
+    ) ?>
 
     <?= $form->field($model, 'date_joined')->input('date') ?>
 
@@ -57,5 +70,4 @@ $users = ArrayHelper::map(
     </div>
 
     <?php ActiveForm::end(); ?>
-
 </div>

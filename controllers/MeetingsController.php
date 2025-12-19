@@ -112,135 +112,96 @@ class MeetingsController extends CompanyBaseController
      */
     public function actionCreate()
     {
-        $model = new Meetings();
-        
-        // Set company_id based on user role
-        if (!Yii::$app->user->identity->isSuperAdmin()) {
-            $model->company_id = Yii::$app->session->get('company_id');
+$model = new Meetings();
+if (!Yii::$app->user->identity->isSuperAdmin()) {
+$model->company_id = Yii::$app->session->get('company_id');
         }
-        
-        if ($this->request->isPost) {
-            if ($model->load($this->request->post())) {
-                $model->created_by = Yii::$app->user->id;
-                $model->updated_by = Yii::$app->user->id;
-                
-                // Start transaction to ensure data consistency
-                $transaction = Yii::$app->db->beginTransaction();
-                
-                try {
-                    if ($model->save()) {
-                        // Meeting types and participants are saved in afterSave() hook
-                        
-                        // Send notifications to eligible users
-                        try {
-                            $notificationCount = NotificationService::notifyMeetingCreated($model, Yii::$app->user->id);
-                            Yii::info("Sent {$notificationCount} notifications for meeting #{$model->id}", __METHOD__);
-                        } catch (\Exception $e) {
-                            Yii::error("Failed to send notifications: " . $e->getMessage(), __METHOD__);
-                            // Don't fail the whole operation if notifications fail
-                        }
-                        
-                        $transaction->commit();
-                        
-                        // Build success message with meeting types
-                        $typeLabels = array_map(function($type) {
-                            return ucfirst($type);
-                        }, $model->meeting_types);
-                        $typesString = implode(', ', $typeLabels);
-                        
-                        Yii::$app->session->setFlash('success', 
-                            'Meeting created successfully.<br>' .
-                            'Meeting Number: <strong>' . $model->meeting_number . '</strong><br>' .
-                            'Meeting Types: <strong>' . $typesString . '</strong><br>' .
-                            'Participants: <strong>' . count($model->participant_ids) . ' users invited</strong>'
-                        );
-                        
-                        return $this->redirect(['view', 'id' => $model->id]);
-                    } else {
-                        $transaction->rollBack();
-                        Yii::$app->session->setFlash('error', 'Failed to create meeting. Please check the form.');
-                    }
+if ($this->request->isPost && $model->load($this->request->post())) {
+$model->created_by = Yii::$app->user->id;
+$model->updated_by = Yii::$app->user->id;
+if ($model->save()) {
+// ✅ Send notifications ONLY to eligible users using NotificationService
+try {
+$notificationCount = NotificationService::notifyMeetingCreated($model, Yii::$app->user->id);
+Yii::info("Sent {$notificationCount} notifications for meeting #{$model->id}", __METHOD__);
                 } catch (\Exception $e) {
-                    $transaction->rollBack();
-                    Yii::error("Error creating meeting: " . $e->getMessage(), __METHOD__);
-                    Yii::$app->session->setFlash('error', 'An error occurred while creating the meeting: ' . $e->getMessage());
+Yii::error("Failed to send notifications: " . $e->getMessage(), __METHOD__);
+// Don't fail the whole operation if notifications fail
                 }
+Yii::$app->session->setFlash('success', 
+'Meeting created successfully. Meeting Number: ' . $model->meeting_number);
+return $this->redirect(['view', 'id' => $model->id]);
             }
+Yii::$app->session->setFlash('error', 'Failed to create meeting. Please check the form.');
         }
-        
-        return $this->render('create', [
-            'model' => $model,
-            'committees' => $this->getCommitteesList(),
-            'departments' => $this->getDepartmentsList(),
-            'users' => $this->getUsersList(),
+return $this->render('create', [
+'model' => $model,
+'committees' => $this->getCommitteesList(),
+'departments' => $this->getDepartmentsList(),
         ]);
-    }
-    
-    protected function getUsersList()
-    {
-        $companyId = Yii::$app->user->identity->isSuperAdmin() 
-            ? null 
-            : Yii::$app->session->get('company_id');
-        
-        $query = Users::find()
-            ->where(['status' => 1])  // Active users only
-            ->orderBy(['first_name' => SORT_ASC, 'last_name' => SORT_ASC]);
-        
-        if ($companyId) {
-            $query->andWhere(['company_id' => $companyId]);
-        }
-        
-        return \yii\helpers\ArrayHelper::map(
-            $query->all(), 
-            'id', 
-            function($user) {
-                $name = trim($user->first_name . ' ' . $user->last_name);
-                $email = $user->email;
-                $role = isset($user->user_type) ? ucfirst($user->user_type) : '';
-                
-                return $name . ' (' . $email . ')' . ($role ? ' - ' . $role : '');
-            }
-        );
     }
 
     /**
      * Update: Check access + notify eligible users
      */
     public function actionUpdate($id)
-    {
-        $model = $this->findModel($id);
-        
-        // Check access
-        if (!$model->canUserAccess(Yii::$app->user->id)) {
-            throw new ForbiddenHttpException('You do not have permission to edit this meeting.');
-        }
+{
+    $model = $this->findModel($id);
 
-        if ($this->request->isPost && $model->load($this->request->post())) {
-            $model->updated_by = Yii::$app->user->id;
+    // 🔒 Check access permission
+    if (!$model->canUserAccess(Yii::$app->user->id)) {
+        throw new ForbiddenHttpException('You do not have permission to edit this meeting.');
+    }
 
-            if ($model->save()) {
-                // ✅ Send update notifications to eligible users
-                try {
-                    $notificationCount = NotificationService::notifyMeetingUpdated($model, Yii::$app->user->id);
-                    Yii::info("Sent {$notificationCount} update notifications for meeting #{$model->id}", __METHOD__);
-                } catch (\Exception $e) {
-                    Yii::error("Failed to send notifications: " . $e->getMessage(), __METHOD__);
-                }
+    // Ensure non-super-admins cannot change company
+    if (!Yii::$app->user->identity->isSuperAdmin()) {
+        $model->company_id = Yii::$app->session->get('company_id');
+    }
 
-                Yii::$app->session->setFlash('success', 'Meeting updated successfully.');
-                return $this->redirect(['view', 'id' => $model->id]);
+    if ($this->request->isPost && $model->load($this->request->post())) {
+        $model->updated_by = Yii::$app->user->id;
+
+        if ($model->save()) {
+
+            // ✅ Send notifications ONLY to eligible users
+            try {
+                $notificationCount = NotificationService::notifyMeetingUpdated(
+                    $model,
+                    Yii::$app->user->id
+                );
+
+                Yii::info(
+                    "Sent {$notificationCount} update notifications for meeting #{$model->id}",
+                    __METHOD__
+                );
+            } catch (\Exception $e) {
+                Yii::error(
+                    "Failed to send update notifications: " . $e->getMessage(),
+                    __METHOD__
+                );
+                // Do NOT fail update if notifications fail
             }
 
-            Yii::$app->session->setFlash('error', 'Failed to update meeting. Please check the form.');
+            Yii::$app->session->setFlash(
+                'success',
+                'Meeting updated successfully. Meeting Number: ' . $model->meeting_number
+            );
+
+            return $this->redirect(['view', 'id' => $model->id]);
         }
 
-        return $this->render('update', [
-            'model' => $model,
-            'committees' => $this->getCommitteesList(),
-            'departments' => $this->getDepartmentsList(),
-            'users' => $this->getUsersList(),
-        ]);
+        Yii::$app->session->setFlash(
+            'error',
+            'Failed to update meeting. Please check the form.'
+        );
     }
+
+    return $this->render('update', [
+        'model' => $model,
+        'committees' => $this->getCommitteesList(),
+        'departments' => $this->getDepartmentsList(),
+    ]);
+}
 
     /**
      * Delete: Check access before deleting

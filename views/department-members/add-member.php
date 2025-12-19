@@ -1,16 +1,55 @@
 <?php
 use yii\helpers\Html;
 use yii\widgets\ActiveForm;
+use yii\helpers\ArrayHelper;
+use app\models\Departments;
+use app\models\Users;
 
 /* @var $this yii\web\View */
 /* @var $model app\models\DepartmentMembers */
-/* @var $departments array */
-/* @var $users array */
-/* @var $roles array */
+/* @var $form yii\widgets\ActiveForm */
 
 $this->title = 'Add Department Member';
 $this->params['breadcrumbs'][] = ['label' => 'Department Members', 'url' => ['index']];
 $this->params['breadcrumbs'][] = $this->title;
+
+$companyId = Yii::$app->session->get('company_id');
+
+// Fetch departments for this company
+$departments = ArrayHelper::map(
+    Departments::find()
+        ->where(['company_id' => $companyId])
+        ->orderBy(['name' => SORT_ASC])
+        ->all(),
+    'id',
+    'name'
+);
+
+// Fetch active users for this company
+$users = ArrayHelper::map(
+    Users::find()
+        ->where(['status' => 'active', 'company_id' => $companyId])
+        ->orderBy(['first_name' => SORT_ASC, 'last_name' => SORT_ASC])
+        ->all(),
+    'id',
+    function($user) {
+        return trim($user->first_name . ' ' . $user->last_name) ?: $user->username;
+    }
+);
+
+// Fetch roles from RBAC
+$auth = Yii::$app->authManager;
+$allRoles = $auth->getRoles();
+
+// Filter specific department-related roles only
+$departmentRolesList = ['Head_of_Department', 'Department_Manager', 'Department_Member', 'Assistant_Manager'];
+$roles = [];
+
+foreach ($allRoles as $role) {
+    if (in_array($role->name, $departmentRolesList)) {
+        $roles[$role->name] = $role->name;
+    }
+}
 ?>
 
 <style>
@@ -106,11 +145,23 @@ textarea.form-control {
             <!-- ADD MEMBER FORM -->
             <?php $form = ActiveForm::begin(); ?>
 
-            <?= $form->field($model, 'department_id')->dropDownList($departments, ['prompt' => 'Select Department']) ?>
+            <?= $form->field($model, 'department_id')->dropDownList(
+                $departments, 
+                ['prompt' => 'Select Department']
+            ) ?>
 
-            <?= $form->field($model, 'user_id')->dropDownList($users, ['prompt' => 'Select User']) ?>
+            <?= $form->field($model, 'user_id')->dropDownList(
+                $users, 
+                ['prompt' => 'Select User']
+            ) ?>
 
-            <?= $form->field($model, 'role')->dropDownList($roles, ['prompt' => 'Select Role']) ?>
+            <?= $form->field($model, 'role')->dropDownList(
+                $roles, 
+                ['prompt' => 'Select Role']
+            ) ?>
+
+            <!-- Hidden company_id -->
+            <?= $form->field($model, 'company_id')->hiddenInput()->label(false) ?>
 
             <div class="form-group d-flex">
                 <?= Html::submitButton('Add Member', ['class' => 'btn btn-primary']) ?>
@@ -126,8 +177,11 @@ textarea.form-control {
                     $members = $department->getDepartmentMembers()->with('user')->all();
                     if ($members) {
                         foreach ($members as $member) {
-                            $roleName = $member->roleName ?? 'N/A';
-                            echo "<p>" . Html::encode($member->user->username) . " ({$roleName})</p>";
+                            $roleName = $member->role ?? 'N/A';
+                            $userName = $member->user 
+                                ? (trim($member->user->first_name . ' ' . $member->user->last_name) ?: $member->user->username)
+                                : 'Unknown User';
+                            echo "<p>" . Html::encode($userName) . " (<strong>{$roleName}</strong>)</p>";
                         }
                     } else {
                         echo "<p>No members added yet.</p>";
@@ -135,7 +189,6 @@ textarea.form-control {
                     ?>
                 </div>
             <?php endif; ?>
-
         </div>
     </div>
 </div>

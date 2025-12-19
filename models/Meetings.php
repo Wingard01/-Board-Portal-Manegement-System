@@ -5,14 +5,10 @@ use Yii;
 
 /**
  * This is the model class for table "meetings".
- * Enhanced with Meeting-Based Access Control and Multiple Meeting Types
+ * Enhanced with Meeting-Based Access Control (Option 3)
  */
 class Meetings extends \yii\db\ActiveRecord
 {
-    // Virtual attributes for form handling
-    public $meeting_types = [];
-    public $participant_ids = [];
-
     /**
      * {@inheritdoc}
      */
@@ -43,28 +39,36 @@ class Meetings extends \yii\db\ActiveRecord
             [['created_by'], 'exist', 'skipOnError' => true, 'targetClass' => Users::class, 'targetAttribute' => ['created_by' => 'id']],
             [['updated_by'], 'exist', 'skipOnError' => true, 'targetClass' => Users::class, 'targetAttribute' => ['updated_by' => 'id']],
             [['company_id'], 'exist', 'skipOnError' => true, 'targetClass' => Company::class, 'targetAttribute' => ['company_id' => 'id']],
-            [['committee_id'], 'exist', 'skipOnError' => true, 'targetClass' => Committee::class, 'targetAttribute' => ['committee_id' => 'id']],
-            [['department_id'], 'exist', 'skipOnError' => true, 'targetClass' => Department::class, 'targetAttribute' => ['department_id' => 'id']],
-            
-            // Virtual attributes for multiple meeting types and participants
-            [['meeting_types', 'participant_ids'], 'safe'],
-            [['meeting_types'], 'required', 'message' => 'Please select at least one meeting type.'],
-            ['meeting_types', 'each', 'rule' => ['in', 'range' => ['board', 'executive', 'shareholder', 'general', 'committee', 'department']]],
-            
-            // Conditional validation
-            ['committee_id', 'required', 'when' => function($model) {
-                return is_array($model->meeting_types) && in_array('committee', $model->meeting_types);
-            }, 'whenClient' => "function (attribute, value) {
-                var types = $('#meetings-meeting_types').val() || [];
-                return types.includes('committee');
-            }"],
-            ['department_id', 'required', 'when' => function($model) {
-                return is_array($model->meeting_types) && in_array('department', $model->meeting_types);
-            }, 'whenClient' => "function (attribute, value) {
-                var types = $('#meetings-meeting_types').val() || [];
-                return types.includes('department');
-            }"],
+            [['committee_id'], 'exist', 'skipOnError' => true, 'targetClass' => Committees::class, 'targetAttribute' => ['committee_id' => 'id']],
+            [['department_id'], 'exist', 'skipOnError' => true, 'targetClass' => Departments::class, 'targetAttribute' => ['department_id' => 'id']],
+            ['meeting_type', 'validateMeetingTypeConstraints'],
         ];
+    }
+
+    /**
+     * Custom validation for meeting_type constraints
+     */
+    public function validateMeetingTypeConstraints($attribute, $params)
+    {
+        if ($this->meeting_type === 'committee') {
+            if (empty($this->committee_id)) {
+                $this->addError('committee_id', 'Committee ID is required for committee meetings.');
+            }
+            if (!empty($this->department_id)) {
+                $this->addError('department_id', 'Department ID must be null for committee meetings.');
+            }
+        } elseif ($this->meeting_type === 'department') {
+            if (empty($this->department_id)) {
+                $this->addError('department_id', 'Department ID is required for department meetings.');
+            }
+            if (!empty($this->committee_id)) {
+                $this->addError('committee_id', 'Committee ID must be null for department meetings.');
+            }
+        } elseif (in_array($this->meeting_type, ['board', 'executive', 'shareholder', 'general'])) {
+            if (!empty($this->committee_id) || !empty($this->department_id)) {
+                $this->addError('meeting_type', 'Committee ID and Department ID must be null for this meeting type.');
+            }
+        }
     }
 
     /**
@@ -88,86 +92,29 @@ class Meetings extends \yii\db\ActiveRecord
             'company_id' => 'Company',
             'google_calendar_event_id' => 'Google Calendar Event ID',
             'meeting_type' => 'Meeting Type',
-            'meeting_types' => 'Meeting Types',
             'committee_id' => 'Committee',
             'department_id' => 'Department',
             'meeting_number' => 'Meeting Number',
             'virtual_meeting_link' => 'Virtual Meeting Link',
             'meeting_platform' => 'Meeting Platform',
-            'participant_ids' => 'Participants',
         ];
     }
 
-    /**
-     * Load meeting types from meeting_types table after finding record
-     */
-    public function afterFind()
-    {
-        parent::afterFind();
-        
-        // Load meeting types
-        $meetingTypeRecords = MeetingTypes::find()
-            ->select('type')
-            ->where(['meeting_id' => $this->id])
-            ->column();
-        $this->meeting_types = $meetingTypeRecords ?: [];
-        
-        // Load participants
-        $participantRecords = MeetingParticipants::find()
-            ->select('user_id')
-            ->where(['meeting_id' => $this->id])
-            ->column();
-        $this->participant_ids = $participantRecords ?: [];
-    }
-
-    /**
-     * Save meeting types and participants after saving main record
-     */
-    public function afterSave($insert, $changedAttributes)
-    {
-        parent::afterSave($insert, $changedAttributes);
-        
-        // Save meeting types
-        if (!empty($this->meeting_types) && is_array($this->meeting_types)) {
-            // Delete existing types
-            MeetingTypes::deleteAll(['meeting_id' => $this->id]);
-            
-            // Insert new types
-            foreach ($this->meeting_types as $type) {
-                $meetingType = new MeetingTypes();
-                $meetingType->meeting_id = $this->id;
-                $meetingType->type = $type;
-                $meetingType->save(false);
-            }
-            
-            // Set primary meeting_type to first type for backward compatibility
-            if (!$this->meeting_type && count($this->meeting_types) > 0) {
-                $this->updateAttributes(['meeting_type' => $this->meeting_types[0]]);
-            }
-        }
-        
-        // Save participants
-        if (!empty($this->participant_ids) && is_array($this->participant_ids)) {
-            // Delete existing participants
-            MeetingParticipants::deleteAll(['meeting_id' => $this->id]);
-            
-            // Insert new participants
-            foreach ($this->participant_ids as $userId) {
-                $participant = new MeetingParticipants();
-                $participant->meeting_id = $this->id;
-                $participant->user_id = $userId;
-                $participant->status = 'invited';
-                $participant->save(false);
-            }
-        }
-    }
-
     // =====================================================
-    // ACCESS CONTROL METHODS (Enhanced for Multiple Types)
+    // ACCESS CONTROL METHODS (Option 3: Meeting-Based)
     // =====================================================
 
     /**
      * Check if a user can access this meeting
+     * 
+     * Access Logic:
+     * 1. User is a meeting participant
+     * 2. Committee meeting AND user is committee member
+     * 3. Department meeting AND user is in that department
+     * 4. User is admin/secretary (sees all)
+     * 5. General meeting (everyone in company)
+     * 6. Board meeting AND user is board member
+     * 7. User created the meeting
      */
     public function canUserAccess($userId)
     {
@@ -191,67 +138,30 @@ class Meetings extends \yii\db\ActiveRecord
             return true;
         }
 
-        // 4. Check access for each meeting type
-        $meetingTypes = $this->getMeetingTypesList();
-        
-        foreach ($meetingTypes as $type) {
-            switch ($type) {
-                case 'committee':
-                    if ($this->isUserInCommittee($userId, $this->committee_id)) {
-                        return true;
-                    }
-                    break;
-                    
-                case 'department':
-                    if ($this->isUserInDepartment($userId, $this->department_id)) {
-                        return true;
-                    }
-                    break;
-                    
-                case 'board':
-                    if ($this->isUserBoardMember($userId)) {
-                        return true;
-                    }
-                    break;
-                    
-                case 'executive':
-                    if ($this->isUserExecutive($userId)) {
-                        return true;
-                    }
-                    break;
-                    
-                case 'shareholder':
-                    if ($this->isUserShareholder($userId)) {
-                        return true;
-                    }
-                    break;
-                    
-                case 'general':
-                    if ($user->company_id == $this->company_id) {
-                        return true;
-                    }
-                    break;
-            }
+        // 4. Meeting-type specific access
+        switch ($this->meeting_type) {
+            case 'committee':
+                return $this->isUserInCommittee($userId, $this->committee_id);
+                
+            case 'department':
+                return $this->isUserInDepartment($userId, $this->department_id);
+                
+            case 'board':
+                return $this->isUserBoardMember($userId);
+                
+            case 'executive':
+                return $this->isUserExecutive($userId);
+                
+            case 'shareholder':
+                return $this->isUserShareholder($userId);
+                
+            case 'general':
+                // General meetings: everyone in the company
+                return $user->company_id == $this->company_id;
+                
+            default:
+                return false;
         }
-        
-        return false;
-    }
-
-    /**
-     * Get list of meeting types for this meeting
-     */
-    public function getMeetingTypesList()
-    {
-        if (!empty($this->meeting_types) && is_array($this->meeting_types)) {
-            return $this->meeting_types;
-        }
-        
-        $types = MeetingTypes::find()
-            ->select('type')
-            ->where(['meeting_id' => $this->id])
-            ->column();
-            
-        return $types ?: ($this->meeting_type ? [$this->meeting_type] : []);
     }
 
     /**
@@ -259,18 +169,23 @@ class Meetings extends \yii\db\ActiveRecord
      */
     private function isUserAdminOrSecretary($user)
     {
+        // Adjust these checks based on YOUR users table structure
+        // Option 1: If you have is_admin field
         if (isset($user->is_admin) && $user->is_admin) {
             return true;
         }
         
+        // Option 2: If you have role field
         if (isset($user->role) && in_array($user->role, ['admin', 'secretary', 'super_admin'])) {
             return true;
         }
         
+        // Option 3: If you have user_type field
         if (isset($user->user_type) && in_array($user->user_type, ['admin', 'secretary', 'super_admin'])) {
             return true;
         }
         
+        // Option 4: Check via method
         if (method_exists($user, 'isSuperAdmin') && $user->isSuperAdmin()) {
             return true;
         }
@@ -297,6 +212,8 @@ class Meetings extends \yii\db\ActiveRecord
             return false;
         }
         
+        // Assuming you have a committee_members table
+        // Adjust table name based on your schema
         return (new \yii\db\Query())
             ->from('committee_members')
             ->where(['committee_id' => $committeeId, 'user_id' => $userId])
@@ -314,10 +231,12 @@ class Meetings extends \yii\db\ActiveRecord
         
         $user = Users::findOne($userId);
         
+        // Option 1: If users have department_id field
         if (isset($user->department_id) && $user->department_id == $departmentId) {
             return true;
         }
         
+        // Option 2: If you have department_members table
         return (new \yii\db\Query())
             ->from('department_members')
             ->where(['department_id' => $departmentId, 'user_id' => $userId])
@@ -331,10 +250,12 @@ class Meetings extends \yii\db\ActiveRecord
     {
         $user = Users::findOne($userId);
         
+        // Option 1: Check user type/role
         if (isset($user->user_type) && $user->user_type == 'board_member') {
             return true;
         }
         
+        // Option 2: Check if user is in any board committee
         return (new \yii\db\Query())
             ->from('committee_members cm')
             ->innerJoin('committees c', 'c.id = cm.committee_id')
@@ -350,6 +271,7 @@ class Meetings extends \yii\db\ActiveRecord
     {
         $user = Users::findOne($userId);
         
+        // Adjust based on your structure
         if (isset($user->user_type) && in_array($user->user_type, ['executive', 'board_member'])) {
             return true;
         }
@@ -368,6 +290,7 @@ class Meetings extends \yii\db\ActiveRecord
     {
         $user = Users::findOne($userId);
         
+        // Adjust based on your structure
         if (isset($user->user_type) && in_array($user->user_type, ['shareholder', 'board_member'])) {
             return true;
         }
@@ -381,76 +304,86 @@ class Meetings extends \yii\db\ActiveRecord
 
     /**
      * Get all users who should have access to this meeting
-     * Enhanced for multiple meeting types
+     * Used for sending notifications to eligible users
      */
     public function getEligibleUsers()
     {
         $userIds = [];
-        $meetingTypes = $this->getMeetingTypesList();
 
-        // 1. Get all explicitly added participants
+        // 1. Get all participants
         $participantIds = MeetingParticipants::find()
             ->select('user_id')
             ->where(['meeting_id' => $this->id])
             ->column();
         $userIds = array_merge($userIds, $participantIds);
 
-        // 2. Get users based on each meeting type
-        foreach ($meetingTypes as $type) {
-            switch ($type) {
-                case 'committee':
-                    if ($this->committee_id) {
-                        $committeeUserIds = (new \yii\db\Query())
-                            ->select('user_id')
-                            ->from('committee_members')
-                            ->where(['committee_id' => $this->committee_id])
-                            ->column();
-                        $userIds = array_merge($userIds, $committeeUserIds);
-                    }
-                    break;
-                    
-                case 'department':
-                    if ($this->department_id) {
-                        $deptUserIds = Users::find()
-                            ->select('id')
-                            ->where(['department_id' => $this->department_id])
-                            ->column();
-                        $userIds = array_merge($userIds, $deptUserIds);
-                    }
-                    break;
-                    
-                case 'board':
-                    $boardUserIds = Users::find()
-                        ->select('id')
-                        ->where(['user_type' => 'board_member'])
+        // 2. Get users based on meeting type
+        switch ($this->meeting_type) {
+            case 'committee':
+                if ($this->committee_id) {
+                    $committeeUserIds = (new \yii\db\Query())
+                        ->select('user_id')
+                        ->from('committee_members')
+                        ->where(['committee_id' => $this->committee_id])
                         ->column();
-                    $userIds = array_merge($userIds, $boardUserIds);
-                    break;
-                    
-                case 'executive':
-                    $execUserIds = Users::find()
+                    $userIds = array_merge($userIds, $committeeUserIds);
+                }
+                break;
+                
+            case 'department':
+                if ($this->department_id) {
+                    // Option 1: users.department_id
+                    $deptUserIds = Users::find()
                         ->select('id')
-                        ->where(['user_type' => ['executive', 'board_member']])
+                        ->where(['department_id' => $this->department_id])
                         ->column();
-                    $userIds = array_merge($userIds, $execUserIds);
-                    break;
                     
-                case 'shareholder':
-                    $shareholderIds = Users::find()
-                        ->select('id')
-                        ->where(['user_type' => ['shareholder', 'board_member']])
-                        ->column();
-                    $userIds = array_merge($userIds, $shareholderIds);
-                    break;
+                    // Option 2: department_members table (uncomment if you use this)
+                    // $deptUserIds = (new \yii\db\Query())
+                    //     ->select('user_id')
+                    //     ->from('department_members')
+                    //     ->where(['department_id' => $this->department_id])
+                    //     ->column();
                     
-                case 'general':
-                    $allUserIds = Users::find()
-                        ->select('id')
-                        ->where(['company_id' => $this->company_id, 'status' => 1])
-                        ->column();
-                    $userIds = array_merge($userIds, $allUserIds);
-                    break;
-            }
+                    $userIds = array_merge($userIds, $deptUserIds);
+                }
+                break;
+                
+            case 'board':
+                // Get all board members
+                $boardUserIds = Users::find()
+                    ->select('id')
+                    ->where(['user_type' => 'board_member']) // Adjust field name
+                    ->column();
+                $userIds = array_merge($userIds, $boardUserIds);
+                break;
+                
+            case 'executive':
+                // Get all executives
+                $execUserIds = Users::find()
+                    ->select('id')
+                    ->where(['user_type' => ['executive', 'board_member']]) // Adjust field name
+                    ->column();
+                $userIds = array_merge($userIds, $execUserIds);
+                break;
+                
+            case 'shareholder':
+                // Get all shareholders
+                $shareholderIds = Users::find()
+                    ->select('id')
+                    ->where(['user_type' => ['shareholder', 'board_member']]) // Adjust field name
+                    ->column();
+                $userIds = array_merge($userIds, $shareholderIds);
+                break;
+                
+            case 'general':
+                // Get all users in company
+                $allUserIds = Users::find()
+                    ->select('id')
+                    ->where(['company_id' => $this->company_id, 'status' => 1])
+                    ->column();
+                $userIds = array_merge($userIds, $allUserIds);
+                break;
         }
 
         // 3. Always include admins and secretaries
@@ -480,12 +413,13 @@ class Meetings extends \yii\db\ActiveRecord
 
     /**
      * Get query for meetings accessible by user
+     * Use this in index action to filter meetings
      */
     public static function getUserAccessibleQuery($userId, $companyId = null)
     {
         $user = Users::findOne($userId);
         if (!$user) {
-            return self::find()->where('1=0');
+            return self::find()->where('1=0'); // Return empty query
         }
 
         $query = self::find();
@@ -494,13 +428,18 @@ class Meetings extends \yii\db\ActiveRecord
             $query->where(['company_id' => $companyId]);
         }
 
+        // Admins see all meetings
         if (self::isUserAdminOrSecretaryStatic($user)) {
             return $query;
         }
 
+        // Build OR conditions for access
         $orConditions = ['or'];
+
+        // 1. Meetings user created
         $orConditions[] = ['created_by' => $userId];
 
+        // 2. Meetings user is participant of
         $participantMeetingIds = MeetingParticipants::find()
             ->select('meeting_id')
             ->where(['user_id' => $userId])
@@ -509,57 +448,46 @@ class Meetings extends \yii\db\ActiveRecord
             $orConditions[] = ['id' => $participantMeetingIds];
         }
 
-        // Check meeting_types table for access
-        $meetingTypeIds = MeetingTypes::find()
-            ->select('meeting_id')
-            ->distinct()
-            ->where(['type' => 'general'])
-            ->column();
-        if (!empty($meetingTypeIds)) {
-            $orConditions[] = ['id' => $meetingTypeIds];
-        }
-
-        // Committee meetings
+        // 3. Committee meetings user is member of
         $userCommitteeIds = (new \yii\db\Query())
             ->select('committee_id')
             ->from('committee_members')
             ->where(['user_id' => $userId])
             ->column();
         if (!empty($userCommitteeIds)) {
-            $committeeMeetingIds = MeetingTypes::find()
-                ->select('mt.meeting_id')
-                ->from(['mt' => 'meeting_types'])
-                ->innerJoin(['m' => 'meetings'], 'm.id = mt.meeting_id')
-                ->where(['mt.type' => 'committee', 'm.committee_id' => $userCommitteeIds])
-                ->column();
-            if (!empty($committeeMeetingIds)) {
-                $orConditions[] = ['id' => $committeeMeetingIds];
-            }
+            $orConditions[] = [
+                'and',
+                ['meeting_type' => 'committee'],
+                ['committee_id' => $userCommitteeIds]
+            ];
         }
 
-        // Department meetings
+        // 4. Department meetings user is member of
         if (isset($user->department_id) && $user->department_id) {
-            $deptMeetingIds = MeetingTypes::find()
-                ->select('mt.meeting_id')
-                ->from(['mt' => 'meeting_types'])
-                ->innerJoin(['m' => 'meetings'], 'm.id = mt.meeting_id')
-                ->where(['mt.type' => 'department', 'm.department_id' => $user->department_id])
-                ->column();
-            if (!empty($deptMeetingIds)) {
-                $orConditions[] = ['id' => $deptMeetingIds];
-            }
+            $orConditions[] = [
+                'and',
+                ['meeting_type' => 'department'],
+                ['department_id' => $user->department_id]
+            ];
         }
 
-        // Board meetings
+        // 5. Board meetings (if user is board member)
         if (isset($user->user_type) && $user->user_type == 'board_member') {
-            $boardMeetingIds = MeetingTypes::find()
-                ->select('meeting_id')
-                ->where(['type' => 'board'])
-                ->column();
-            if (!empty($boardMeetingIds)) {
-                $orConditions[] = ['id' => $boardMeetingIds];
-            }
+            $orConditions[] = ['meeting_type' => 'board'];
         }
+
+        // 6. Executive meetings (if user is executive or board member)
+        if (isset($user->user_type) && in_array($user->user_type, ['executive', 'board_member'])) {
+            $orConditions[] = ['meeting_type' => 'executive'];
+        }
+
+        // 7. Shareholder meetings (if user is shareholder or board member)
+        if (isset($user->user_type) && in_array($user->user_type, ['shareholder', 'board_member'])) {
+            $orConditions[] = ['meeting_type' => 'shareholder'];
+        }
+
+        // 8. General meetings (everyone)
+        $orConditions[] = ['meeting_type' => 'general'];
 
         return $query->andWhere($orConditions);
     }
@@ -668,16 +596,11 @@ class Meetings extends \yii\db\ActiveRecord
     }
 
     /**
-     * Generate meeting number based on meeting types and date
+     * Generate meeting number based on meeting type and date
      */
     private function generateMeetingNumber()
     {
-        // Use first meeting type or default to 'MT'
-        $primaryType = is_array($this->meeting_types) && !empty($this->meeting_types) 
-            ? $this->meeting_types[0] 
-            : ($this->meeting_type ?: 'general');
-            
-        $prefix = match($primaryType) {
+        $prefix = match($this->meeting_type) {
             'board' => 'BD',
             'executive' => 'EX',
             'shareholder' => 'SH',
@@ -689,6 +612,7 @@ class Meetings extends \yii\db\ActiveRecord
 
         $year = date('Y');
         
+        // Find the last meeting number with this prefix and year
         $lastMeeting = self::find()
             ->where(['like', 'meeting_number', $prefix . '-' . $year])
             ->orderBy(['meeting_number' => SORT_DESC])
@@ -703,3 +627,5 @@ class Meetings extends \yii\db\ActiveRecord
         return sprintf('%s-%s-%04d', $prefix, $year, $sequence);
     }
 }
+
+
