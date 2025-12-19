@@ -5,6 +5,7 @@ use yii\helpers\Html;
 /* @var $model app\models\Meetings */
 /* @var $committees array */
 /* @var $departments array */
+/* @var $users array */ // Add this line
 
 $this->title = 'Create Meeting';
 $this->params['breadcrumbs'][] = ['label' => 'Meetings', 'url' => ['index']];
@@ -200,6 +201,7 @@ textarea.form-control {
                     'model' => $model,
                     'committees' => $committees,
                     'departments' => $departments,
+                    'users' => $users, // Add this line
                 ]) ?>
             </div>
         </div>
