@@ -26,9 +26,6 @@ use app\models\Resolutions;
 
 class SiteController extends Controller
 {
-    /* ---------------------------
-     * 1. Access & Verb Behaviors
-     * --------------------------- */
     public function behaviors()
     {
         return [
@@ -39,7 +36,7 @@ class SiteController extends Controller
                     [
                         'actions' => ['logout', 'dashboard'],
                         'allow' => true,
-                        'roles' => ['@'], // only logged-in users
+                        'roles' => ['@'],
                     ],
                 ],
                 'denyCallback' => fn() => $this->redirect(['site/index']),
@@ -51,9 +48,6 @@ class SiteController extends Controller
         ];
     }
 
-    /* ---------------------------
-     * 2. Built-in Actions
-     * --------------------------- */
     public function actions()
     {
         return [
@@ -64,253 +58,280 @@ class SiteController extends Controller
             ],
         ];
     }
-
-
-    // public function actionIndex()
-    // {
-    //     $user = Yii::$app->user->identity;
-    
-    //     // Guest: show login form
-    //     if (!$user) {
-    //         $this->layout = 'mainlog';
-    //         $model = new LoginForm();
-    
-    //         if ($model->load(Yii::$app->request->post()) && $model->login()) {
-    //             $user = Yii::$app->user->identity;
-    
-    //             // Redirect based on accessible dashboards
-    //             $dashboards = \app\components\UserAccessHelper::getAccessibleDashboards($user->id);
-    //             if (empty($dashboards)) {
-    //                 Yii::$app->user->logout();
-    //                 Yii::$app->session->setFlash('error', 'You do not have access to any dashboard.');
-    //                 return $this->refresh();
-    //             }
-    
-    //             $priority = ['superadmin', 'group', 'company', 'branch'];
-    //             foreach ($priority as $type) {
-    //                 foreach ($dashboards as $dash) {
-    //                     if ($dash['type'] === $type) {
-    //                         return $this->redirect($dash['dashboard']);
-    //                     }
-    //                 }
-    //             }
-    
-    //             // fallback
-    //             return $this->redirect($dashboards[0]['dashboard']);
-    //         }
-    
-    //         $model->password = '';
-    //         return $this->render('index', ['model' => $model]);
-    //     }
-    
-    //     // Logged-in user: redirect directly
-    //     $dashboards = \app\components\UserAccessHelper::getAccessibleDashboards($user->id);
-    //     if (empty($dashboards)) {
-    //         Yii::$app->user->logout();
-    //         Yii::$app->session->setFlash('error', 'You do not have access to any dashboard.');
-    //         return $this->render('no-access');
-    //     }
-    
-    //     $priority = ['superadmin', 'group', 'company', 'branch'];
-    //     foreach ($priority as $type) {
-    //         foreach ($dashboards as $dash) {
-    //             if ($dash['type'] === $type) {
-    //                 return $this->redirect($dash['dashboard']);
-    //             }
-    //         }
-    //     }
-    
-    //     return $this->redirect($dashboards[0]['dashboard']);
-    // }
-    
     
     public function actionIndex()
-{
-    $user = Yii::$app->user->identity;
+    {
+        $user = Yii::$app->user->identity;
 
-    // ==============================
-    // 1. GUEST: Show login
-    // ==============================
-    if (!$user) {
-        $this->layout = 'mainlog';
-        $model = new LoginForm();
+        if (!$user) {
+            $this->layout = 'mainlog';
+            $model = new LoginForm();
 
-        if ($model->load(Yii::$app->request->post()) && $model->login()) {
-            $user = Yii::$app->user->identity;
+            if ($model->load(Yii::$app->request->post()) && $model->login()) {
+                $user = Yii::$app->user->identity;
 
-            // Fetch dashboards
-            $dashboards = \app\components\UserAccessHelper::getAccessibleDashboards($user->id);
+                $dashboards = \app\components\UserAccessHelper::getAccessibleDashboards($user->id);
 
-            if (empty($dashboards)) {
-                Yii::$app->user->logout();
-                Yii::$app->session->setFlash('error', 'You do not have access to any dashboard.');
-                return $this->refresh();
-            }
+                if (empty($dashboards)) {
+                    Yii::$app->user->logout();
+                    Yii::$app->session->setFlash('error', 'You do not have access to any dashboard.');
+                    return $this->refresh();
+                }
 
-            // Redirect by priority
-            $priority = ['superadmin', 'company'];
-            foreach ($priority as $type) {
-                foreach ($dashboards as $dash) {
-                    if ($dash['type'] === $type) {
-                        return $this->redirect($dash['dashboard']);
+                $priority = ['superadmin', 'company'];
+                foreach ($priority as $type) {
+                    foreach ($dashboards as $dash) {
+                        if ($dash['type'] === $type) {
+                            return $this->redirect($dash['dashboard']);
+                        }
                     }
                 }
+
+                return $this->redirect($dashboards[0]['dashboard']);
             }
 
-            // fallback
-            return $this->redirect($dashboards[0]['dashboard']);
+            $model->password = '';
+            return $this->render('index', ['model' => $model]);
         }
 
-        $model->password = '';
-        return $this->render('index', ['model' => $model]);
+        $dashboards = \app\components\UserAccessHelper::getAccessibleDashboards($user->id);
+
+        if (empty($dashboards)) {
+            Yii::$app->user->logout();
+            Yii::$app->session->setFlash('error', 'You do not have access to any dashboard.');
+            return $this->render('no-access');
+        }
+
+        $priority = ['superadmin', 'company'];
+        foreach ($priority as $type) {
+            foreach ($dashboards as $dash) {
+                if ($dash['type'] === $type) {
+                    return $this->redirect($dash['dashboard']);
+                }
+            }
+        }
+
+        return $this->redirect($dashboards[0]['dashboard']);
     }
 
-    // ==============================
-    // 2. LOGGED-IN USER
-    // ==============================
-    $dashboards = \app\components\UserAccessHelper::getAccessibleDashboards($user->id);
+    public function actionDashboard()
+    {
+        $user = Yii::$app->user->identity;
+        $companyId = Yii::$app->session->get('company_id') ?? $user->company_id;
+        $currentDate = date('Y-m-d H:i:s');
+        
+        // Check if user has a method isGroupCeo, otherwise use role check
+        $isGroupCeo = method_exists($user, 'isGroupCeo') ? $user->isGroupCeo() : ($user->role_id == 1);
+        
+        // Boards data
+        if ($isGroupCeo && !$companyId) {
+            $boards = Boards::find()->all();
+        } else {
+            $boards = Boards::find()->where(['company_id' => $companyId])->all();
+        }
 
-    if (empty($dashboards)) {
+        // Departments data
+        if ($isGroupCeo && !$companyId) {
+            $departments = Departments::find()->all();
+        } else {
+            $departments = Departments::find()->where(['company_id' => $companyId])->all();
+        }
+
+        // Meeting statistics
+        $meetingQuery = Meetings::find();
+        if ($companyId) {
+            $meetingQuery->where(['company_id' => $companyId]);
+        }
+        
+        $meetingStats = [
+            'total' => $meetingQuery->count(),
+            'monthly' => $meetingQuery
+                ->where(['>=', 'start_time', date('Y-m-01 00:00:00')])
+                ->andWhere(['<=', 'start_time', date('Y-m-t 23:59:59')])
+                ->count(),
+        ];
+
+        // Resolution statistics
+        $resolutionQuery = Resolutions::find();
+        if ($companyId) {
+            $resolutionQuery->where(['company_id' => $companyId]);
+        }
+        
+        $resolutionStats = [
+            'proposed' => $resolutionQuery->where(['status' => 'proposed'])->count(),
+            'approved' => $resolutionQuery->where(['status' => 'approved'])->count(),
+            'rejected' => $resolutionQuery->where(['status' => 'rejected'])->count(),
+            'urgent' => $resolutionQuery->where(['priority' => 'HIGH'])->orWhere(['priority' => 'Urgent'])->count(),
+        ];
+
+        // Task statistics
+        $taskQuery = ActionItems::find();
+        if ($companyId) {
+            $taskQuery->where(['company_id' => $companyId]);
+        }
+        
+        $totalTasks = $taskQuery->count();
+        $completedTasks = $taskQuery->where(['status' => 'completed'])->count();
+        $completionRate = $totalTasks > 0 ? round(($completedTasks / $totalTasks) * 100) : 0;
+        
+        $taskStats = [
+            'active' => $taskQuery->where(['!=', 'status', 'completed'])->count(),
+            'completion_rate' => $completionRate,
+        ];
+
+        // Committee Statistics (using Boards)
+        $activeBoardsCount = 0;
+        foreach ($boards as $board) {
+            if ($board->status == 'active' || $board->status == 1) {
+                $activeBoardsCount++;
+            }
+        }
+        
+        $committeeStats = [
+            'total' => count($boards),
+            'active' => $activeBoardsCount,
+        ];
+        
+
+        // Department Statistics
+       $departmentStats = [
+    'total' => Departments::find()
+        ->where($companyId ? ['company_id' => $companyId] : [])
+        ->count(),
+      ];
+        
+        // Upcoming Meetings (next 7 days)
+        $upcomingMeetingsQuery = Meetings::find()
+            ->where(['>=', 'start_time', $currentDate])
+            ->andWhere(['<=', 'start_time', date('Y-m-d H:i:s', strtotime('+7 days'))]);
+            
+        if ($companyId) {
+            $upcomingMeetingsQuery->andWhere(['company_id' => $companyId]);
+        }
+        
+        $upcomingMeetings = $upcomingMeetingsQuery
+            ->orderBy(['start_time' => SORT_ASC])
+            ->limit(5)
+            ->all();
+        
+        // All meetings for calendar
+        $meetingsQuery = Meetings::find()
+            ->where(['>=', 'start_time', $currentDate]);
+            
+        if ($companyId) {
+            $meetingsQuery->andWhere(['company_id' => $companyId]);
+        }
+        
+        $meetings = $meetingsQuery
+            ->orderBy(['start_time' => SORT_ASC])
+            ->limit(10)
+            ->all();
+        
+        // Pending Actions
+        $pendingActionsQuery = ActionItems::find()
+            ->where(['!=', 'status', 'completed']);
+            
+        if ($companyId) {
+            $pendingActionsQuery->andWhere(['company_id' => $companyId]);
+        }
+        
+     $pendingActions = $pendingActionsQuery
+    ->orderBy([
+        new \yii\db\Expression("CASE WHEN priority = 'HIGH' THEN 1 WHEN priority = 'MEDIUM' THEN 2 ELSE 3 END"),
+        'due_date' => SORT_ASC
+    ])
+    ->limit(5)
+    ->all();
+        // Recent Documents
+        $recentDocumentsQuery = Documents::find();
+            
+        if ($companyId) {
+            $recentDocumentsQuery->where(['company_id' => $companyId]);
+        }
+        
+        $recentDocuments = $recentDocumentsQuery
+            ->orderBy(['created_at' => SORT_DESC])
+            ->limit(5)
+            ->all();
+        
+        // Board Performance
+        $boardsPerformance = [];
+        
+        foreach ($boards as $board) {
+            $boardTasks = ActionItems::find()
+                ->where(['board_id' => $board->id])
+                ->all();
+            
+            $totalBoardTasks = count($boardTasks);
+            $completedBoardTasks = 0;
+            
+            foreach ($boardTasks as $task) {
+                if ($task->status == 'completed') {
+                    $completedBoardTasks++;
+                }
+            }
+            
+            $completionRate = $totalBoardTasks > 0 
+                ? round(($completedBoardTasks / $totalBoardTasks) * 100)
+                : 0;
+            
+            $boardsPerformance[] = (object)[
+                'name' => $board->name,
+                'completion_rate' => $completionRate
+            ];
+        }
+        
+        usort($boardsPerformance, function($a, $b) {
+            return $b->completion_rate <=> $a->completion_rate;
+        });
+
+        return $this->render('dashboard', [
+            'boards' => $boards,
+            'departments' => $departments,
+            'meetingStats' => $meetingStats,
+            'resolutionStats' => $resolutionStats,
+            'taskStats' => $taskStats,
+            'committeeStats' => $committeeStats,
+            'departmentStats' => $departmentStats,
+            'upcomingMeetings' => $upcomingMeetings,
+            'meetings' => $meetings,
+            'pendingActions' => $pendingActions,
+            'recentDocuments' => $recentDocuments,
+            'committeePerformance' => $boardsPerformance,
+            'companyId' => $companyId,
+            'userRole' => $user->role_name ?? 'User',
+        ]);
+    }
+
+    public function actionLogout()
+    {
         Yii::$app->user->logout();
-        Yii::$app->session->setFlash('error', 'You do not have access to any dashboard.');
-        return $this->render('no-access');
+        Yii::$app->session->destroy();
+        return $this->redirect(['site/index']);
     }
 
-    // Redirect by priority
-    $priority = ['superadmin', 'company'];
-    foreach ($priority as $type) {
-        foreach ($dashboards as $dash) {
-            if ($dash['type'] === $type) {
-                return $this->redirect($dash['dashboard']);
-            }
-        }
+    public function actionLogin()
+    {
+        return $this->redirect(['site/index']);
     }
 
-    return $this->redirect($dashboards[0]['dashboard']);
-}
-
-    public function actionTestCompanies()
+    public function actionSelectCompany()
     {
         if (Yii::$app->user->isGuest) {
             return $this->redirect(['site/index']);
         }
-    
+
         $user = Yii::$app->user->identity;
-    
-        $companies = $user->companies; // should return an array of Company models
-    
-        echo "<pre>";
-        print_r($companies);
-        echo "</pre>";
-        exit;
-    }
-    
-    /* ---------------------------
-     * 4. Dashboard (Main after login)
-     * --------------------------- */
-   /* ---------------------------
- * 4. Dashboard
- * --------------------------- */
-public function actionDashboard()
-{
-    $user = Yii::$app->user->identity;
-    $companyId = Yii::$app->session->get('company_id') ?? $user->company_id;
 
-    // Data fetching based on role
-    if ($user->isGroupCeo()) {
-        $boards = $companyId
-            ? Boards::find()->where(['company_id' => $companyId])->all()
-            : Boards::find()->all();
+        if ($user->company_id) {
+            Yii::$app->session->set('company_id', $user->company_id);
+            return $this->redirect(['company/dashboard', 'id' => $user->company_id]);
+        }
 
-        $departments = $companyId
-            ? Departments::find()->where(['company_id' => $companyId])->all()
-            : Departments::find()->all();
-
-        $actionItems = $companyId
-            ? ActionItems::find()->where(['company_id' => $companyId])->all()
-            : ActionItems::find()->all();
-    } else {
-        $boards = Boards::find()->where(['company_id' => $companyId])->all();
-        $departments = Departments::find()->where(['company_id' => $companyId])->all();
-        $actionItems = ActionItems::find()->where(['company_id' => $companyId])->all();
-    }
-
-    // Meeting statistics
-    $meetingStats = [
-        'total' => Meetings::find()->count(),
-        'monthly' => Meetings::find()
-            ->where(['>=', 'start_time', date('Y-m-01')])
-            ->count(),
-    ];
-
-    // Resolution statistics
-    $resolutionStats = [
-        'pending' => Resolutions::find()->where(['status' => 'pending'])->count(),
-        'approved' => Resolutions::find()->where(['status' => 'approved'])->count(),
-        'rejected' => Resolutions::find()->where(['status' => 'rejected'])->count(),
-        'urgent' => Resolutions::find()->where(['priority' => 'HIGH'])->count() ?? 0, // Safe urgent key
-    ];
-
-    // Task statistics
-    $taskStats = [
-        'active' => ActionItems::find()->where(['status' => 'pending'])->count(),
-        'completion_rate' => $this->calculateCompletionRate(),
-    ];
-
-    return $this->render('dashboard', [
-        'boards' => $boards,
-        'departments' => $departments,
-        'actionItems' => $actionItems,
-        'meetingStats' => $meetingStats,
-        'resolutionStats' => $resolutionStats,
-        'taskStats' => $taskStats,
-        'companyId' => $companyId,
-        'userRole' => $user->role_name,
-    ]);
-}
-
-/* ---------------------------
- * 5. Logout
- * --------------------------- */
-public function actionLogout()
-{
-    Yii::$app->user->logout();
-    Yii::$app->session->destroy();
-    return $this->redirect(['site/index']);
-}
-
-
-public function actionLogin()
-{
-    return $this->redirect(['site/index']);
-}
-
-
-
-/* ---------------------------
- * 6. Company Selection
- * --------------------------- */
-public function actionSelectCompany()
-{
-    if (Yii::$app->user->isGuest) {
+        Yii::$app->session->setFlash('error', 'No company assigned to your account.');
         return $this->redirect(['site/index']);
     }
 
-    $user = Yii::$app->user->identity;
-
-    if ($user->company_id) {
-        Yii::$app->session->set('company_id', $user->company_id);
-        return $this->redirect(['company/dashboard', 'id' => $user->company_id]);
-    }
-
-    Yii::$app->session->setFlash('error', 'No company assigned to your account.');
-    return $this->redirect(['site/index']);
-}
-
-
-    /* ---------------------------
-     * 7. Contact & About
-     * --------------------------- */
     public function actionContact()
     {
         $model = new ContactForm();
@@ -328,61 +349,46 @@ public function actionSelectCompany()
         return $this->render('about');
     }
 
-    /* ---------------------------
-     * 8. Password Reset Flow
-     * --------------------------- */
     public function actionRequestPasswordReset()
-{
-    $model = new PasswordResetRequestForm();
-    $this->layout = 'mainlog';
-
-    if ($model->load(Yii::$app->request->post()) && $model->validate()) {
-        if ($model->sendEmail()) {
-            Yii::$app->session->setFlash('success', 'Check your email for further instructions.');
-            return $this->goHome();
-        } else {
-            Yii::$app->session->setFlash('error', 'Unable to send reset email.');
-        }
-    }
-
-    return $this->render('requestPasswordResetToken', [
-        'model' => $model,
-    ]);
-}
-public function actionResetPassword($token)
-{
-    try {
-        // Pass the token directly to the form constructor
-        $model = new \app\models\ResetPasswordForm($token);
-        $this->layout = 'mainlog';
-    } catch (\InvalidArgumentException $e) {
-        throw new \yii\web\BadRequestHttpException($e->getMessage());
-    }
-
-    if ($model->load(Yii::$app->request->post()) && $model->validate()) {
-        if ($model->resetPassword()) {
-            Yii::$app->session->setFlash('success', 'Your password has been successfully reset.');
-            return $this->redirect(['site/login']);
-        } else {
-            Yii::$app->session->setFlash('error', 'Unable to save the new password. Please try again.');
-        }
-    }
-
-    return $this->render('resetPassword', [
-        'model' => $model,
-    ]);
-}
-
-
-
-    /* ---------------------------
-     * 9. Utility Functions
-     * --------------------------- */
-    private function calculateCompletionRate(): int
     {
-        $total = ActionItems::find()->count();
-        $done = ActionItems::find()->where(['status' => 'completed'])->count();
-        return $total > 0 ? round(($done / $total) * 100) : 0;
+        $model = new PasswordResetRequestForm();
+        $this->layout = 'mainlog';
+
+        if ($model->load(Yii::$app->request->post()) && $model->validate()) {
+            if ($model->sendEmail()) {
+                Yii::$app->session->setFlash('success', 'Check your email for further instructions.');
+                return $this->goHome();
+            } else {
+                Yii::$app->session->setFlash('error', 'Unable to send reset email.');
+            }
+        }
+
+        return $this->render('requestPasswordResetToken', [
+            'model' => $model,
+        ]);
+    }
+    
+    public function actionResetPassword($token)
+    {
+        try {
+            $model = new \app\models\ResetPasswordForm($token);
+            $this->layout = 'mainlog';
+        } catch (\InvalidArgumentException $e) {
+            throw new \yii\web\BadRequestHttpException($e->getMessage());
+        }
+
+        if ($model->load(Yii::$app->request->post()) && $model->validate()) {
+            if ($model->resetPassword()) {
+                Yii::$app->session->setFlash('success', 'Your password has been successfully reset.');
+                return $this->redirect(['site/login']);
+            } else {
+                Yii::$app->session->setFlash('error', 'Unable to save the new password. Please try again.');
+            }
+        }
+
+        return $this->render('resetPassword', [
+            'model' => $model,
+        ]);
     }
 
     public function actionCheckSuperAdmin($username)
@@ -391,4 +397,5 @@ public function actionResetPassword($token)
         $user = User::findByUsername($username);
         return ['isSuperAdmin' => $user && $user->role_id == 1];
     }
+    
 }

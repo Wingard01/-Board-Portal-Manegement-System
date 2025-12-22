@@ -30,8 +30,10 @@ $isSuperAdmin = $user->isSuperAdmin();
 
                 <!-- Display company name as plain text -->
                 <div class="form-group">
-                    <label>Company</label>
-                    <input type="text" class="form-control" value="<?= Html::encode($user->company->name ?? '') ?>" readonly>
+                    <?= $form->field($model, 'company_id')->dropDownList(
+                        $companyList,
+                        ['prompt' => 'Select Company']
+                    ) ?>
                 </div>
             <?php endif; ?>
 

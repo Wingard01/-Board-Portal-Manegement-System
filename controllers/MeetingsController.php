@@ -6,10 +6,12 @@ use Yii;
 use yii\web\Controller;
 use yii\web\Response;
 use yii\web\NotFoundHttpException;
+use yii\web\ForbiddenHttpException;
 use yii\filters\VerbFilter;
 use yii\filters\AccessControl;
 use yii\data\ActiveDataProvider;
 use yii\helpers\Html;
+use yii\helpers\ArrayHelper;
 use app\models\{
     Meetings,
     MeetingParticipants,
@@ -18,15 +20,17 @@ use app\models\{
     Resolutions,
     ActionItems,
     CustomNotificationForm,
-    Users
+    Users,
+    Documents,
+    Committees,
+    Departments
 };
 use app\components\{
-    EmailService,
     NotificationService
 };
 
 /**
- * MeetingsController handles CRUD, notifications, and calendar sync for meetings.
+ * MeetingsController with Meeting-Based Access Control
  */
 class MeetingsController extends CompanyBaseController
 {
@@ -53,6 +57,8 @@ class MeetingsController extends CompanyBaseController
                     'send-invitations' => ['POST'],
                     'download-ics' => ['GET'],
                     'get-users' => ['GET'],
+                    'get-committees' => ['GET'],
+                    'get-departments' => ['GET'],
                 ],
             ],
         ];
@@ -60,9 +66,15 @@ class MeetingsController extends CompanyBaseController
 
     // ================== CRUD ACTIONS ==================
 
+    /**
+     * Index: Show only meetings user has access to
+     */
     public function actionIndex()
     {
-        $query = $this->getCompanyQuery(Meetings::class)
+        $companyId = Yii::$app->session->get('company_id');
+        
+        // Use filtered query based on user access
+        $query = Meetings::getUserAccessibleQuery(Yii::$app->user->id, $companyId)
             ->orderBy(['start_time' => SORT_DESC]);
 
         $dataProvider = new ActiveDataProvider([
@@ -73,9 +85,17 @@ class MeetingsController extends CompanyBaseController
         return $this->render('index', ['dataProvider' => $dataProvider]);
     }
 
+    /**
+     * View: Check access before displaying
+     */
     public function actionView($id)
     {
         $meeting = $this->findModel($id);
+        
+        // Check if user has access
+        if (!$meeting->canUserAccess(Yii::$app->user->id)) {
+            throw new ForbiddenHttpException('You do not have permission to access this meeting.');
+        }
 
         return $this->render('view', [
             'model' => $meeting,
@@ -87,84 +107,249 @@ class MeetingsController extends CompanyBaseController
         ]);
     }
 
+    /**
+     * Create: Notify only eligible users
+     */
     public function actionCreate()
     {
-        $model = new Meetings();
-
-        if (!Yii::$app->user->identity->isSuperAdmin()) {
-            $model->company_id = Yii::$app->session->get('company_id');
+$model = new Meetings();
+if (!Yii::$app->user->identity->isSuperAdmin()) {
+$model->company_id = Yii::$app->session->get('company_id');
         }
-
-        if ($this->request->isPost && $model->load($this->request->post())) {
-            $model->created_by = Yii::$app->user->id;
-            $model->updated_by = Yii::$app->user->id;
-
-            if ($model->save()) {
-                // Notify users
-                $this->sendMeetingNotifications($model, 'created');
-                NotificationService::notifyMeetingCreated($model, Yii::$app->user->id);
-
-                Yii::$app->session->setFlash('success', 'Meeting created successfully.');
-                return $this->redirect(['view', 'id' => $model->id]);
+if ($this->request->isPost && $model->load($this->request->post())) {
+$model->created_by = Yii::$app->user->id;
+$model->updated_by = Yii::$app->user->id;
+if ($model->save()) {
+// ✅ Send notifications ONLY to eligible users using NotificationService
+try {
+$notificationCount = NotificationService::notifyMeetingCreated($model, Yii::$app->user->id);
+Yii::info("Sent {$notificationCount} notifications for meeting #{$model->id}", __METHOD__);
+                } catch (\Exception $e) {
+Yii::error("Failed to send notifications: " . $e->getMessage(), __METHOD__);
+// Don't fail the whole operation if notifications fail
+                }
+Yii::$app->session->setFlash('success', 
+'Meeting created successfully. Meeting Number: ' . $model->meeting_number);
+return $this->redirect(['view', 'id' => $model->id]);
             }
-
-            Yii::$app->session->setFlash('error', 'Failed to create meeting. Please check the form.');
+Yii::$app->session->setFlash('error', 'Failed to create meeting. Please check the form.');
         }
-
-        return $this->render('create', ['model' => $model]);
+return $this->render('create', [
+'model' => $model,
+'committees' => $this->getCommitteesList(),
+'departments' => $this->getDepartmentsList(),
+        ]);
     }
 
+    /**
+     * Update: Check access + notify eligible users
+     */
     public function actionUpdate($id)
-    {
-        $model = $this->findModel($id);
+{
+    $model = $this->findModel($id);
 
-        if ($this->request->isPost && $model->load($this->request->post())) {
-            $model->updated_by = Yii::$app->user->id;
-
-            if ($model->save()) {
-                $this->sendMeetingNotifications($model, 'updated');
-                NotificationService::notifyMeetingUpdated($model, Yii::$app->user->id);
-
-                Yii::$app->session->setFlash('success', 'Meeting updated successfully.');
-                return $this->redirect(['view', 'id' => $model->id]);
-            }
-
-            Yii::$app->session->setFlash('error', 'Failed to update meeting. Please check the form.');
-        }
-
-        return $this->render('update', ['model' => $model]);
+    // 🔒 Check access permission
+    if (!$model->canUserAccess(Yii::$app->user->id)) {
+        throw new ForbiddenHttpException('You do not have permission to edit this meeting.');
     }
 
+    // Ensure non-super-admins cannot change company
+    if (!Yii::$app->user->identity->isSuperAdmin()) {
+        $model->company_id = Yii::$app->session->get('company_id');
+    }
+
+    if ($this->request->isPost && $model->load($this->request->post())) {
+        $model->updated_by = Yii::$app->user->id;
+
+        if ($model->save()) {
+
+            // ✅ Send notifications ONLY to eligible users
+            try {
+                $notificationCount = NotificationService::notifyMeetingUpdated(
+                    $model,
+                    Yii::$app->user->id
+                );
+
+                Yii::info(
+                    "Sent {$notificationCount} update notifications for meeting #{$model->id}",
+                    __METHOD__
+                );
+            } catch (\Exception $e) {
+                Yii::error(
+                    "Failed to send update notifications: " . $e->getMessage(),
+                    __METHOD__
+                );
+                // Do NOT fail update if notifications fail
+            }
+
+            Yii::$app->session->setFlash(
+                'success',
+                'Meeting updated successfully. Meeting Number: ' . $model->meeting_number
+            );
+
+            return $this->redirect(['view', 'id' => $model->id]);
+        }
+
+        Yii::$app->session->setFlash(
+            'error',
+            'Failed to update meeting. Please check the form.'
+        );
+    }
+
+    return $this->render('update', [
+        'model' => $model,
+        'committees' => $this->getCommitteesList(),
+        'departments' => $this->getDepartmentsList(),
+    ]);
+}
+
+    /**
+     * Delete: Check access before deleting
+     */
     public function actionDelete($id)
     {
         try {
             $model = $this->findModel($id);
+            
+            // Check access
+            if (!$model->canUserAccess(Yii::$app->user->id)) {
+                throw new ForbiddenHttpException('You do not have permission to delete this meeting.');
+            }
+            
+            // ✅ Send cancellation notifications before deleting
+            try {
+                NotificationService::notifyMeetingCancelled($model, Yii::$app->user->id);
+            } catch (\Exception $e) {
+                Yii::error("Failed to send cancellation notifications: " . $e->getMessage(), __METHOD__);
+            }
+            
             $model->delete();
 
-            NotificationService::notifyMeetingCancelled($model, Yii::$app->user->id);
             Yii::$app->session->setFlash('success', 'Meeting deleted successfully.');
         } catch (NotFoundHttpException $e) {
             Yii::$app->session->setFlash('error', 'Meeting not found.');
+        } catch (ForbiddenHttpException $e) {
+            Yii::$app->session->setFlash('error', $e->getMessage());
         }
 
         return $this->redirect(['index']);
     }
 
-    // ================== CALENDAR ACTIONS ==================
+    // ================== CALENDAR & INVITATIONS ==================
 
     public function actionCalendar()
     {
-        $meetings = Meetings::find()
-            ->where(['>=', 'meeting_date', date('Y-m-d')])
-            ->orderBy(['meeting_date' => SORT_ASC])
+        $companyId = Yii::$app->session->get('company_id');
+        
+        // Show only meetings user has access to
+        $meetings = Meetings::getUserAccessibleQuery(Yii::$app->user->id, $companyId)
+            ->where(['>=', 'start_time', date('Y-m-d')])
+            ->orderBy(['start_time' => SORT_ASC])
             ->all();
 
         return $this->render('calendar', ['meetings' => $meetings]);
     }
 
+    /**
+     * Send invitations to eligible users
+     */
+    public function actionSendInvitations($id)
+    {
+        Yii::$app->response->format = Response::FORMAT_JSON;
+
+        try {
+            $meeting = $this->findModel($id);
+            
+            // Check access
+            if (!$meeting->canUserAccess(Yii::$app->user->id)) {
+                return ['success' => false, 'message' => 'You do not have permission to send invitations.'];
+            }
+            
+            // ✅ Use NotificationService to send to eligible users
+            $sentCount = NotificationService::notifyMeetingInvitationsSent($meeting, Yii::$app->user->id);
+
+            if ($sentCount > 0) {
+                return [
+                    'success' => true, 
+                    'message' => "Invitations sent to {$sentCount} eligible participant(s)."
+                ];
+            }
+
+            return ['success' => false, 'message' => 'No eligible users found to notify.'];
+            
+        } catch (\Exception $e) {
+            Yii::error("Error sending invitations: " . $e->getMessage());
+            return ['success' => false, 'message' => $e->getMessage()];
+        }
+    }
+
+    /**
+     * Send custom notification
+     */
+    public function actionSendCustomNotification($id)
+    {
+        $meeting = $this->findModel($id);
+        
+        // Check access
+        if (!$meeting->canUserAccess(Yii::$app->user->id)) {
+            throw new ForbiddenHttpException('You do not have permission to send notifications for this meeting.');
+        }
+        
+        // Get eligible users instead of all participants
+        $eligibleUsers = $meeting->getEligibleUsers();
+        $model = new CustomNotificationForm();
+
+        if ($this->request->isPost && $model->load($this->request->post()) && $model->validate()) {
+            $sentCount = 0;
+            $failedCount = 0;
+
+            // Send to selected participants
+            foreach ((array)$model->participants as $participantId) {
+                $participant = MeetingParticipants::findOne($participantId);
+                if ($participant && $participant->user) {
+                    if ($this->sendCustomEmail($participant->user, $model->subject, $model->custom_message, $meeting)) {
+                        $sentCount++;
+                    } else {
+                        $failedCount++;
+                    }
+                } else {
+                    $failedCount++;
+                }
+            }
+
+            // Send to additional selected users
+            foreach ((array)$this->request->post('additional_users', []) as $userId) {
+                $user = Users::findOne($userId);
+                if ($user && $this->sendCustomEmail($user, $model->subject, $model->custom_message, $meeting)) {
+                    $sentCount++;
+                } else {
+                    $failedCount++;
+                }
+            }
+
+            if ($sentCount) Yii::$app->session->setFlash('success', "Sent {$sentCount} notifications.");
+            if ($failedCount) Yii::$app->session->setFlash('error', "Failed to send {$failedCount} notifications.");
+
+            return $this->redirect(['view', 'id' => $id]);
+        }
+
+        return $this->render('send-custom-notification', [
+            'meeting' => $meeting,
+            'eligibleUsers' => $eligibleUsers,
+            'model' => $model,
+        ]);
+    }
+
+    // ================== CALENDAR SYNC ==================
+
     public function actionSyncToCalendar($id)
     {
         $meeting = $this->findModel($id);
+        
+        // Check access
+        if (!$meeting->canUserAccess(Yii::$app->user->id)) {
+            throw new ForbiddenHttpException('You do not have permission to access this meeting.');
+        }
 
         if ($this->request->isPost) {
             $calendarType = $this->request->post('calendar_type');
@@ -191,97 +376,30 @@ class MeetingsController extends CompanyBaseController
     public function actionDownloadIcs($id)
     {
         $meeting = $this->findModel($id);
+        
+        // Check access
+        if (!$meeting->canUserAccess(Yii::$app->user->id)) {
+            throw new ForbiddenHttpException('You do not have permission to access this meeting.');
+        }
+        
         $icsContent = $this->generateIcsContent($meeting);
 
         return Yii::$app->response->sendContentAsFile(
             $icsContent,
-            $meeting->title . '.ics',
+            $meeting->meeting_number . '_' . $meeting->title . '.ics',
             ['mimeType' => 'text/calendar', 'inline' => false]
         );
     }
 
-    // ================== NOTIFICATION ACTIONS ==================
-
-    public function actionSendCustomNotification($id)
-    {
-        $meeting = $this->findModel($id);
-        $participants = $meeting->participants;
-        $model = new CustomNotificationForm();
-
-        if ($this->request->isPost && $model->load($this->request->post()) && $model->validate()) {
-            $sentCount = $failedCount = 0;
-
-            // Send to participants
-            foreach ((array)$model->participants as $participantId) {
-                $participant = MeetingParticipants::findOne($participantId);
-                if ($participant && $this->sendCustomEmail($participant, $model->subject, $model->custom_message)) {
-                    $sentCount++;
-                } else {
-                    $failedCount++;
-                }
-            }
-
-            // Send to additional users
-            foreach ((array)$this->request->post('additional_users', []) as $userId) {
-                $user = Users::findOne($userId);
-                if ($user && $this->sendCustomEmail($user, $model->subject, $model->custom_message, true)) {
-                    $sentCount++;
-                } else {
-                    $failedCount++;
-                }
-            }
-
-            if ($sentCount) Yii::$app->session->setFlash('success', "Sent {$sentCount} notifications.");
-            if ($failedCount) Yii::$app->session->setFlash('error', "Failed to send {$failedCount} notifications.");
-
-            return $this->redirect(['view', 'id' => $id]);
-        }
-
-        return $this->render('send-custom-notification', [
-            'meeting' => $meeting,
-            'participants' => $participants,
-            'model' => $model,
-        ]);
-    }
-
-    public function actionSendInvitations($id)
-    {
-        Yii::$app->response->format = Response::FORMAT_JSON;
-
-        try {/*  */
-            $meeting = $this->findModel($id);
-            $participantCount = MeetingParticipants::find()->where(['meeting_id' => $meeting->id])->count();
-
-            if ($participantCount === 0) {
-                return ['success' => false, 'message' => 'No participants found.', 'sentCount' => 0];
-            }
-
-            $emailService = new EmailService();
-            $sentCount = $emailService->sendMeetingInvitations($meeting);
-
-            if ($sentCount > 0) {
-                $meeting->updateAttributes([
-                    'invitations_sent' => true,
-                    'invitations_sent_at' => date('Y-m-d H:i:s'),
-                ]);
-
-                NotificationService::notifyMeetingInvitationsSent($meeting, Yii::$app->user->id);
-
-                return ['success' => true, 'message' => "Invitations sent to {$sentCount} participant(s)."];
-            }
-
-            return ['success' => false, 'message' => 'Failed to send invitations.'];
-        } catch (\Exception $e) {
-            Yii::error("Error sending invitations: " . $e->getMessage());
-            return ['success' => false, 'message' => $e->getMessage()];
-        }
-    }
+    // ================== AJAX ENDPOINTS ==================
 
     public function actionGetUsers()
     {
+        $companyId = Yii::$app->session->get('company_id');
+        
         $users = Users::find()
-            ->select(['id', 'email', 'first_name', 'last_name', 'profile_pic'])
-            ->where(['status' => 1])
+            ->select(['id', 'email', 'first_name', 'last_name', 'profile_picture'])
+            ->where(['company_id' => $companyId, 'status' => 10])
             ->andWhere(['IS NOT', 'email', null])
             ->andWhere(['!=', 'email', ''])
             ->all();
@@ -289,6 +407,7 @@ class MeetingsController extends CompanyBaseController
         $output = '';
         foreach ($users as $user) {
             $fullName = trim($user->first_name . ' ' . $user->last_name);
+            if (empty($fullName)) $fullName = $user->username;
             $profilePic = $this->getUserProfilePic($user, $fullName);
 
             $output .= '
@@ -310,17 +429,75 @@ class MeetingsController extends CompanyBaseController
         return $output ?: '<p class="text-muted">No users found.</p>';
     }
 
+    public function actionGetCommittees()
+    {
+        Yii::$app->response->format = Response::FORMAT_JSON;
+        
+        $companyId = Yii::$app->session->get('company_id');
+        
+        $committees = Committees::find()
+            ->where(['company_id' => $companyId])
+            ->select(['id', 'name'])
+            ->asArray()
+            ->all();
+
+        return ['committees' => $committees];
+    }
+
+    public function actionGetDepartments()
+    {
+        Yii::$app->response->format = Response::FORMAT_JSON;
+        
+        $companyId = Yii::$app->session->get('company_id');
+        
+        $departments = Departments::find()
+            ->where(['company_id' => $companyId])
+            ->select(['id', 'name'])
+            ->asArray()
+            ->all();
+
+        return ['departments' => $departments];
+    }
+
     // ================== HELPERS ==================
+
+    private function getCommitteesList()
+    {
+        $companyId = Yii::$app->session->get('company_id');
+        
+        return ArrayHelper::map(
+            Committees::find()
+                ->where(['company_id' => $companyId])
+                ->orderBy(['name' => SORT_ASC])
+                ->all(),
+            'id',
+            'name'
+        );
+    }
+
+    private function getDepartmentsList()
+    {
+        $companyId = Yii::$app->session->get('company_id');
+        
+        return ArrayHelper::map(
+            Departments::find()
+                ->where(['company_id' => $companyId])
+                ->orderBy(['name' => SORT_ASC])
+                ->all(),
+            'id',
+            'name'
+        );
+    }
 
     private function generateGoogleCalendarUrl($meeting): string
     {
         $params = [
             'action' => 'TEMPLATE',
-            'text' => $meeting->title,
+            'text' => $meeting->title . ' [' . $meeting->meeting_number . ']',
             'dates' => date('Ymd\THi00\Z', strtotime($meeting->start_time)) . '/' .
                        date('Ymd\THi00\Z', strtotime($meeting->end_time)),
             'details' => $meeting->description ?? '',
-            'location' => $meeting->location ?? '',
+            'location' => $meeting->location ?? ($meeting->virtual_meeting_link ?? ''),
         ];
         return 'https://calendar.google.com/calendar/render?' . http_build_query($params);
     }
@@ -329,11 +506,11 @@ class MeetingsController extends CompanyBaseController
     {
         $params = [
             'rru' => 'addevent',
-            'subject' => $meeting->title,
+            'subject' => $meeting->title . ' [' . $meeting->meeting_number . ']',
             'startdt' => date('Y-m-d\TH:i:s', strtotime($meeting->start_time)),
             'enddt' => date('Y-m-d\TH:i:s', strtotime($meeting->end_time)),
             'body' => $meeting->description ?? '',
-            'location' => $meeting->location ?? '',
+            'location' => $meeting->location ?? ($meeting->virtual_meeting_link ?? ''),
         ];
         return 'https://outlook.live.com/calendar/0/deeplink/compose?' . http_build_query($params);
     }
@@ -355,11 +532,16 @@ class MeetingsController extends CompanyBaseController
 
     private function generateIcsContent($meeting): string
     {
+        $location = $meeting->location ?? '';
+        if ($meeting->virtual_meeting_link) {
+            $location = ($location ? $location . ' / ' : '') . $meeting->virtual_meeting_link;
+        }
+
         $ics  = "BEGIN:VCALENDAR\r\nVERSION:2.0\r\nPRODID:-//BoardPortal//Meetings//EN\r\nBEGIN:VEVENT\r\n";
-        $ics .= "UID:" . uniqid() . "@boardportal\r\n";
+        $ics .= "UID:" . $meeting->meeting_number . "@boardportal\r\n";
         $ics .= "SUMMARY:" . $this->escapeIcsText($meeting->title) . "\r\n";
         $ics .= "DESCRIPTION:" . $this->escapeIcsText($meeting->description ?? '') . "\r\n";
-        $ics .= "LOCATION:" . $this->escapeIcsText($meeting->location ?? '') . "\r\n";
+        $ics .= "LOCATION:" . $this->escapeIcsText($location) . "\r\n";
         $ics .= "DTSTART:" . gmdate('Ymd\THis\Z', strtotime($meeting->start_time)) . "\r\n";
         $ics .= "DTEND:" . gmdate('Ymd\THis\Z', strtotime($meeting->end_time)) . "\r\n";
         $ics .= "DTSTAMP:" . gmdate('Ymd\THis\Z') . "\r\nEND:VEVENT\r\nEND:VCALENDAR\r\n";
@@ -376,36 +558,15 @@ class MeetingsController extends CompanyBaseController
         );
     }
 
-    private function sendMeetingNotifications($meeting, string $action = 'created'): int
+    private function sendCustomEmail($user, string $subject, string $message, $meeting): bool
     {
-        try {
-            $emailService = new EmailService();
-            $participants = $meeting->participants;
-
-            if (empty($participants)) return 0;
-
-            return match ($action) {
-                'created' => $emailService->sendMeetingInvitations($meeting, $participants),
-                'updated' => $emailService->sendMeetingUpdates($meeting, $participants),
-                default => 0,
-            };
-        } catch (\Exception $e) {
-            Yii::error("Failed to send notifications: " . $e->getMessage());
-            return 0;
-        }
-    }
-
-    private function sendCustomEmail($participant, string $subject, string $message, bool $isSystemUser = false): bool
-    {
-        $email = $isSystemUser ? $participant->email : $participant->getParticipantEmail();
-        $name  = $isSystemUser ? trim($participant->first_name . ' ' . $participant->last_name) : $participant->getParticipantName();
+        $email = $user->email;
+        $name = trim($user->first_name . ' ' . $user->last_name);
+        if (empty($name)) $name = $user->username;
 
         if (empty($email)) return false;
 
         try {
-            $meetingId = $this->request->get('id');
-            $meeting = $this->findModel($meetingId);
-
             $emailBody = $this->renderPartial('@app/views/email/custom-notification', [
                 'participantName' => $name,
                 'message' => $message,
@@ -426,8 +587,8 @@ class MeetingsController extends CompanyBaseController
 
     private function getUserProfilePic($user, string $fullName): string
     {
-        $path = $user->profile_pic
-            ? Yii::getAlias('@web/uploads/profile/' . $user->profile_pic)
+        $path = $user->profile_picture
+            ? Yii::getAlias('@web/uploads/profile-pictures/' . $user->profile_picture)
             : Yii::getAlias('@web/images/default-avatar.png');
 
         return Html::img($path, [
@@ -438,12 +599,15 @@ class MeetingsController extends CompanyBaseController
         ]);
     }
 
-    // ================== MODEL FINDER ==================
+    // ================== MODEL FINDER WITH ACCESS CHECK ==================
 
     protected function findModel($id)
     {
-        $model = $this->getCompanyQuery(Meetings::class)
-            ->andWhere(['id' => $id])
+        $companyId = Yii::$app->session->get('company_id');
+        
+        $model = Meetings::find()
+            ->where(['id' => $id])
+            ->andWhere(['company_id' => $companyId])
             ->one();
 
         if (!$model) {

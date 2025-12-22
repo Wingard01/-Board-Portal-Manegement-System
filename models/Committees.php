@@ -4,8 +4,7 @@ namespace app\models;
 
 use Yii;
 use yii\db\ActiveRecord;
-use app\models\Company;
-use app\models\Departments;
+use app\models\Boards;
 use app\models\CommitteeMembers;
 use app\models\Users;
 
@@ -13,18 +12,16 @@ use app\models\Users;
  * This is the model class for table "committees".
  *
  * @property int $id
+ * @property int $board_id
  * @property string $name
  * @property string|null $description
- * @property int $company_id
- * @property int|null $department_id
  * @property string $status
  * @property int|null $created_by
  * @property int|null $updated_by
  * @property string|null $created_at
  * @property string|null $updated_at
  *
- * @property Company $company
- * @property Departments $department
+ * @property Boards $board
  * @property CommitteeMembers[] $members
  * @property Users $createdBy
  * @property Users $updatedBy
@@ -34,41 +31,34 @@ class Committees extends ActiveRecord
     const STATUS_ACTIVE = 'active';
     const STATUS_INACTIVE = 'inactive';
 
-    /**
-     * {@inheritdoc}
-     */
     public static function tableName()
     {
         return 'committees';
     }
 
-    /**
-     * {@inheritdoc}
-     */
     public function rules()
     {
         return [
-            [['name', 'company_id'], 'required'],
-            [['company_id', 'department_id', 'created_by', 'updated_by'], 'integer'],
+            [['name', 'board_id'], 'required'],
+            [['board_id', 'created_by', 'updated_by'], 'integer'],
             [['description'], 'string'],
             [['created_at', 'updated_at'], 'safe'],
             [['name', 'status'], 'string', 'max' => 100],
             ['status', 'default', 'value' => self::STATUS_ACTIVE],
             ['status', 'in', 'range' => [self::STATUS_ACTIVE, self::STATUS_INACTIVE]],
+
+            // Ensure board exists
+            ['board_id', 'exist', 'skipOnError' => true, 'targetClass' => Boards::class, 'targetAttribute' => ['board_id' => 'id']],
         ];
     }
 
-    /**
-     * {@inheritdoc}
-     */
     public function attributeLabels()
     {
         return [
             'id' => 'ID',
+            'board_id' => 'Board',
             'name' => 'Committee Name',
             'description' => 'Description',
-            'company_id' => 'Company',
-            'department_id' => 'Department',
             'status' => 'Status',
             'created_by' => 'Created By',
             'updated_by' => 'Updated By',
@@ -78,17 +68,12 @@ class Committees extends ActiveRecord
     }
 
     /* -----------------------------
-     *        RELATIONSHIPS
+     * RELATIONSHIPS
      * ----------------------------- */
 
-    public function getCompany()
+    public function getBoard()
     {
-        return $this->hasOne(Company::class, ['id' => 'company_id']);
-    }
-
-    public function getDepartment()
-    {
-        return $this->hasOne(Departments::class, ['id' => 'department_id']);
+        return $this->hasOne(Boards::class, ['id' => 'board_id']);
     }
 
     public function getMembers()
@@ -107,35 +92,31 @@ class Committees extends ActiveRecord
     }
 
     /* -----------------------------
-     *       MODEL HOOKS
+     * MODEL HOOKS
      * ----------------------------- */
 
     public function beforeSave($insert)
     {
-        if (parent::beforeSave($insert)) {
-            $userId = Yii::$app->user->id ?? null;
-            $now = date('Y-m-d H:i:s');
+        if (!parent::beforeSave($insert)) return false;
 
-            if ($insert) {
-                $this->created_by = $userId;
-                $this->created_at = $now;
-            }
+        $now = date('Y-m-d H:i:s');
+        $userId = Yii::$app->user->id ?? null;
 
-            $this->updated_by = $userId;
-            $this->updated_at = $now;
-
-            return true;
+        if ($insert) {
+            $this->created_by = $userId;
+            $this->created_at = $now;
         }
-        return false;
+
+        $this->updated_by = $userId;
+        $this->updated_at = $now;
+
+        return true;
     }
 
     /* -----------------------------
-     *     UTILITY FUNCTIONS
+     * UTILITY FUNCTIONS
      * ----------------------------- */
 
-    /**
-     * Get status options for dropdown
-     */
     public static function getStatusOptions()
     {
         return [
@@ -144,29 +125,24 @@ class Committees extends ActiveRecord
         ];
     }
 
-    /**
-     * Get committees count for dashboard
-     *
-     * @param int|null $companyId
-     * @return array
-     */
-    public static function getDashboardStats($companyId = null)
+    // In Committees.php model
+    public function getCompany()
     {
-        $query = self::find();
-
-        if ($companyId !== null) {
-            $query->andWhere(['company_id' => $companyId]);
-        }
-
-        $total = $query->count();
-        $active = self::find()
-            ->andFilterWhere(['company_id' => $companyId])
-            ->andWhere(['status' => self::STATUS_ACTIVE])
-            ->count();
-
-        return [
-            'total' => (int) $total,
-            'active' => (int) $active,
-        ];
+        return $this->hasOne(Company::class, ['id' => 'company_id'])
+            ->via('board');
     }
+
+    // In Committees.php
+public function getDepartment()
+{
+    return $this->hasOne(Departments::class, ['id' => 'department_id'])
+                ->via('board'); // Assuming Board has a department_id
+}
+
+public function getCommitteeMembers()
+{
+    return $this->hasMany(\app\models\CommitteeMembers::class, ['committee_id' => 'id']);
+}
+
+
 }

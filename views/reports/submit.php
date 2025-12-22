@@ -124,14 +124,14 @@ $this->params['breadcrumbs'][] = $this->title;
                     </div>
                 </div>
 
-                <div class="row">
+                <!-- <div class="row">
                     <div class="col-md-6">
-                        <?= $form->field($model, 'report_period_start')->input('date') ?>
+                        < ?= $form->field($model, 'report_period_start')->input('date') ?>
                     </div>
                     <div class="col-md-6">
-                        <?= $form->field($model, 'report_period_end')->input('date') ?>
+                        < ?= $form->field($model, 'report_period_end')->input('date') ?>
                     </div>
-                </div>
+                </div> -->
 
                 <?= $form->field($model, 'description')->textarea(['rows' => 4]) ?>
 
@@ -141,7 +141,7 @@ $this->params['breadcrumbs'][] = $this->title;
                     </div>
                 </div>
 
-                <div class="form-group d-flex">
+                <div class="form-group d-flex gap-3">
                     <?= Html::submitButton('Submit Report', ['class' => 'btn btn-primary']) ?>
                     <?= Html::a('Cancel', ['index', 'company_id' => $companyId], ['class' => 'btn btn-primary']) ?>
                 </div>

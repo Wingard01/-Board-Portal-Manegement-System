@@ -7,7 +7,7 @@ use yii\base\Model;
 class LoginForm extends Model
 {
     public $company_id;
-    public $username;
+    public $email;
     public $password;
     public $rememberMe = true;
 
@@ -16,15 +16,17 @@ class LoginForm extends Model
     public function rules()
     {
         return [
-            [['username', 'password'], 'required'],
+            [['email', 'password'], 'required'],
+            
             ['company_id', 'required', 'when' => function($model) {
                 $user = $this->getUser();
-                return $user && $user->role_id != 1 && !$user->company_id; // Required only for non-super admins without a company_id
+                return $user && $user->role_id != 1 && !$user->company_id; 
             }, 'message' => 'Please select a company.'],
             ['company_id', 'integer'],
             ['company_id', 'validateCompany'],
             ['rememberMe', 'boolean'],
             ['password', 'validatePassword'],
+            ['email', 'email'], // optional, validates email format
         ];
     }
 
@@ -38,7 +40,6 @@ class LoginForm extends Model
             if ($user && $user->role_id != 1 && !$user->company_id && !$this->company_id) {
                 $this->addError($attribute, 'Company selection is required.');
             }
-            // Validate company exists
             if ($this->company_id && !Company::findOne($this->company_id)) {
                 $this->addError($attribute, 'Selected company does not exist.');
             }
@@ -50,49 +51,46 @@ class LoginForm extends Model
         if (!$this->hasErrors()) {
             $user = $this->getUser();
             if (!$user || !$user->validatePassword($this->password)) {
-                $this->addError($attribute, 'Incorrect username or password.');
+                $this->addError($attribute, 'Incorrect email or password.');
             }
         }
     }
 
-  public function login()
-{
-    if ($this->validate()) {
-        $user = $this->getUser();
+    public function login()
+    {
+        if ($this->validate()) {
+            $user = $this->getUser();
 
-        if (Yii::$app->user->login(
-            $user,
-            $this->rememberMe ? 3600 * 24 * 30 : 0
-        )) {
-            // Store company data in session for sidebar
-            if ($user->isSuperAdmin()) {
-                // Superadmin has no fixed company
-                Yii::$app->session->remove('company_id');
-                Yii::$app->session->remove('company_name');
-            } else {
-                $companyId = $user->company_id ?? $this->company_id;
-                Yii::$app->session->set('company_id', $companyId);
-                
-                // Store company name in session
-                if ($companyId) {
-                    $company = Company::findOne($companyId);
-                    if ($company) {
-                        Yii::$app->session->set('company_name', $company->name);
+            if (Yii::$app->user->login(
+                $user,
+                $this->rememberMe ? 3600 * 24 * 30 : 0
+            )) {
+                // Store company data in session for sidebar
+                if ($user->isSuperAdmin()) {
+                    Yii::$app->session->remove('company_id');
+                    Yii::$app->session->remove('company_name');
+                } else {
+                    $companyId = $user->company_id ?? $this->company_id;
+                    Yii::$app->session->set('company_id', $companyId);
+                    
+                    if ($companyId) {
+                        $company = Company::findOne($companyId);
+                        if ($company) {
+                            Yii::$app->session->set('company_name', $company->name);
+                        }
                     }
                 }
+
+                return true;
             }
-
-            return true;
         }
+        return false;
     }
-    return false;
-}
-
 
     public function getUser()
     {
         if ($this->_user === null) {
-            $this->_user = User::findByUsername($this->username);
+            $this->_user = User::findOne(['email' => $this->email]); // fetch by email
         }
         return $this->_user;
     }
@@ -101,10 +99,9 @@ class LoginForm extends Model
     {
         return [
             'company_id' => 'Company',
-            'username' => 'Username',
+            'email' => 'Email',
             'password' => 'Password',
             'rememberMe' => 'Remember Me',
         ];
     }
 }
-

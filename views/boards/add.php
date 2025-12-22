@@ -1,4 +1,5 @@
 <?php
+
 use yii\helpers\Html;
 use app\models\Company;
 
@@ -80,7 +81,7 @@ $this->params['breadcrumbs'][] = $this->title;
         color: #4b4a4aff;
         /* ensure good contrast */
     }
-    
+
     .form-group.d-flex {
         justify-content: flex-start;
         gap: 8px;
@@ -95,9 +96,18 @@ $this->params['breadcrumbs'][] = $this->title;
         color: #6c757d !important;
         opacity: 1 !important;
     }
-    ::-webkit-input-placeholder { color: #6c757d !important; }
-    :-ms-input-placeholder { color: #6c757d !important; }
-    ::-ms-input-placeholder { color: #6c757d !important; }
+
+    ::-webkit-input-placeholder {
+        color: #6c757d !important;
+    }
+
+    :-ms-input-placeholder {
+        color: #6c757d !important;
+    }
+
+    ::-ms-input-placeholder {
+        color: #6c757d !important;
+    }
 </style>
 
 <div class="board-create">
@@ -118,7 +128,9 @@ $this->params['breadcrumbs'][] = $this->title;
             <!-- Render the form -->
             <?= $this->render('_form', [
                 'model' => $model,
+                'companyList' => $companyList,
             ]) ?>
+
 
         </div>
     </div>

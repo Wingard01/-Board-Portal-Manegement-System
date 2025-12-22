@@ -26,7 +26,7 @@ class PlanningToolsController extends Controller
                     [
                         'actions' => ['all-tools', 'add-tool' , 'index', 'create', 'view', 'update', 'delete'],
                         'allow' => true,
-                        'roles' => ['superadmin'],
+                        'roles' => ['superadmin','admin'],
                     ],
                 ],
             ],

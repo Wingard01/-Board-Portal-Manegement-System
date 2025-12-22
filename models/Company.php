@@ -127,4 +127,32 @@ class Company extends ActiveRecord
     {
         return $this->hasMany(Company::class, ['parent_id' => 'id']);
     }
+
+    public static function getUserAllowedCompanies($userId, $permission = 'board.create')
+{
+    $user = \app\models\Users::findOne($userId);
+    if (!$user) return [];
+
+    // Example: get user's company and its subsidiaries/child companies
+    $companyIds = [$user->company_id];
+    
+    // Suppose you have a parent_id column for subsidiaries
+    $childCompanies = self::find()->where(['parent_id' => $user->company_id])->all();
+    foreach ($childCompanies as $c) {
+        $companyIds[] = $c->id;
+    }
+
+    $companies = self::find()->where(['id' => $companyIds])->all();
+
+    // Filter by RBAC permission
+    $allowed = [];
+    foreach ($companies as $company) {
+        if (Yii::$app->user->can($permission, ['company' => $company])) {
+            $allowed[] = $company;
+        }
+    }
+
+    return $allowed;
+}
+
 }

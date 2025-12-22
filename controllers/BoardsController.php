@@ -2,160 +2,174 @@
 
 namespace app\controllers;
 
-use app\models\Boards;
 use Yii;
 use yii\web\NotFoundHttpException;
+use yii\data\ActiveDataProvider;
+use app\models\Boards;
+use app\models\Company;
 use app\controllers\CompanyBaseController;
+use yii\helpers\ArrayHelper;
 
 class BoardsController extends CompanyBaseController
 {
+    /**
+     * CREATE PAGE (form wrapper)
+     */
     public function actionCreate()
     {
         return $this->render('create');
     }
 
+    /**
+     * ADD BOARD (create & save)
+     */
     public function actionAdd()
 {
     $model = new Boards();
 
-    // Determine user context
-    $context = \app\components\UserContextHelper::getCurrentContext();
+    // Fetch all companies where user has board.create permission
+    $userId = Yii::$app->user->id;
 
-    // Branches cannot create boards
-    if ($context['type'] === 'branch') {
-        Yii::$app->session->setFlash('error', 'Branches cannot create boards.');
-        return $this->redirect(['index']);
-    }
+    // Example: using a helper method to get allowed companies
+    $allowedCompanies = Company::getUserAllowedCompanies($userId, 'board.create');
 
-    // Check if a board already exists for this company or group
-    if ($context['type'] === 'company') {
-        $exists = Boards::find()->where(['company_id' => $context['id']])->exists();
-        if ($exists) {
-            Yii::$app->session->setFlash('warning', 'This company already has a board.');
-            return $this->redirect(['index']);
-        }
-        $model->company_id = $context['id'];
-    }
+    // Prepare dropdown data
+    $companyList = ArrayHelper::map($allowedCompanies, 'id', 'name');
 
-    if ($context['type'] === 'group') {
-        $exists = Boards::find()->where(['group_id' => $context['id']])->exists();
-        if ($exists) {
-            Yii::$app->session->setFlash('warning', 'This group already has a board.');
-            return $this->redirect(['index']);
-        }
-        $model->group_id = $context['id'];
-    }
-
-    // Load post data
     if ($model->load(Yii::$app->request->post()) && $model->save()) {
         Yii::$app->session->setFlash('success', 'Board created successfully.');
-        return $this->redirect(['index']);
+        
+        // Always pass 'next' => 'committee' to continue the workflow
+        return $this->redirect([
+            'board-members/add',
+            'board_id' => $model->id,
+            'next' => 'committee'  // This tells board-members to continue to committee
+        ]);
     }
 
     return $this->render('add', [
         'model' => $model,
+        'companyList' => $companyList,
     ]);
 }
+    public function actionNextStep($board_id)
+    {
+        $board = Boards::findOne($board_id);
+        if (!$board) {
+            Yii::$app->session->setFlash('error', 'Board not found.');
+            return $this->redirect(['index']);
+        }
 
-    
+        return $this->render('next-step', [
+            'board' => $board
+        ]);
+    }
 
-
+    /**
+     * UPDATE BOARD
+     */
     public function actionEdit($id)
     {
         $model = $this->findModel($id);
+        
+        // Check if user has permission to edit this board
+        $userId = Yii::$app->user->id;
+        
+        // Get accessible companies for the user
+        $allowedCompanies = Company::getUserAllowedCompanies($userId, 'board.update');
+        
+        // Prepare dropdown data
+        $companyList = ArrayHelper::map($allowedCompanies, 'id', 'name');
 
         if ($model->load(Yii::$app->request->post()) && $model->save()) {
             Yii::$app->session->setFlash('success', 'Board updated successfully.');
-            return $this->redirect(['boards/index', 'id' => $model->id]);
+            return $this->redirect(['view', 'id' => $model->id]);
         }
 
         return $this->render('edit', [
             'model' => $model,
+            'companyList' => $companyList,
         ]);
     }
 
-    // Duplicate findModel method removed.
-
-
+    /**
+     * LIST BOARDS (company-based + parent-child logic)
+     */
     public function actionIndex()
     {
-        $query = null;
-    
-        if (Yii::$app->user->identity->isSuperAdmin()) {
+        $currentUser = Yii::$app->user->identity;
+
+        if ($currentUser->isSuperAdmin()) {
             // Superadmin sees all boards
-            $query = \app\models\Boards::find();
+            $query = Boards::find();
         } else {
-            // Regular user → only their company boards
             $companyId = Yii::$app->session->get('company_id');
-    
             if (!$companyId) {
-                Yii::$app->session->setFlash('error', 'No company associated with your account.');
+                Yii::$app->session->setFlash('error', 'No company selected.');
                 return $this->redirect(['site/index']);
             }
-    
-            $query = \app\models\Boards::find()->where(['company_id' => $companyId]);
+
+            // Fetch parent + child company IDs
+            $childCompanyIds = Company::find()
+                ->select('id')
+                ->where(['parent_id' => $companyId])
+                ->column();
+
+            $allowedCompanies = array_merge([$companyId], $childCompanyIds);
+
+            // Filter boards by allowed companies
+            $query = Boards::find()->where(['company_id' => $allowedCompanies]);
         }
-    
-        // ✅ Convert query into data provider for GridView
-        $dataProvider = new \yii\data\ActiveDataProvider([
+
+        $dataProvider = new ActiveDataProvider([
             'query' => $query,
-            'pagination' => [
-                'pageSize' => 10,
-            ],
-            'sort' => [
-                'defaultOrder' => ['id' => SORT_DESC],
-            ],
+            'pagination' => ['pageSize' => 10],
+            'sort' => ['defaultOrder' => ['id' => SORT_DESC]],
         ]);
-    
+
         return $this->render('index', [
             'dataProvider' => $dataProvider,
         ]);
     }
-    
+
+
+    /**
+     * SUPERADMIN - VIEW ALL BOARDS FROM ALL COMPANIES
+     */
     public function actionAllBoards()
-{
-    // Only allow superadmin / global user
-    if (!Yii::$app->user->identity->isSuperAdmin()) {
-        Yii::$app->session->setFlash('error', 'You do not have permission to access all boards.');
-        return $this->redirect(['index']);
+    {
+        if (!Yii::$app->user->identity->isSuperAdmin()) {
+            Yii::$app->session->setFlash('error', 'Access denied.');
+            return $this->redirect(['index']);
+        }
+
+        $query = Boards::find();
+
+        $dataProvider = new ActiveDataProvider([
+            'query' => $query,
+            'pagination' => ['pageSize' => 10],
+            'sort' => ['defaultOrder' => ['id' => SORT_DESC]],
+        ]);
+
+        return $this->render('all-boards', [
+            'dataProvider' => $dataProvider,
+        ]);
     }
 
-    // Global user → sees ALL boards from all companies
-    $query = \app\models\Boards::find();
-
-    $dataProvider = new \yii\data\ActiveDataProvider([
-        'query' => $query,
-        'pagination' => [
-            'pageSize' => 10,
-        ],
-        'sort' => [
-            'defaultOrder' => ['id' => SORT_DESC],
-        ],
-    ]);
-
-    return $this->render('all-boards', [
-        'dataProvider' => $dataProvider,
-    ]);
-}
-
-   
-   
+    /**
+     * DELETE BOARD
+     */
     public function actionDelete($id)
     {
         $model = $this->findModel($id);
-
-        // Delete the board
         $model->delete();
 
-        // Redirect to the index page
+        Yii::$app->session->setFlash('success', 'Board deleted.');
         return $this->redirect(['index']);
     }
 
     /**
-     * Finds the Boards model based on its primary key value.
-     * @param integer $id
-     * @return Boards the loaded model
-     * @throws NotFoundHttpException if the model cannot be found
+     * FIND MODEL
      */
     protected function findModel($id)
     {
@@ -165,4 +179,18 @@ class BoardsController extends CompanyBaseController
 
         throw new NotFoundHttpException('The requested board does not exist.');
     }
+
+    public function actionView($id)
+{
+    $model = Boards::findOne($id);
+
+    if (!$model) {
+        throw new NotFoundHttpException('Board not found.');
+    }
+
+    return $this->render('view', [
+        'model' => $model,
+    ]);
+}
+
 }

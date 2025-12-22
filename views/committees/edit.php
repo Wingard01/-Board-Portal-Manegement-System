@@ -2,16 +2,13 @@
 use yii\helpers\Html;
 
 /* @var $this yii\web\View */
-/* @var $model app\models\Committee */
-/* @var $companyName string */
-/* @var $departments array */
+/* @var $model app\models\Committees */
+/* @var $boards array */
+/* @var $companyList array */
 
-$this->title = 'Update ' . $model->name;
-$this->params['breadcrumbs'][] = ['label' => 'Committees', 'url' => ['index']];
-$this->params['breadcrumbs'][] = $this->title;
+$this->title = 'Edit Committee: ' . Html::encode($model->name);
 ?>
 
-<!-- Inline CSS for double line and form header (same as add.php) -->
 <style>
 .double-line {
     border: 0;
@@ -39,23 +36,20 @@ $this->params['breadcrumbs'][] = $this->title;
     align-items: center;
     gap: 6px;
 }
-.form-header i {
-    color: rgb(10, 12, 14);
-    font-size: 1.1rem;
-}
 
 /* Make all form labels bold */
-    label {
-        font-weight: 700;
-        /* or 600 if you want slightly lighter bold */
-        color: #4b4a4aff;
-        /* ensure good contrast */
-    }
+label {
+    font-weight: 700;
+    color: #4b4a4aff;
+}
 
-/* Circle behind the pencil icon */
+.form-header i { 
+    font-size: 1.1rem; 
+    color: rgb(10, 12, 14); 
+}
 .icon-circle {
     background-color: #fff;
-    border: 2px solid #000; 
+    border: 2px solid #000;
     border-radius: 50%;
     display: inline-flex;
     align-items: center;
@@ -63,38 +57,103 @@ $this->params['breadcrumbs'][] = $this->title;
     width: 15px;
     height: 15px;
 }
-.icon-circle i {
+.icon-circle i { 
+    font-size: 10px; 
     color: #000; 
-    font-size: 10px;
+}
+.form-control:not(textarea),
+.form-select { 
+    height: 32px !important; 
+    padding: 4px 8px !important; 
+    font-size: 0.9rem; 
+}
+textarea.form-control { 
+    height: auto !important; 
+    min-height: 100px; 
+}
+.form-group.d-flex { 
+    justify-content: flex-start; 
+    gap: 8px; 
+}
+.form-group.d-flex .btn { 
+    width: 140px; 
+    text-align: center; 
+}
+::placeholder { 
+    color: #6c757d !important; 
+    opacity: 1 !important; 
+}
+::-webkit-input-placeholder { 
+    color:#6c757d !important; 
+}
+:-ms-input-placeholder { 
+    color: #6c757d !important; 
+}
+::-ms-input-placeholder { 
+    color: #6c757d !important; 
 }
 </style>
 
-<div class="committee-update">
+<div class="committee-edit">
+    <div class="card shadow-sm border-0">
+        <div class="card-body p-4">
 
-    <div class="letter">
-        <div class="card shadow-sm border-0">
-            <div class="card-body p-4">
+            <!-- Header with pencil icon -->
+            <h4 class="form-header">
+                <span class="icon-circle">
+                    <i class="fa fa-pen"></i>
+                </span>
+                <?= Html::encode($this->title) ?>
+            </h4>
 
-                <!-- Header with pencil icon -->
-                <h4 class="form-header">
-                    <span class="icon-circle">
-                        <i class="fas fa-pen-to-square"></i>
-                    </span>
-                    <?= Html::encode($this->title) ?>
-                </h4>
+            <!-- Decorative double line -->
+            <hr class="double-line">
 
-                <!-- Decorative double line -->
-                <hr class="double-line">
+            <!-- Render the shared _form.php -->
+            <?= $this->render('_form', [
+                'model' => $model,
+                'boards' => $boards,
+                'companyList' => $companyList,
+            ]) ?>
 
-                <!-- Render the shared form -->
-                <?= $this->render('_form', [
-                    'model' => $model,
-                    'companyName' => $companyName,
-                    'departments' => $departments,
-                ]) ?>
-
-            </div>
         </div>
     </div>
-
 </div>
+
+<?php
+$url = Yii::$app->urlManager->createUrl(['committees/get-boards-by-company']);
+
+$js = <<<JS
+$(document).ready(function() {
+    // Initially disable company dropdown if board is already selected
+    var boardId = $('#board-select').val();
+    if (boardId) {
+        $('#company-select').prop('disabled', true);
+    }
+
+    // When company changes → load boards dynamically
+    $('#company-select').on('change', function() {
+        var companyId = $(this).val();
+
+        if (companyId) {
+            $.ajax({
+                url: '$url',
+                type: 'GET',
+                data: {company_id: companyId},
+                success: function(response) {
+                    $('#board-select').html(response);
+                    // Re-select the original board if exists
+                    if (boardId) {
+                        $('#board-select').val(boardId);
+                    }
+                }
+            });
+        } else {
+            $('#board-select').html('<option value="">Select Board</option>');
+        }
+    });
+});
+JS;
+
+$this->registerJs($js);
+?>

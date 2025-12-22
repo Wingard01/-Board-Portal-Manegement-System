@@ -12,10 +12,13 @@ use app\models\PerformanceReport;
 use app\models\CompanyReport;
 use app\models\Company;
 use app\models\CompanyReportSearch;
+use yii\web\ForbiddenHttpException;
+use yii\data\Pagination;
+
 /**
  * ReportsController handles all report-related actions
  */
-class ReportsController extends Controller
+class ReportsController extends CompanyBaseController
 {
     /**
      * @inheritdoc
@@ -39,31 +42,48 @@ class ReportsController extends Controller
      * Reports Dashboard
      */
     public function actionIndex($company_id = null)
-    {
-        $companyId = $company_id ?: Yii::$app->user->identity->company_id;
-        
-        // Get recent submissions
-        $recentReports = CompanyReport::find()
-            ->where(['company_id' => $companyId])
-            ->orderBy(['upload_date' => SORT_DESC])
-            ->limit(10)
-            ->all();
-        
-        // Get report counts by type
-        $reportCounts = CompanyReport::find()
-            ->select(['report_type', 'COUNT(*) as count'])
-            ->where(['company_id' => $companyId])
-            ->groupBy(['report_type'])
-            ->asArray()
-            ->all();
-        
-        return $this->render('index', [
-            'companyId' => $companyId,
-            'recentReports' => $recentReports,
-            'reportCounts' => $reportCounts,
-        ]);
-    }
+{
+    $companyId = $company_id ?: Yii::$app->user->identity->company_id;
 
+    // Log report dashboard view
+    $this->logAction(
+        \app\models\AuditLog::ACTION_VIEW,
+        \app\models\AuditLog::ENTITY_DASHBOARD,
+        null,
+        'Reports Dashboard'
+    );
+
+    // Query for recent submissions
+    $query = CompanyReport::find()
+        ->where(['company_id' => $companyId])
+        ->orderBy(['upload_date' => SORT_DESC]);
+
+    // Create pagination
+    $pagination = new Pagination([
+        'totalCount' => $query->count(),
+        'pageSize' => 10,
+        'pageParam' => 'page', // optional
+    ]);
+
+    // Get reports for current page
+    $recentReports = $query->offset($pagination->offset)
+        ->limit($pagination->limit)
+        ->all();
+
+    // Get report counts by type
+    $reportCounts = CompanyReport::find()
+        ->select(['report_type', 'COUNT(*) as count'])
+        ->where(['company_id' => $companyId])
+        ->groupBy(['report_type'])
+        ->asArray()
+        ->all();
+
+    return $this->render('index', [
+        'companyId' => $companyId,
+        'recentReports' => $recentReports,
+        'reportCounts' => $reportCounts,
+        'pagination' => $pagination, // pass pagination to view
+    ]);}
     /**
      * Submit a new report
      */
@@ -78,6 +98,9 @@ class ReportsController extends Controller
             
             if ($model->file && $model->upload()) {
                 if ($model->save(false)) {
+                    // LOG: Report submitted
+                    $this->logCompanyCrudOperation('CREATE', $model);
+                    
                     Yii::$app->session->setFlash('success', 'Report submitted successfully!');
                     return $this->redirect(['submissions', 'company_id' => $model->company_id]);
                 }
@@ -93,21 +116,21 @@ class ReportsController extends Controller
         
         // Check if Department model exists
         if (class_exists('app\models\Department')) {
-            $departments = \app\models\Department::find()
+            $departments = \app\models\Departments::find()
                 ->where(['company_id' => $model->company_id])
                 ->all();
         }
         
         // Check if Committee model exists
         if (class_exists('app\models\Committee')) {
-            $committees = \app\models\Committee::find()
+            $committees = \app\models\Committees::find()
                 ->where(['company_id' => $model->company_id])
                 ->all();
         }
         
         // Check if Board model exists
         if (class_exists('app\models\Board')) {
-            $boards = \app\models\Board::find()
+            $boards = \app\models\Boards::find()
                 ->where(['company_id' => $model->company_id])
                 ->all();
         }
@@ -124,19 +147,27 @@ class ReportsController extends Controller
     /**
      * View all report submissions
      */
-   public function actionSubmissions($company_id = null)
-{
-    $companyId = $company_id ?: Yii::$app->user->identity->company_id;
+    public function actionSubmissions($company_id = null)
+    {
+        $companyId = $company_id ?: Yii::$app->user->identity->company_id;
+        
+        // Log report submissions view
+        $this->logAction(
+            \app\models\AuditLog::ACTION_VIEW,
+            \app\models\AuditLog::ENTITY_REPORT,
+            null,
+            'All Report Submissions'
+        );
 
-    $searchModel = new CompanyReportSearch();
-    $dataProvider = $searchModel->search(Yii::$app->request->queryParams, $companyId);
+        $searchModel = new CompanyReportSearch();
+        $dataProvider = $searchModel->search(Yii::$app->request->queryParams, $companyId);
 
-    return $this->render('submissions', [
-        'searchModel' => $searchModel,
-        'dataProvider' => $dataProvider,
-        'companyId' => $companyId,
-    ]);
-}
+        return $this->render('submissions', [
+            'searchModel' => $searchModel,
+            'dataProvider' => $dataProvider,
+            'companyId' => $companyId,
+        ]);
+    }
 
     /**
      * View a specific report
@@ -154,6 +185,9 @@ class ReportsController extends Controller
             $model->company_id != Yii::$app->user->identity->company_id) {
             throw new \yii\web\ForbiddenHttpException('You are not allowed to view this report.');
         }
+        
+        // LOG: Report viewed
+        $this->logCompanyViewAction($model);
         
         return $this->render('view', [
             'model' => $model,
@@ -174,6 +208,9 @@ class ReportsController extends Controller
         $filePath = Yii::getAlias('@webroot') . $model->file_path;
         
         if (file_exists($filePath)) {
+            // LOG: Report downloaded
+            $this->logCompanyDownloadAction($model);
+            
             return Yii::$app->response->sendFile($filePath, $model->original_filename);
         }
         
@@ -191,11 +228,27 @@ class ReportsController extends Controller
             throw new \yii\web\NotFoundHttpException('The requested report does not exist.');
         }
         
+        $oldAttributes = $model->oldAttributes;
+        
         if ($model->load(Yii::$app->request->post())) {
             $model->reviewed_by = Yii::$app->user->id;
             $model->reviewed_at = date('Y-m-d H:i:s');
             
             if ($model->save()) {
+                // Calculate changes
+                $changes = [];
+                foreach ($model->attributes as $key => $value) {
+                    if (isset($oldAttributes[$key]) && $oldAttributes[$key] != $value) {
+                        $changes[$key] = [
+                            'old' => $oldAttributes[$key],
+                            'new' => $value
+                        ];
+                    }
+                }
+                
+                // LOG: Report status updated
+                $this->logCompanyCrudOperation('UPDATE', $model, $oldAttributes, $changes);
+                
                 Yii::$app->session->setFlash('success', 'Report status updated successfully!');
                 return $this->redirect(['view', 'id' => $model->id]);
             }
@@ -225,6 +278,14 @@ class ReportsController extends Controller
         $dataProvider = null;
         if ($model->load(Yii::$app->request->get()) && $model->validate()) {
             $dataProvider = $model->generateReport();
+            
+            // LOG: Attendance report generated
+            $this->logAction(
+                \app\models\AuditLog::ACTION_VIEW,
+                \app\models\AuditLog::ENTITY_REPORT,
+                null,
+                'Attendance Report'
+            );
         }
 
         return $this->render('attendance', [
@@ -246,6 +307,14 @@ class ReportsController extends Controller
         $dataProvider = null;
         if ($model->load(Yii::$app->request->get()) && $model->validate()) {
             $dataProvider = $model->generateReport();
+            
+            // LOG: Performance report generated
+            $this->logAction(
+                \app\models\AuditLog::ACTION_VIEW,
+                \app\models\AuditLog::ENTITY_REPORT,
+                null,
+                'Performance Report'
+            );
         }
 
         return $this->render('performance', [
@@ -274,6 +343,14 @@ class ReportsController extends Controller
         $reportData = null;
         if ($model->load(Yii::$app->request->get()) && $model->validate()) {
             $reportData = $model->generateReport();
+            
+            // LOG: Resolutions report generated
+            $this->logAction(
+                \app\models\AuditLog::ACTION_VIEW,
+                \app\models\AuditLog::ENTITY_REPORT,
+                null,
+                'Resolutions Report'
+            );
         }
 
         return $this->render('resolutions', [
@@ -301,6 +378,9 @@ class ReportsController extends Controller
             throw new \yii\web\ForbiddenHttpException('You are not allowed to delete this report.');
         }
         
+        // LOG before deletion
+        $this->logCompanyCrudOperation('DELETE', $model);
+        
         // Delete the file if it exists
         if ($model->file_path) {
             $filePath = Yii::getAlias('@webroot') . $model->file_path;
@@ -316,5 +396,88 @@ class ReportsController extends Controller
         }
         
         return $this->redirect(['submissions', 'company_id' => $model->company_id]);
+    }
+    
+    public function actionAll()
+    {
+        // LOG: View all reports (super admin view)
+        $this->logAction(
+            \app\models\AuditLog::ACTION_VIEW,
+            \app\models\AuditLog::ENTITY_REPORT,
+            null,
+            'All Companies Reports'
+        );
+        
+        $searchModel = new \app\models\CompanyReportSearch();
+        $dataProvider = $searchModel->search(Yii::$app->request->queryParams);
+
+        return $this->render('all', [
+            'searchModel' => $searchModel,
+            'dataProvider' => $dataProvider,
+        ]);
+    }
+    
+    public function actionViewallReports($id)
+    {
+        $model = \app\models\CompanyReport::find()
+            ->with(['company', 'uploader', 'reviewer'])
+            ->where(['id' => $id])
+            ->one();
+
+        if (!$model) {
+            throw new \yii\web\NotFoundHttpException("Report not found.");
+        }
+        
+        // LOG: View report from all companies view
+        $this->logCompanyViewAction($model);
+
+        return $this->render('viewall-reports', [
+            'model' => $model,
+        ]);
+    }
+    
+    /**
+     * Export reports to CSV/Excel
+     */
+    public function actionExport($type = 'csv', $company_id = null)
+    {
+        $companyId = $company_id ?: Yii::$app->user->identity->company_id;
+        
+        // LOG: Report export
+        $this->logExportAction(
+            \app\models\AuditLog::ENTITY_REPORT,
+            null,
+            ucfirst($type) . ' Export'
+        );
+        
+        // Your export logic here
+        // ...
+    }
+    
+    /**
+     * Print report
+     */
+    public function actionPrint($id)
+    {
+        $model = CompanyReport::findOne($id);
+        
+        if (!$model) {
+            throw new \yii\web\NotFoundHttpException('Report not found.');
+        }
+        
+        // LOG: Report print
+        $this->logAction(
+            \app\models\AuditLog::ACTION_PRINT,
+            \app\models\AuditLog::ENTITY_REPORT,
+            $model->id,
+            $model->report_name
+        );
+        
+        // Your print logic here
+        // ...
+        
+        return $this->render('print', [
+            'model' => $model,
+        ]);
     }
 }

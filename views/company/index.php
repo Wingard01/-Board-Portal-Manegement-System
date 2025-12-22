@@ -4,11 +4,15 @@ use yii\helpers\Html;
 use yii\grid\GridView;
 use Yii;
 
-$this->title = 'Companies';
-$this->params['breadcrumbs'][] = $this->title;
-
 /** @var app\models\Users $currentUser */
 $currentUser = Yii::$app->user->identity;
+
+if ($currentUser && $currentUser->isSuperAdmin()) {
+    $this->title = 'Companies';
+} else {
+    $this->title = 'Your Company';
+}
+$this->params['breadcrumbs'][] = $this->title;
 
 
 $css = <<<CSS
@@ -205,14 +209,14 @@ $this->registerCss($css);
 
                 [
                     'class' => 'yii\grid\ActionColumn',
-                    'template' => '{dashboard} {view} {update} {delete}',
+                    'template' => '{view} {update} {delete}',
                     'buttons' => [
-                        'dashboard' => function ($url, $model) {
-                            return Html::a('<i class="fas fa-chart-line"></i>', ['dashboard', 'id' => $model->id], [
-                                'title' => 'Dashboard',
-                                'class' => 'action-icon',
-                            ]);
-                        },
+                        // 'dashboard' => function ($url, $model) {
+                        //     return Html::a('<i class="fas fa-chart-line"></i>', ['dashboard', 'id' => $model->id], [
+                        //         'title' => 'Dashboard',
+                        //         'class' => 'action-icon',
+                        //     ]);
+                        // },
                     ],
                     'header' => '<div class="th-flex"><i class="fas fa-cog"></i> Actions</div>',
                 ],
